@@ -211,11 +211,24 @@ export function zonesOf(store, keys) {
   return zones
 }
 
+// Build a label in the style of an existing one: the last run of digits in
+// `pattern` is replaced by `number`, zero-padded to at least that run's length
+// (never truncated). labelLike('A-01', 9, 'A') => 'A-09';
+// labelLike('C-A12B', 100, 'C') => 'C-A100B'. A pattern with no digits (or no
+// pattern) falls back to row + number.
+export function labelLike(pattern, number, row) {
+  const runs = pattern ? [...String(pattern).matchAll(/\d+/g)] : []
+  if (runs.length === 0) return `${row}${number}`
+  const last = runs[runs.length - 1]
+  const padded = String(number).padStart(last[0].length, '0')
+  return pattern.slice(0, last.index) + padded + pattern.slice(last.index + last[0].length)
+}
+
 // Suggest properties for a seat added at (x, y): row and zone from the nearest
-// seat, the next seat number in that row, and a location of row + seat number.
-// The number advances past any location already on the map (unsaved new seats
-// included; seats deleted in this session are not, as with locationTaken), so
-// the location is free and still matches the number.
+// seat, the next seat number in that row, and a location in the label style of
+// the nearest seat. The number advances past any location already on the map
+// (unsaved new seats included; seats deleted in this session are not, as with
+// locationTaken), so the location is free and still matches the number.
 export function suggestNewSeat(store, x, y) {
   let nearest = null
   let nearestDist = Infinity
@@ -234,12 +247,13 @@ export function suggestNewSeat(store, x, y) {
   })
 
   let seatNumber = maxNumber + 1
-  while (locationTaken(store, `${row}${seatNumber}`)) seatNumber += 1
+  const pattern = nearest ? nearest.location : null
+  while (locationTaken(store, labelLike(pattern, seatNumber, row))) seatNumber += 1
 
   return {
     row,
     seat_number: seatNumber,
-    location: `${row}${seatNumber}`,
+    location: labelLike(pattern, seatNumber, row),
     zone: nearest ? nearest.zone : 'A'
   }
 }

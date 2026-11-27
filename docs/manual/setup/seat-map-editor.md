@@ -117,7 +117,7 @@ The new seat starts with values taken from the seat **nearest to where you click
 |----------|----------------|
 | **Row** | The nearest seat's row (`A` on an empty map) |
 | **Number** | The highest seat number in that row, plus one |
-| **Label** | Row + number (e.g., `A` + `17` = `A17`); if that label is already on the map, the number goes up until the label is free |
+| **Label** | Follows the label style of the nearest seat with the next free number (nearest `A-12` gives `A-13`; nearest `LA-01` gives `LA-02`); if that label is already on the map, the number goes up until the label is free |
 | **Zone** | The nearest seat's zone (`A` on an empty map) |
 | **Feature** | none |
 | **Block** | Blank |

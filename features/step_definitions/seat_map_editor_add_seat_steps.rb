@@ -63,6 +63,43 @@ Given(/^the label the next added seat would get is taken by the first seat of th
   seats.order(:seat_number).first.update!(location: @taken_editor_label)
 end
 
+# Labels in the style "A-01": row, dash, seat number zero-padded to two digits.
+def dashed_editor_label(row, number)
+  "#{row}-#{number.to_s.rjust(2, '0')}"
+end
+
+# The seat the editor should add on a dash-labelled map: the row's highest
+# number (seats added this scenario included) plus one, advanced past any
+# label already on the map.
+def expected_new_dashed_editor_seat(row)
+  added = @added_editor_seats || []
+  numbers = editor_seats.where(row: row).pluck(:seat_number) + added.pluck(:number)
+  labels = editor_seats.pluck(:location) + added.pluck(:label)
+  number = numbers.max + 1
+  number += 1 while labels.include?(dashed_editor_label(row, number))
+  { row: row, number: number, label: dashed_editor_label(row, number) }
+end
+
+Given(/^the seats of the seat map for venue "(.*?)" are labelled "A-01", "A-02" and so on in row "A"$/) do |venue_name|
+  Venue.find_by!(name: venue_name).seat_maps.first.seats.order(:seat_number).each_with_index do |seat, index|
+    seat.update!(row: 'A', seat_number: index + 1, location: dashed_editor_label('A', index + 1))
+  end
+end
+
+Given(/^the last seat of the seat map for venue "(.*?)" is in row "(.*?)" and holds the label row "A" would get next$/) do |venue_name, row|
+  seats = Venue.find_by!(name: venue_name).seat_maps.first.seats
+  last = seats.order(:seat_number).last
+  @taken_editor_label = dashed_editor_label('A', last.seat_number)
+  last.update!(row: row, seat_number: 1, location: @taken_editor_label)
+end
+
+When(%r{^I (Cmd/Ctrl|Cmd)-click the map at (\d+), (\d+) in the dash-labelled seat map editor$}) do |modifier, x, y|
+  expected = expected_new_dashed_editor_seat('A').merge(x: x.to_i, y: y.to_i)
+  click_editor_map_point(x.to_i, y.to_i, EDITOR_ADD_MODIFIERS.fetch(modifier))
+  expect(page).to have_css('#editor-status:not(.error)', text: "Added seat #{expected[:label]}")
+  (@added_editor_seats ||= []) << expected
+end
+
 When(%r{^I (Cmd/Ctrl|Cmd)-click the map at (\d+), (\d+) in the seat map editor$}) do |modifier, x, y|
   expected = expected_new_editor_seat('AA').merge(x: x.to_i, y: y.to_i)
   click_editor_map_point(x.to_i, y.to_i, EDITOR_ADD_MODIFIERS.fetch(modifier))
@@ -149,4 +186,15 @@ Then(/^the seat map should have (\d+) seats including the added seats? in zone "
     expect(seat.origin_x).to be_within(EDITOR_CLICK_TOLERANCE).of(added[:x])
     expect(seat.origin_y).to be_within(EDITOR_CLICK_TOLERANCE).of(added[:y])
   end
+end
+
+Then(/^the editor's Label box should show the added seat's label and its Number box the added seat's number$/) do
+  seat = @added_editor_seats.last
+  expect(page).to have_field('label-input', with: seat[:label], disabled: false)
+  expect(page).to have_field('number-input', with: seat[:number].to_s)
+end
+
+Then(/^the added seat should be numbered one past the taken label's number$/) do
+  taken_number = @taken_editor_label[/\d+\z/].to_i
+  expect(@added_editor_seats.last).to include(number: taken_number + 1, label: dashed_editor_label('A', taken_number + 1))
 end

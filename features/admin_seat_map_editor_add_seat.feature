@@ -144,3 +144,29 @@ Feature: Cmd-click (macOS) or Ctrl-click (Windows, Linux) adds a seat in the sea
      When I save the seat map editor
      Then the seat map should have 9 seats including the added seat in zone "A"
       And the seat map editor should have raised no JavaScript errors
+
+  @javascript
+  Scenario: The added seat takes the label style of the nearest seat
+    Given the seats of the seat map for venue "Main Stage" are labelled "A-01", "A-02" and so on in row "A"
+      And I go to the seat map editor for venue "Main Stage"
+      And the seat map editor has loaded 8 seats
+      And I watch the seat map editor for JavaScript errors
+     When I Cmd/Ctrl-click the map at 600, 500 in the dash-labelled seat map editor
+     Then the editor's Label box should show the added seat's label and its Number box the added seat's number
+     When I save the seat map editor
+     Then the seat map should have 9 seats including the added seat in zone "A"
+      And the seat map editor should have raised no JavaScript errors
+
+  @javascript
+  Scenario: The added seat in the nearest seat's label style skips a label taken in another row
+    Given the seats of the seat map for venue "Main Stage" are labelled "A-01", "A-02" and so on in row "A"
+      And the last seat of the seat map for venue "Main Stage" is in row "B" and holds the label row "A" would get next
+      And I go to the seat map editor for venue "Main Stage"
+      And the seat map editor has loaded 8 seats
+      And I watch the seat map editor for JavaScript errors
+     When I Cmd/Ctrl-click the map at 600, 500 in the dash-labelled seat map editor
+     Then the editor's Label box should show the added seat's label and its Number box the added seat's number
+      And the added seat should be numbered one past the taken label's number
+     When I save the seat map editor
+     Then the seat map should have 9 seats including the added seat in zone "A"
+      And the seat map editor should have raised no JavaScript errors
