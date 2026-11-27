@@ -10,8 +10,6 @@
 #seat-map-editor-app{data: { editor_data_url: editor_data_admin_venue_seat_map_path(@venue, @seat_map, format: :json),
                              save_url: bulk_update_seats_admin_venue_seat_map_path(@venue, @seat_map, format: :json) }}
   .editor-toolbar
-    -# Disabled until the editor boots and wires its click handler.
-    %button#add-seat-btn.button.small.hollow{type: 'button', disabled: true} Add Seat
     %button#delete-seats-btn.button.small.alert{type: 'button', disabled: true} Delete
     %label.editor-zone-label.editor-zone-label--narrow
       Row
@@ -28,7 +26,7 @@
     %label.editor-zone-label
       Feature
       %select#feature-input{disabled: true}
-        = render 'feature_options', multiple: true
+        = render 'feature_options'
     %label.editor-zone-label
       Block
       %input#block-input{type: 'text', maxlength: 4, autocomplete: 'off', disabled: true}
@@ -48,6 +46,7 @@
     %span#dirty-indicator{style: 'display:none'} ● unsaved changes
     %span#editor-status.editor-status
   .editor-hints
+    Cmd-click (Ctrl-click on Windows) on the map adds a seat there.
     Drag seats to move them (selections move together). Drag on the background to select a group.
     Shift-click adds to the selection. Scroll to zoom, hold SPACE and drag to pan.
     Type a zone in the Zone box (or a row in the Row box) and click or tab away to stamp the selection;
@@ -56,30 +55,6 @@
     Nothing is written until you press Save.
   -# Filled in by seat_map_editor/zone_key.js: one entry per zone, then the lock.
   %ul.zone-key#zone-key{ 'aria-label': 'Zone key' }
-
-  #new-seat-form.callout{style: 'display:none'}
-    %strong New Seat
-    %label
-      Row
-      %input{type: 'text', name: 'row', maxlength: 4}
-    %label
-      Number
-      %input{type: 'number', name: 'seat_number', min: 1}
-    %label
-      Location
-      %input{type: 'text', name: 'location', maxlength: 8}
-    %label
-      Zone
-      %input{type: 'text', name: 'zone', maxlength: 2}
-    %label
-      Feature
-      %select{name: 'feature'}
-        = render 'feature_options', multiple: false
-    %label
-      Block
-      %input{type: 'text', name: 'block_code', maxlength: 4}
-    %button.button.small.success.confirm{type: 'button'} Add
-    %button.button.small.secondary.cancel{type: 'button'} Cancel
 
   #seatmap-editor
 

@@ -1,5 +1,5 @@
 // Seat map editor: Konva stage over the venue's base PNG. Geometry editing
-// (drag / marquee multi-select / group move / add / delete), zone painting,
+// (drag / marquee multi-select / group move / Cmd-click add / delete), zone painting,
 // seat features and blocks, wheel-zoom + space-drag pan, single-level undo,
 // explicit batch Save. Seats are filled with their zone colour (always, not
 // only on maps presented as zoned) and a zone key under the toolbar reads it.
@@ -11,7 +11,7 @@ import { withAlpha, zoneColor, zoneProgression } from './zone_colors'
 import { initZoneKey } from './zone_key'
 import { initSelection } from './selection'
 import { initZonePanel } from './zone_panel'
-import { featureOptions, initFeaturePanel } from './feature_panel'
+import { initFeaturePanel } from './feature_panel'
 import { initBlockPanel } from './block_panel'
 import { createDecorations, removeDecoration, syncDecoration } from './seat_decorations'
 import { initRadiusPanel } from './radius_panel'
@@ -19,6 +19,7 @@ import { initCoordinatePanels } from './coordinate_panel'
 import { initLabelPanel } from './label_panel'
 import { initRowPanel } from './row_panel'
 import { initNumberPanel } from './number_panel'
+import { initAddSeat } from './add_seat'
 
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4
@@ -70,8 +71,8 @@ export async function boot(root) {
     onSelectionChanged: [],
     pendingEdits: [], // per toolbar box: commits a typed, not-yet-applied value
     spacePanning: false,
-    addMode: false,
     onSeatNode: null, // provided by initSelection
+    addSeatOnClick: null, // provided by initAddSeat
     currentScale: () => baseScale * zoom,
     setStatus,
     onMutated: refreshDirtyState,
@@ -81,7 +82,6 @@ export async function boot(root) {
 
   // --- UI elements ----------------------------------------------------------
   const ui = {
-    addBtn: document.getElementById('add-seat-btn'),
     deleteBtn: document.getElementById('delete-seats-btn'),
     undoBtn: document.getElementById('undo-btn'),
     saveBtn: document.getElementById('save-btn'),
@@ -94,8 +94,7 @@ export async function boot(root) {
     radiusInput: document.getElementById('radius-input'),
     xInput: document.getElementById('x-input'),
     yInput: document.getElementById('y-input'),
-    status: document.getElementById('editor-status'),
-    newSeatForm: document.getElementById('new-seat-form')
+    status: document.getElementById('editor-status')
   }
 
   function setStatus(message, kind = 'info') {
@@ -156,7 +155,7 @@ export async function boot(root) {
         seatLayer.add(node)
         ctx.onSeatNode(node, key)
       }
-      node.setAttrs({ x: seat.origin_x, y: seat.origin_y, radius: seat.width || 8 })
+      node.setAttrs({ x: seat.origin_x, y: seat.origin_y, radius: seat.width || SeatStore.DEFAULT_RADIUS })
       seatStyle(node, seat, ctx.selection.has(key))
       syncDecoration(ctx.decorations, key, seat, node)
     })
@@ -179,6 +178,8 @@ export async function boot(root) {
   function flushPendingEdits() {
     ctx.pendingEdits.forEach((flush) => flush())
   }
+
+  ctx.flushPendingEdits = flushPendingEdits
 
   ctx.setSelection = (keys, { additive = false } = {}) => {
     flushPendingEdits()
@@ -256,106 +257,6 @@ export async function boot(root) {
     return ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
   }
 
-  // --- Add seat -------------------------------------------------------------
-  function setAddMode(on) {
-    ctx.addMode = on
-    ui.addBtn.classList.toggle('hollow', !on)
-    container.style.cursor = on ? 'crosshair' : ''
-    if (!on) hideNewSeatForm()
-  }
-
-  ui.addBtn.addEventListener('click', () => setAddMode(!ctx.addMode))
-  ui.addBtn.disabled = false // rendered disabled until this handler exists
-
-  stage.on('click', () => {
-    if (!ctx.addMode) return
-    const pos = stage.getRelativePointerPosition()
-    const suggestion = SeatStore.suggestNewSeat(ctx.store, pos.x, pos.y)
-    showNewSeatForm(suggestion)
-  })
-
-  function field(name) {
-    return ui.newSeatForm.querySelector(`[name="${name}"]`)
-  }
-
-  function showNewSeatForm(suggestion) {
-    ;['row', 'seat_number', 'location', 'zone'].forEach((f) => {
-      field(f).value = suggestion[f]
-    })
-    field('feature').value = ''
-    field('block_code').value = ''
-    ui.newSeatForm.dataset.originX = suggestion.origin_x
-    ui.newSeatForm.dataset.originY = suggestion.origin_y
-    ui.newSeatForm.dataset.width = suggestion.width
-    ui.newSeatForm.dataset.height = suggestion.height
-    ui.newSeatForm.style.display = 'block'
-    field('location').focus()
-  }
-
-  function hideNewSeatForm() {
-    ui.newSeatForm.style.display = 'none'
-  }
-
-  ui.newSeatForm.querySelector('.confirm').addEventListener('click', () => {
-    const zone = field('zone').value.trim().toUpperCase() || 'A'
-    const location = field('location').value.trim()
-    if (!SeatStore.ZONE_FORMAT.test(zone)) {
-      setStatus('Zone must be 1-2 characters A-Z or 0-9', 'error')
-      return
-    }
-    if (!location) {
-      setStatus('Location is required', 'error')
-      return
-    }
-    if (SeatStore.locationTaken(ctx.store, location)) {
-      setStatus(`Location ${location} is already used on this map`, 'error')
-      return
-    }
-    const featureAndBlock = newSeatFeatureAndBlock()
-    if (!featureAndBlock) return
-    const seat = SeatStore.addSeat(ctx.store, {
-      row: field('row').value.trim(),
-      seat_number: parseInt(field('seat_number').value, 10) || 1,
-      location,
-      zone,
-      ...featureAndBlock,
-      origin_x: parseInt(ui.newSeatForm.dataset.originX, 10),
-      origin_y: parseInt(ui.newSeatForm.dataset.originY, 10),
-      width: parseInt(ui.newSeatForm.dataset.width, 10) || 8,
-      height: parseInt(ui.newSeatForm.dataset.height, 10) || 8
-    })
-    hideNewSeatForm()
-    setAddMode(false)
-    setStatus(`Added seat ${seat.location}`)
-    refreshDirtyState()
-    ctx.setSelection([seat.key])
-  })
-
-  // {feature, block_code} from the New Seat form, or null after reporting why
-  // it is invalid (same rules as the toolbar's Feature and Block fields).
-  function newSeatFeatureAndBlock() {
-    const feature = SeatStore.normalizeFeature(field('feature').value, featureOptions(field('feature')))
-    const blockCode = SeatStore.normalizeBlockCode(field('block_code').value)
-    if (feature === undefined) {
-      setStatus('Unknown feature', 'error')
-      return null
-    }
-    if (blockCode === undefined) {
-      setStatus('Block must be 1-4 characters A-Z or 0-9', 'error')
-      return null
-    }
-    if (feature === SeatStore.OVERFLOW && !blockCode) {
-      setStatus('An overflow seat needs a block', 'error')
-      return null
-    }
-    return { feature, block_code: blockCode }
-  }
-
-  ui.newSeatForm.querySelector('.cancel').addEventListener('click', () => {
-    hideNewSeatForm()
-    setAddMode(false)
-  })
-
   // --- Delete ---------------------------------------------------------------
   function deleteSelection() {
     if (ctx.selection.size === 0) return
@@ -389,7 +290,6 @@ export async function boot(root) {
       e.preventDefault()
       deleteSelection()
     } else if (e.key === 'Escape') {
-      setAddMode(false)
       ctx.setSelection([])
     }
   })
@@ -422,6 +322,7 @@ export async function boot(root) {
 
   // --- Boot -----------------------------------------------------------------
   initSelection(ctx)
+  initAddSeat(ctx)
   initRowPanel(ctx, ui.rowInput)
   initNumberPanel(ctx, ui.numberInput)
   initLabelPanel(ctx, ui.labelInput)

@@ -30,7 +30,7 @@ Feature: The Administrator can manage venue seat maps
       And I am an Administrator
       And I am logged in
       And I go to the seat map editor for venue "Main Stage"
-     Then I should see "Add Seat"
+     Then I should see "Cmd-click (Ctrl-click on Windows) on the map adds a seat there."
       And I should see "Save"
 
   @javascript

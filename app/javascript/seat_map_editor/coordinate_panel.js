@@ -8,7 +8,7 @@
 import * as SeatStore from './seats'
 import { initSelectionField } from './selection_field'
 
-const MAX_COORDINATE = 9999
+export const MAX_COORDINATE = 9999
 
 function parseCoordinate(raw) {
   const value = parseInt(raw, 10)

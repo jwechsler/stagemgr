@@ -12,6 +12,8 @@ export const BLOCK_CODE_FORMAT = /^[A-Z0-9]{1,4}$/
 export const REMOVABLE = 'removable'
 export const OVERFLOW = 'overflow'
 export const WHEELCHAIR_FEATURES = ['wheelchair', REMOVABLE]
+// Circle radius for a seat with no width, and for a seat added to an empty map.
+export const DEFAULT_RADIUS = 8
 
 export function createStore(seatRows) {
   const seats = new Map()
@@ -209,8 +211,11 @@ export function zonesOf(store, keys) {
   return zones
 }
 
-// Suggest properties for a seat added at (x, y): row from the nearest seat,
-// next seat number in that row, location defaulting to row + seat number.
+// Suggest properties for a seat added at (x, y): row and zone from the nearest
+// seat, the next seat number in that row, and a location of row + seat number.
+// The number advances past any location already on the map (unsaved new seats
+// included; seats deleted in this session are not, as with locationTaken), so
+// the location is free and still matches the number.
 export function suggestNewSeat(store, x, y) {
   let nearest = null
   let nearestDist = Infinity
@@ -228,16 +233,33 @@ export function suggestNewSeat(store, x, y) {
     if (s.row === row && s.seat_number > maxNumber) maxNumber = s.seat_number
   })
 
+  let seatNumber = maxNumber + 1
+  while (locationTaken(store, `${row}${seatNumber}`)) seatNumber += 1
+
   return {
     row,
-    seat_number: maxNumber + 1,
-    location: `${row}${maxNumber + 1}`,
-    width: nearest ? nearest.width : 8,
-    height: nearest ? nearest.height : 8,
-    zone: nearest ? nearest.zone : 'A',
-    origin_x: Math.round(x),
-    origin_y: Math.round(y)
+    seat_number: seatNumber,
+    location: `${row}${seatNumber}`,
+    zone: nearest ? nearest.zone : 'A'
   }
+}
+
+// The map's standard seat radius: the most common width (ties go to the
+// larger), or DEFAULT_RADIUS on a map with no seats.
+export function standardRadius(store) {
+  const counts = new Map()
+  store.seats.forEach((s) => {
+    if (s.width > 0) counts.set(s.width, (counts.get(s.width) || 0) + 1)
+  })
+  let radius = DEFAULT_RADIUS
+  let radiusCount = 0
+  counts.forEach((count, width) => {
+    if (count > radiusCount || (count === radiusCount && width > radius)) {
+      radius = width
+      radiusCount = count
+    }
+  })
+  return radius
 }
 
 const UPDATE_FIELDS = [

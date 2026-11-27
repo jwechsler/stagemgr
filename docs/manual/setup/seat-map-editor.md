@@ -10,7 +10,7 @@
 The seat map editor is a graphical tool for editing a seat map directly on top of its base image -- an alternative to re-importing a [geometry CSV file](seat-maps.md#seat-geometry-csv-format). With it you can:
 
 - **Move** seats by dragging them, individually or as a group (e.g., nudge a whole row)
-- **Add** new seats by clicking their position on the map
+- **Add** new seats by Cmd-clicking (Ctrl-clicking on Windows) their position on the map
 - **Delete** seats that have no sold or held tickets
 - **Edit** a seat's row, number, label, zone, feature, block, circle size, and exact X/Y coordinates
 - **Paint zones** across many seats at once for [zoned pricing](#seat-zones-and-zoned-pricing)
@@ -25,7 +25,6 @@ The seat map editor is a graphical tool for editing a seat map directly on top o
 
 | Control | Purpose |
 |---------|---------|
-| **Add Seat** | Toggles add-seat mode -- click a spot on the map to place a new seat |
 | **Delete** | Deletes the selected seats (enabled only when seats are selected) |
 | **Row** | Shows/edits the row for the selected seats |
 | **Number** | Shows/edits the seat number within its row -- editable only when exactly **one** seat is selected |
@@ -110,24 +109,21 @@ Saving recomputes the overflow holds for every performance from today on, so the
 
 ## Adding a Seat
 
-1. Click **Add Seat** -- the button highlights and the cursor becomes a crosshair
-2. Click the spot on the map where the seat belongs
-3. Review the **New Seat** form and click **Add**
+**Cmd-click** (**Ctrl-click** on Windows) the spot on the map where the seat belongs. The seat appears there at once, centered on the click, and becomes the selection; the status line names it (e.g., "Added seat A17. Edit its details in the toolbar."). Change anything that is not right in the toolbar boxes, as for any selected seat.
 
-![The New Seat form pre-filled with row A, number 17, location A17, and zone A](../assets/images/screenshots/setup-seat-map-editor-new-seat.png)
+The new seat starts with values taken from the seat **nearest to where you clicked**:
 
-The form is pre-filled with suggestions derived from the seat **nearest to where you clicked**:
-
-| Field | Suggested value |
-|-------|-----------------|
-| **Row** | The nearest seat's row |
+| Property | Starting value |
+|----------|----------------|
+| **Row** | The nearest seat's row (`A` on an empty map) |
 | **Number** | The highest seat number in that row, plus one |
-| **Location** | Row + number (e.g., `A` + `17` = `A17`) |
-| **Zone** | The nearest seat's zone |
+| **Label** | Row + number (e.g., `A` + `17` = `A17`); if that label is already on the map, the number goes up until the label is free |
+| **Zone** | The nearest seat's zone (`A` on an empty map) |
 | **Feature** | none |
 | **Block** | Blank |
+| **Radius** | The map's standard size: the radius most seats on the map have (8 on an empty map) |
 
-The new seat also copies the nearest seat's circle size so it matches its neighbors visually. Every suggestion can be edited before you confirm; the location must be unique within the map, and a seat added as `overflow` needs a block.
+Cmd-clicking (or Ctrl-clicking) an existing seat selects it rather than adding a seat on top of it, and a Cmd-drag or Ctrl-drag on the background selects a group like a plain drag. **Ctrl+Z** removes a seat you have just added.
 
 !!! info "Performance inventory is created automatically"
     When you Save, newly added seats get a seat assignment record in **every existing performance** of productions using this map -- exactly as the CSV geometry import does. The new seat becomes sellable immediately, and the production's capacity (which equals the seat count) rises by one.
