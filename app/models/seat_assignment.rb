@@ -11,6 +11,13 @@ class SeatAssignment < ApplicationRecord
   AVAILABLE, ASSIGNED, TEMPORARY, RELEASING, BROKEN =
     "Available", "Assigned", "Held", "Releasing", "N/A")
 
+  # The only value `accessibility` holds: seat booked for a patron staying in their wheelchair.
+  WHEELCHAIR = 'wheelchair'.freeze
+
+  def wheelchair?
+    accessibility.present?
+  end
+
   # NOTE: this "available" is a PER-SEAT reserved-seating concept and is unrelated
   # to Performance#seats_available / HouseCount#available_seats (which are aggregate
   # seat counts) or to Order::ON_HOLD_STATUSES. Here a seat is available when it is

@@ -296,4 +296,70 @@ RSpec.describe SeatAssignmentsController, type: :controller do
       expect(paid_seat.order_uuid).to eq(@settled.uuid)
     end
   end
+
+  # The ticket-class dialog's "remain in my wheelchair" box posts
+  # accessible=wheelchair; only a wheelchair-capable seat may store it.
+  describe 'wheelchair accessibility on reserve' do
+    before(:each) do
+      @performance = @ticket_order.performance
+      @seat_class_id = @ticket_order.ticket_line_items.first.ticket_class_id
+      @sa = SeatAssignment.where(performance_id: @performance.id,
+                                 status: SeatAssignment::AVAILABLE).first
+    end
+
+    def give_seat(feature, block_code: nil)
+      @sa.seat.update!(feature: feature, block_code: block_code)
+    end
+
+    def reserve(extra = {})
+      post :reserve,
+           params: { performance_id: @performance.id, id: @sa.id, order_uuid: @ticket_order.uuid,
+                     ticket_class_id: @seat_class_id }.merge(extra), format: :json
+      expect(response).to be_successful
+      expect(@sa.reload.status).to eq(SeatAssignment::TEMPORARY)
+    end
+
+    it 'stores wheelchair on a wheelchair seat when the patron asks for it' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+      expect(@sa).to be_wheelchair
+    end
+
+    it 'stores wheelchair on a removable seat when the patron asks for it' do
+      give_seat(Seat::REMOVABLE)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+    end
+
+    it 'stores nothing on an ordinary seat even when asked' do
+      give_seat(nil)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on an overflow seat even when asked' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat when the box is unticked (blank param)' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: '')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat when the param is missing' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat for any other value' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: 'yes')
+      expect(@sa.accessibility).to be_nil
+    end
+  end
 end

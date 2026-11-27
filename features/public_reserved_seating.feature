@@ -45,3 +45,55 @@ Feature: A patron picks reserved seats on the public order page
     Then the wheelchair seat shows its wheelchair icon
     And the sold seat shows its cross and seat 3 of the "Production One" map does not
     And the seat map legend lists "Wheelchair accessible" and "Taken"
+
+  # The ticket-type dialog's "remain in my wheelchair" box shows only for a
+  # wheelchair seat, and a tick is stored on that seat's assignment.
+  Scenario: Only a wheelchair seat's dialog offers the wheelchair box
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    Then the ticket dialog offers the wheelchair box, unticked
+    When I close the ticket dialog
+    And I open the ticket dialog for seat 3 of the "Production One" map
+    Then the ticket dialog does not offer the wheelchair box
+
+  Scenario: Ticking the wheelchair box stores it on the held seat
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    And I tick the wheelchair box
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held with a wheelchair space
+
+  Scenario: Leaving the wheelchair box unticked stores nothing
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held without a wheelchair space
+
+  Scenario: A tick does not carry over to the next seat
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    And seat 2 of the "Production One" map is a wheelchair seat
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    And I tick the wheelchair box
+    And I close the ticket dialog
+    And I open the ticket dialog for seat 2 of the "Production One" map
+    Then the ticket dialog offers the wheelchair box, unticked
+    When I select "Adult" in the ticket dialog
+    Then the picked seat is held without a wheelchair space
+
+  Scenario: The confirmation email names the wheelchair space
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    And I tick the wheelchair box
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held with a wheelchair space
+    When I enter my contact information
+    And I enter a valid credit card as payment
+    And I press "Review Order"
+    And I press "Order Tickets"
+    Then I should see "Your ticket reservation has been made"
+    And the order's confirmation email says "A wheelchair space is set for" the picked seat

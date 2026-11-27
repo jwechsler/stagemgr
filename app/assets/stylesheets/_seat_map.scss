@@ -119,3 +119,10 @@ $seat-icon-color: #fff;
 .seat-legend .seat {
   pointer-events: none;
 }
+
+// Hides the wheelchair block in the ticket-class dialog. Deliberately not
+// Foundation's .hide: the public pages do not always load it, and it is
+// !important, which jQuery's show() cannot override.
+.wheelchair-option--hidden {
+  display: none;
+}

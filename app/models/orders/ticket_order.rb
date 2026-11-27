@@ -296,9 +296,7 @@ class TicketOrder < Order
   def wheelchair_requested?
     case
     when [WHEELCHAIR, WHEELCHAIR_TRANSFER].include?(special_request) then true
-    when performance.production.has_reserved_seating? && !seats.reject do |sa|
-      sa.accessibility.blank?
-    end.empty? then true
+    when performance.production.has_reserved_seating? && seats.any?(&:wheelchair?) then true
     else false
     end
   end

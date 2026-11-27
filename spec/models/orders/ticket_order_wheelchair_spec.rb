@@ -4,11 +4,13 @@ require 'rails_helper'
 # rewrote `!seats.select { |sa| !sa.accessibility.blank? }.empty?` into
 # `!seats.reject { |sa| sa.accessibility.blank? }.empty?` (Style/InverseMethods).
 # These are equivalent; this pins that behavior across both branches of the method.
+# The seat branch now asks SeatAssignment#wheelchair?.
 RSpec.describe TicketOrder, '#wheelchair_requested?' do
   subject(:order) { described_class.new }
 
+  # A real unsaved assignment, so wheelchair? answers from accessibility.
   def seat(accessibility)
-    instance_double(SeatAssignment, accessibility: accessibility)
+    SeatAssignment.new(accessibility: accessibility)
   end
 
   def stub_seating(reserved:, seats: [])

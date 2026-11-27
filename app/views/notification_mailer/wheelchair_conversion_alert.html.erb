@@ -7,7 +7,7 @@
   <%= @order.seat_assignments %>
 
   <%- if @order.performance.production.has_reserved_seating? %>
-    <br/>Wheelchair requested at: <%= @order.seats.select{|s| !s.accessibility.blank?}.map{|s| s.seat.location}.join(',') %>
+    <br/>Wheelchair requested at: <%= @order.seats.select{|s| s.wheelchair?}.map{|s| s.seat.location}.join(',') %>
 
   <%- end %>
 </p>

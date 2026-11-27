@@ -1,6 +1,20 @@
 require 'rails_helper'
 
 RSpec.describe SeatAssignment, type: :model do
+  describe '#wheelchair?' do
+    it 'is true when the seat is booked for a patron staying in their wheelchair' do
+      expect(described_class.new(accessibility: SeatAssignment::WHEELCHAIR).wheelchair?).to be true
+    end
+
+    it 'is false when accessibility is nil' do
+      expect(described_class.new(accessibility: nil).wheelchair?).to be false
+    end
+
+    it 'is false when accessibility is blank' do
+      expect(described_class.new(accessibility: '').wheelchair?).to be false
+    end
+  end
+
   describe '.release_temporary_holds_for_performance' do
     let(:production) { FactoryBot.create(:production_with_reserved_seating) }
     let(:performance1) do

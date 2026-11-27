@@ -39,11 +39,12 @@ class SeatAssignmentsController < ApplicationController
         order_uuid = params[:order_uuid]
         ticket_class_id = params[:ticket_class_id]
         max_tickets = params[:max_tickets]
-        accessible_setting = params[:accessible]
         price_override = parse_price_override(params[:price_override], ticket_class_id)
         unless order_uuid.nil?
           max_seatable = can?(:seat_unlimited, SeatAssignment) ? 9999 : 20
           sa = SeatAssignment.find(params[:id])
+          # Only a wheelchair-capable seat can be booked for a patron staying in their chair.
+          accessible_setting = SeatAssignment::WHEELCHAIR if params[:accessible] == SeatAssignment::WHEELCHAIR && sa.seat.accessible?
 
           # Zoned pricing: reject before any mutation so a mismatch leaves no
           # state behind (no held seat, no TLI, no price_override). There is
