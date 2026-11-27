@@ -55,11 +55,11 @@ When multiple seats are selected, each property box shows the value they share, 
 
 Drag any selected seat and the whole selection moves together, keeping relative positions -- this is the easiest way to shift an entire row or section.
 
-For precise alignment, use the **X** and **Y** boxes: select a group of seats, type a value, and press **Enter**. The value is applied to every selected seat on that axis. To straighten a ragged row, marquee-select it and set **Y** once.
+For precise alignment, use the **X** and **Y** boxes: select a group of seats, type a value, and press **Enter** (or click away). The value is applied to every selected seat on that axis. To straighten a ragged row, marquee-select it and set **Y** once.
 
 ## Editing Seat Properties
 
-Each property box follows the same pattern: type a value and press **Enter** or **Tab** to apply it to the selection; press **Escape** to revert the box without changing anything. The **Feature** select is the exception: picking a choice applies it to the selection at once.
+Each property box follows the same pattern: type a value, then leave the box -- click a seat, the background, a button or another box, or press **Tab** -- and the value is applied to the seats that were selected while you typed. **Enter** applies it at once. **Escape** reverts the box without changing anything, and clicking into a box and out again without typing changes nothing. An invalid value shows an error and the box goes back to the seats' current value. The **Feature** select is the exception: picking a choice applies it to the selection at once.
 
 | Property | Rules |
 |----------|-------|
@@ -68,7 +68,7 @@ Each property box follows the same pattern: type a value and press **Enter** or 
 | **Label** | One seat at a time; must be unique within the seat map |
 | **Zone** | 1--2 characters, letters and digits only (e.g., `A`, `B2`) |
 | **Feature** | none, `wheelchair`, `removable` or `overflow`. A seat must have a block before it can be marked `overflow`. |
-| **Block** | 1--4 characters, letters and digits only (e.g., `W1`). Clear the box and press **Enter** to remove the block; an overflow seat cannot lose its block. |
+| **Block** | 1--4 characters, letters and digits only (e.g., `W1`). Empty the box and leave it to remove the block; an overflow seat cannot lose its block. |
 | **Radius** | Whole number of pixels, 2--99 |
 | **X / Y** | Whole number of pixels, 0--9999 |
 
@@ -153,7 +153,7 @@ Zones connect the seat map to [ticket class](../productions/ticket-classes.md) p
 
 The rule is enforced everywhere -- the public seat selector, the box office, and reseating -- with no override. To price a section differently, give its seats a zone in the editor, then create ticket classes with that Zone ID. Legacy maps and classes keep working untouched: all seats default to zone `A` and all classes default to `*`.
 
-**To paint a zone:** select the seats (a marquee drag grabs a whole section), type the zone into the **Zone** box, and press **Enter**. In the editor, every seat is filled with its zone's color -- whether or not the map is presented as zoned -- so you can check the zone layout at a glance. Selected seats keep their zone color and get a thick dark outline with a white glow.
+**To paint a zone:** select the seats (a marquee drag grabs a whole section), type the zone into the **Zone** box, and press **Enter** (or click away). In the editor, every seat is filled with its zone's color -- whether or not the map is presented as zoned -- so you can check the zone layout at a glance. Selected seats keep their zone color and get a thick dark outline with a white glow.
 
 The **zone key** under the toolbar lists each zone on the map in order, with its color and the number of seats in it, and keeps up as you paint zones, add or delete seats, and undo. Its last entry explains the **lock** badge: a small dark padlock at the upper right of a seat marks a seat with sold or held tickets, which cannot be deleted.
 

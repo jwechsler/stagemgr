@@ -43,13 +43,16 @@
       %input#y-input{type: 'text', maxlength: 5, autocomplete: 'off', disabled: true}
     %button#undo-btn.button.small.secondary{type: 'button', disabled: true} Undo
     %button#save-btn.button.small.success{type: 'button', disabled: true} Save
+  -# Its own fixed-height, single-line row so a longer message never moves the canvas.
+  .editor-status-bar
     %span#dirty-indicator{style: 'display:none'} ● unsaved changes
     %span#editor-status.editor-status
   .editor-hints
     Drag seats to move them (selections move together). Drag on the background to select a group.
     Shift-click adds to the selection. Scroll to zoom, hold SPACE and drag to pan.
-    Type a zone in the Zone box (or a row in the Row box) and press Enter to stamp the selection. Ctrl+Z undoes the last change.
-    Pick a Feature to stamp it on the selection; clear the Block box and press Enter to remove a block.
+    Type a zone in the Zone box (or a row in the Row box) and click or tab away to stamp the selection;
+    Enter applies it at once, Escape cancels. Ctrl+Z undoes the last change.
+    Pick a Feature to stamp it on the selection; empty the Block box and leave it to remove a block.
     Nothing is written until you press Save.
   -# Filled in by seat_map_editor/zone_key.js: one entry per zone, then the lock.
   %ul.zone-key#zone-key{ 'aria-label': 'Zone key' }

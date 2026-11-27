@@ -15,13 +15,13 @@ export function initFeaturePanel(ctx, select) {
   const allowed = featureOptions(select)
   initSelectionField(ctx, select, {
     valueOf: (seat) => seat.feature || '',
-    commit: (raw) => {
-      const error = SeatStore.setFeature(ctx.store, Array.from(ctx.selection), raw, allowed)
+    commit: (raw, keys) => {
+      const error = SeatStore.setFeature(ctx.store, keys, raw, allowed)
       if (error) {
         ctx.setStatus(error, 'error')
         return
       }
-      ctx.setStatus(`Feature ${raw || 'none'} applied to ${ctx.selection.size} seat(s)`)
+      ctx.setStatus(`Feature ${raw || 'none'} applied to ${keys.length} seat(s)`)
       ctx.onMutated()
     }
   })

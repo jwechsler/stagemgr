@@ -68,12 +68,14 @@ export async function boot(root) {
     decorations: createDecorations(decorationLayer),
     selection: new Set(),
     onSelectionChanged: [],
+    pendingEdits: [], // per toolbar box: commits a typed, not-yet-applied value
     spacePanning: false,
     addMode: false,
     onSeatNode: null, // provided by initSelection
     currentScale: () => baseScale * zoom,
     setStatus,
-    onMutated: refreshDirtyState
+    onMutated: refreshDirtyState,
+    onFieldEdited
   }
   const zoneKey = initZoneKey(document.getElementById('zone-key'))
 
@@ -169,7 +171,17 @@ export async function boot(root) {
     ui.deleteBtn.disabled = ctx.selection.size === 0
   }
 
+  // A toolbar box with a typed, unapplied value commits it to the seats it was
+  // showing before the selection moves on. Normally its blur has already done
+  // so (focus leaves the box on mousedown, before the canvas click selects);
+  // this makes the order explicit. The commit's re-render runs here, under the
+  // old selection, never nested inside the new selection's refresh.
+  function flushPendingEdits() {
+    ctx.pendingEdits.forEach((flush) => flush())
+  }
+
   ctx.setSelection = (keys, { additive = false } = {}) => {
+    flushPendingEdits()
     if (!additive) ctx.selection.clear()
     keys.forEach((k) => ctx.selection.add(k))
     ctx.zoneProgression = zoneProgression(ctx.store.seats)
@@ -182,17 +194,29 @@ export async function boot(root) {
   }
 
   ctx.toggleSelected = (key) => {
+    flushPendingEdits()
     if (ctx.selection.has(key)) ctx.selection.delete(key)
     else ctx.selection.add(key)
     ctx.setSelection(Array.from(ctx.selection))
   }
 
-  function refreshDirtyState() {
+  function updateButtons() {
     const dirty = SeatStore.isDirty(ctx.store)
     ui.saveBtn.disabled = !dirty
     ui.undoBtn.disabled = !SeatStore.canUndo(ctx.store)
     document.getElementById('dirty-indicator').style.display = dirty ? 'inline' : 'none'
+  }
+
+  function refreshDirtyState() {
+    updateButtons()
     render()
+  }
+
+  // A toolbar box holding a typed value keeps Save enabled, so a click on Save
+  // reaches it: the box's blur applies the value before the click handler runs.
+  function onFieldEdited(isPending) {
+    if (isPending) ui.saveBtn.disabled = false
+    else updateButtons()
   }
 
   // --- Zoom & pan -----------------------------------------------------------
