@@ -1,5 +1,5 @@
 # Marks drawn over the seats of a live seat map (order pages and the admin
-# seat pickers): the wheelchair icon on accessible seats and the cross shown on
+# seat pickers): the wheelchair icon on wheelchair, removable and overflow seats and the cross shown on
 # a taken seat. Both are sized from the seat's radius, because the map SVG
 # scales by its viewBox and seat radii differ from map to map.
 module SeatMapHelper
@@ -55,7 +55,7 @@ module SeatMapHelper
   end
 
   # Staff-only circle modifiers: the seat's feature where patrons cannot see
-  # it (removable looks like wheelchair to them, overflow like any seat), and
+  # it (removable and overflow look like wheelchair to them), and
   # a wheelchair in use on someone else's booking. Never for the public view:
   # it would tell a patron about other patrons.
   def seat_staff_modifiers(seat_assignment, order_uuid)

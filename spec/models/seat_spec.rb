@@ -135,6 +135,11 @@ RSpec.describe Seat do
       expect(seat_with(nil)).not_to be_accessible
     end
 
+    it 'draws the wheelchair icon for any featured seat but not a plain one' do
+      %w[wheelchair removable overflow].each { |feature| expect(seat_with(feature)).to be_wheelchair_icon }
+      expect(seat_with(nil)).not_to be_wheelchair_icon
+    end
+
     it 'is overflow only for an overflow seat' do
       expect(seat_with('overflow')).to be_overflow
       [nil, 'wheelchair', 'removable'].each do |feature|

@@ -35,7 +35,7 @@ When a seat map is assigned to a production, that production becomes a **reserve
 
 The base image shows the room: the stage, aisles, walls and any section names. The seats themselves, and everything about them, are drawn over it from the seat data:
 
-- **Do not draw wheelchair symbols on the base image.** Every seat map draws the wheelchair icon on each wheelchair and removable seat from its `feature` (see [Wheelchair Seats, Blocks and Overflow](#wheelchair-seats-blocks-and-overflow)). A symbol printed on the image would show beside the icon and would stay put if the seat's feature changed.
+- **Do not draw wheelchair symbols on the base image.** Every seat map draws the wheelchair icon on each wheelchair, removable and overflow seat from its `feature` (see [Wheelchair Seats, Blocks and Overflow](#wheelchair-seats-blocks-and-overflow)). A symbol printed on the image would show beside the icon and would stay put if the seat's feature changed.
 - **Give wheelchair seats the same size as the other seats** in the room, lined up with their row. The icon is scaled to the seat's circle, so a small circle gives a small icon.
 
 ## Seat Geometry CSV Format
@@ -122,9 +122,9 @@ Each seat has at most one **feature**, set in the [Seat Map Editor](seat-map-edi
 | *(none)* | An ordinary seat | An ordinary seat | An ordinary seat |
 | `wheelchair` | A wheelchair position | The wheelchair icon | The wheelchair icon |
 | `removable` | A seat that can be taken out to make room for a wheelchair | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dashed ring |
-| `overflow` | An ordinary seat that is [held automatically](#overflow-holds) while a wheelchair is booked in its block | An ordinary seat | A dashed ring |
+| `overflow` | An ordinary seat that is [held automatically](#overflow-holds) while a wheelchair is booked in its block | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dotted ring |
 
-Wheelchair and removable seats can both be booked with a wheelchair. Either kind can also be sold to a patron who does not use one.
+Wheelchair and removable seats can both be booked with a wheelchair, and only they offer the wheelchair checkbox. Either kind can also be sold to a patron who does not use one. Overflow seats show the icon but are never booked with a wheelchair.
 
 ### Blocks
 

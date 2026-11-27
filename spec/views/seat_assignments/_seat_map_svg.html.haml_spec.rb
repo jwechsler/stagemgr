@@ -86,13 +86,20 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       end
     end
 
-    it 'gives wheelchair and removable seats the icon, and overflow and plain seats none' do
+    it 'gives wheelchair, removable and overflow seats the icon, and plain seats none' do
       doc = render_map
 
       expect(circle_for(doc, wheelchair).parent.css('use.seat-icon').size).to eq(1)
       expect(circle_for(doc, removable).parent.css('use.seat-icon').size).to eq(1)
-      expect(circle_for(doc, overflow).parent.css('use.seat-icon')).to be_empty
+      expect(circle_for(doc, overflow).parent.css('use.seat-icon').size).to eq(1)
       expect(circle_for(doc, plain).parent.css('use.seat-icon')).to be_empty
+    end
+
+    it 'draws the icon on an overflow seat without making it accessible' do
+      circle = circle_for(render_map, overflow)
+
+      expect(circle['data-accessible']).to eq('false')
+      expect(circle.parent.css('use.seat-icon').size).to eq(1)
     end
 
     it 'puts the circle first, then the cross, then the icon (the CSS sibling selectors need it)' do
@@ -144,10 +151,10 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     end
   end
 
-  context 'with no accessible seat' do
+  context 'with no tagged seat' do
     before do
       add_seat('C1', origin_x: 20)
-      add_seat('C2', feature: 'overflow', block_code: 'X1', origin_x: 50)
+      add_seat('C2', origin_x: 50)
     end
 
     it 'leaves out the wheelchair symbol, icons and legend entry' do
@@ -157,6 +164,21 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(doc.css('defs')).to be_empty
       expect(doc.css('use.seat-icon')).to be_empty
       expect(legend_labels(doc)).to eq(['Available', 'Your seats', 'Taken'])
+    end
+  end
+
+  context 'when the only tagged seat is overflow' do
+    before do
+      add_seat('C1', origin_x: 20)
+      add_seat('C2', feature: 'overflow', block_code: 'X1', origin_x: 50)
+    end
+
+    it 'still defines the symbol, draws the icon and lists the wheelchair legend entry' do
+      doc = render_map
+
+      expect(doc.css('symbol#seat-icon-wheelchair').size).to eq(1)
+      expect(doc.css('#seatingmap a use.seat-icon').size).to eq(1)
+      expect(legend_labels(doc)).to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible'])
     end
   end
 
@@ -263,7 +285,7 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       doc = render_map(staff_view: true)
 
       expect(circle_for(doc, removable).parent.element_children.map(&:name)).to eq(%w[circle path use])
-      expect(circle_for(doc, overflow).parent.element_children.map(&:name)).to eq(%w[circle path])
+      expect(circle_for(doc, overflow).parent.element_children.map(&:name)).to eq(%w[circle path use])
     end
 
     it 'adds the three staff legend entries' do
@@ -280,14 +302,27 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     end
   end
 
-  context 'on the staff view of a map with no accessible seat' do
+  context 'on the staff view of a map with only plain seats' do
     before do
       add_seat('G1', origin_x: 20)
-      add_seat('G2', feature: 'overflow', block_code: 'X1', origin_x: 50)
+      add_seat('G2', origin_x: 50)
     end
 
     it 'adds no staff legend entries' do
       expect(legend_labels(render_map(staff_view: true))).to eq(['Available', 'Your seats', 'Taken'])
+    end
+  end
+
+  context 'on the staff view of a map with a plain and an overflow seat' do
+    before do
+      add_seat('H1', origin_x: 20)
+      add_seat('H2', feature: 'overflow', block_code: 'X1', origin_x: 50)
+    end
+
+    it 'lists the staff legend entries' do
+      expect(legend_labels(render_map(staff_view: true)))
+        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
+                'Wheelchair in use'])
     end
   end
 end

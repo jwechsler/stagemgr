@@ -1,7 +1,7 @@
 -#
   Key to the live seat map. Each swatch is drawn with the map's own seat
   classes (SeatMapHelper#seat_legend_swatch) so the colours cannot drift from
-  the map. Locals: seat_map, is_zoned, has_accessible_seat, staff_view
+  the map. Locals: seat_map, is_zoned, has_wheelchair_icon, staff_view
   (default false; adds the staff-only entries).
 :ruby
   staff_view = local_assigns.fetch(:staff_view, false)
@@ -23,7 +23,7 @@
         = seat_legend_swatch('unavailable')
         = seat_x_mark(12, 12, 9)
       %span.seat-legend__label Taken
-    - if has_accessible_seat
+    - if has_wheelchair_icon
       %li.seat-legend__item
         %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
           -# On the first available swatch's colour, as it appears on the map.
@@ -32,8 +32,8 @@
         %span.seat-legend__label Wheelchair accessible
     -#
       Staff only. A block's overflow seat needs a wheelchair seat in it, so
-      a map without accessible seats has none of these (nor the icon symbol).
-    - if staff_view && has_accessible_seat
+      a map without icon seats has none of these (nor the icon symbol).
+    - if staff_view && has_wheelchair_icon
       - first_zone = available_entries.first.last
       %li.seat-legend__item
         %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
@@ -43,6 +43,7 @@
       %li.seat-legend__item
         %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
           = seat_legend_swatch('available', zone: first_zone, seat_map: seat_map, modifiers: ['seat--overflow'])
+          = seat_wheelchair_icon(12, 12, 9)
         %span.seat-legend__label Overflow
       %li.seat-legend__item
         %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }

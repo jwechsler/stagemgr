@@ -44,6 +44,14 @@ class Seat < ApplicationRecord
     WHEELCHAIR_FEATURES.include?(feature)
   end
 
+  # True for every seat that draws the wheelchair icon on a sales map. Overflow
+  # seats are part of the wheelchair area, so patrons see the icon on them too,
+  # but only wheelchair and removable seats can be booked with a wheelchair
+  # (accessible?).
+  def wheelchair_icon?
+    feature.present?
+  end
+
   def overflow?
     feature == OVERFLOW
   end

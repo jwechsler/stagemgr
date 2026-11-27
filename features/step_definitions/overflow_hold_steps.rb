@@ -62,6 +62,10 @@ do |number, production_name|
   expect(seat_link(@overflow_seat)).to have_css('path.seat-x', visible: true)
 end
 
+Then(/^the overflow seat shows its wheelchair icon$/) do
+  expect(seat_link(@overflow_seat)).to have_css('use.seat-icon', visible: true)
+end
+
 Then(/^the overflow seat is open on the map$/) do
   expect(page).to have_css("#seatingmap circle.available[data-location='#{@overflow_seat.location}']")
   expect(seat_link(@overflow_seat)).to have_no_css('path.seat-x', visible: true)

@@ -22,14 +22,14 @@ A legend under the seat map explains the markings it uses.
 | **Available**, or one **Zone** entry per zone | Solid blue; on a map set to **Present as zoned**, the zone's color | Seat is open and can be selected |
 | **Your seats** | Green | Seat is selected for the current order |
 | **Taken** | Pale grey with a small cross | Seat is sold, on hold, in someone else's cart, or [held for a wheelchair](../setup/seat-maps.md#overflow-holds) |
-| **Wheelchair accessible** | Wheelchair icon on the seat | A wheelchair position; shown only on maps that have one |
+| **Wheelchair accessible** | Wheelchair icon on the seat | A wheelchair, removable or overflow seat; shown only on maps that have one |
 
 Staff seat maps -- admin order entry and **Update seating** (Change Seating) -- add markers that patrons never see:
 
 | Legend entry | Looks like | Meaning |
 |--------------|------------|---------|
 | **Removable** | Wheelchair icon with a dashed ring | A seat that can be taken out for a wheelchair |
-| **Overflow** | Dashed ring, no icon | An overflow seat, held automatically while a wheelchair is booked in its block |
+| **Overflow** | Wheelchair icon with a dotted ring | An overflow seat, held automatically while a wheelchair is booked in its block |
 | **Wheelchair in use** | Wheelchair icon on a dark fill | A taken wheelchair or removable seat booked with a wheelchair space on another order |
 
 On a staff map, hovering over a wheelchair, removable or overflow seat shows its label, feature and block, for example "A-09 · overflow · block W1 · held for a wheelchair in this block".
@@ -113,7 +113,7 @@ The total quantity and order total update immediately.
 
 ## Wheelchair Seating
 
-Wheelchair and removable seats carry the wheelchair icon on the seat map. Either kind can be sold to any patron; a **wheelchair space** is recorded only when the patron will stay in their wheelchair. How wheelchair seats, blocks and overflow holds are set up is explained in [Wheelchair Seats, Blocks and Overflow](../setup/seat-maps.md#wheelchair-seats-blocks-and-overflow).
+Wheelchair, removable and overflow seats carry the wheelchair icon on the seat map. Only wheelchair and removable seats offer the wheelchair checkbox, and either kind can be sold to any patron; a **wheelchair space** is recorded only when the patron will stay in their wheelchair. How wheelchair seats, blocks and overflow holds are set up is explained in [Wheelchair Seats, Blocks and Overflow](../setup/seat-maps.md#wheelchair-seats-blocks-and-overflow).
 
 ### Booking a Wheelchair Space
 

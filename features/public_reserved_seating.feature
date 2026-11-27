@@ -57,6 +57,14 @@ Feature: A patron picks reserved seats on the public order page
     And I open the ticket dialog for seat 3 of the "Production One" map
     Then the ticket dialog does not offer the wheelchair box
 
+  Scenario: An overflow seat shows the wheelchair icon but its dialog offers no wheelchair box
+    Given seat 1 of the "Production One" map is a wheelchair seat in block "W1"
+    And seat 2 of the "Production One" map is an overflow seat in block "W1"
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    Then the overflow seat shows its wheelchair icon
+    When I open the ticket dialog for seat 2 of the "Production One" map
+    Then the ticket dialog does not offer the wheelchair box
+
   Scenario: Ticking the wheelchair box stores it on the held seat
     Given seat 1 of the "Production One" map is a wheelchair seat
     When I go to new web order for production "Production One" and performance "PROD01A"
