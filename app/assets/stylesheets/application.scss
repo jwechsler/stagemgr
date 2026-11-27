@@ -239,6 +239,51 @@ form.lgl-resync {
   cursor: progress;
 }
 
+// Staff-only seat markers (SeatMapHelper#seat_staff_modifiers, staff_view
+// maps only). Admin only: the public pages never get these classes.
+$seat-wheelchair-in-use-fill: #333;
+$seat-feature-ring-dash: 3 2;
+
+// Removable and overflow seats: a dashed ring. A held overflow seat keeps
+// its cross as well.
+.seat.seat--removable,
+.seat.seat--overflow {
+  stroke-dasharray: $seat-feature-ring-dash;
+}
+
+// A taken seat whose patron stays in their wheelchair: the icon on a dark
+// fill instead of the cross.
+.seat.unavailable.seat--wheelchair-in-use {
+  fill: $seat-wheelchair-in-use-fill;
+  fill-opacity: 1;
+}
+
+.seat.unavailable.seat--wheelchair-in-use ~ .seat-x {
+  display: none;
+}
+
+.seat.unavailable.seat--wheelchair-in-use ~ .seat-icon {
+  display: inline;
+}
+
+// Order page Tickets box: "Wheelchair in use" switch, one button per seat.
+.wheelchair-switch__seat {
+  margin-left: .75rem;
+  white-space: nowrap;
+}
+
+.wheelchair-switch__state {
+  margin: 0 .25rem;
+}
+
+.wheelchair-switch__form {
+  display: inline-block;
+}
+
+.wheelchair-switch__button {
+  margin: 0;
+}
+
 /* Compact propagate-availability toggle in the performance form's allocation
    grid (admin/performances/_form, non-auto-attach ticket classes) */
 #ticket-class-listing .propagate-availability-toggle {

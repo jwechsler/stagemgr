@@ -17,6 +17,10 @@ class SeatAssignment < ApplicationRecord
   # The only value `accessibility` holds: seat booked for a patron staying in their wheelchair.
   WHEELCHAIR = 'wheelchair'.freeze
 
+  # Raised by #set_wheelchair! for a seat whose wheelchair flag staff may not
+  # change; the message is safe to show them.
+  class WheelchairChangeRefused < StandardError; end
+
   def wheelchair?
     accessibility.present?
   end
@@ -229,6 +233,22 @@ class SeatAssignment < ApplicationRecord
     order_uuid.nil? || (order_uuid != ticket_order_uuid)
   end
 
+  # Staff turn "wheelchair in use" on or off for a booked seat after the sale
+  # (admin order page). Only a wheelchair-capable seat on a saved order
+  # (Assigned) may change; anything else raises WheelchairChangeRefused with
+  # a message fit for staff. The change, an audit comment on the order and
+  # the overflow recompute share one transaction. Returns the
+  # OverflowHold::Result for the performance.
+  def set_wheelchair!(in_use)
+    transaction do
+      lock!
+      refuse_wheelchair_change!
+      update!(accessibility: in_use ? WHEELCHAIR : nil)
+      record_wheelchair_change_on_order(in_use)
+      OverflowHold.sync(performance_id)
+    end
+  end
+
   def self.current_seat_assignments(order_uuid, exclude_sa_id = nil)
     if exclude_sa_id.nil?
       SeatAssignment.where("status in (:assigned_statuses) and order_uuid = :uuid",
@@ -261,6 +281,22 @@ class SeatAssignment < ApplicationRecord
       OverflowHold.sync(performance_ids)
     end
     count
+  end
+
+  def refuse_wheelchair_change!
+    location = seat.location
+    raise WheelchairChangeRefused, "Seat #{location} is not a wheelchair space." unless seat.accessible?
+    return if status == ASSIGNED
+
+    raise WheelchairChangeRefused, "Seat #{location} is not booked on a completed order."
+  end
+
+  # Order history row, as Add to Order writes one (TicketOrderAddition).
+  def record_wheelchair_change_on_order(in_use)
+    return if order.nil?
+
+    order.audits.create!(action: 'update', audited_changes: {},
+                         comment: "Wheelchair in use turned #{in_use ? 'on' : 'off'} for #{seat.location}")
   end
 
   def verify_unused

@@ -1,2 +1,6 @@
+-#
+  Shared by the public order page and the admin Change Seating modal; only
+  the modal passes staff_view: true. Locals: ticket_order, staff_view.
 = render partial: '/seat_assignments/seat_map_svg',
-         locals: { performance: ticket_order.performance, order_uuid: ticket_order.uuid }
+         locals: { performance: ticket_order.performance, order_uuid: ticket_order.uuid,
+                   staff_view: local_assigns.fetch(:staff_view, false) }

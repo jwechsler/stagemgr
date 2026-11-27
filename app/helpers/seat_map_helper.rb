@@ -25,6 +25,10 @@ module SeatMapHelper
   # The wheelchair icon's side, as a multiple of the radius.
   SEAT_ICON_SIZE = 1.4
 
+  STAFF_FEATURE_MODIFIERS = { Seat::REMOVABLE => 'seat--removable', Seat::OVERFLOW => 'seat--overflow' }.freeze
+  WHEELCHAIR_IN_USE_MODIFIER = 'seat--wheelchair-in-use'.freeze
+  STAFF_TITLE_SEPARATOR = ' · '.freeze
+
   # The <symbol> the seats' icons <use>; emit once per page, in the map's <defs>.
   def seat_wheelchair_symbol
     box = "0 0 #{SEAT_GLYPH_BOX} #{SEAT_GLYPH_BOX}"
@@ -39,18 +43,43 @@ module SeatMapHelper
   # flip the state class in the browser, so these are their contract. A zoned
   # map adds `seat--zoned` and the zone colour as a custom property, which
   # the stylesheet uses as the fill of an available seat.
-  def seat_circle_attributes(seat_assignment, state, seat_map, is_zoned)
+  #
+  # staff_modifiers (from #seat_staff_modifiers) are appended for the staff
+  # view only; the public view passes none.
+  def seat_circle_attributes(seat_assignment, state, seat_map, is_zoned, staff_modifiers: [])
     seat = seat_assignment.seat
-    { class: seat_classes(state, is_zoned), cx: seat.origin_x.to_s, cy: seat.origin_y.to_s, r: seat.width.to_s,
+    { class: [seat_classes(state, is_zoned), *staff_modifiers].join(' '), cx: seat.origin_x.to_s, cy: seat.origin_y.to_s, r: seat.width.to_s,
       'data-status': state, 'data-assignment-id': seat_assignment.id.to_s,
       'data-accessible': seat.accessible?.to_s, 'data-location': seat.location.to_s,
       'data-zone': seat.zone.to_s, style: (is_zoned ? zone_fill_style(seat.zone, seat_map) : nil) }
   end
 
+  # Staff-only circle modifiers: the seat's feature where patrons cannot see
+  # it (removable looks like wheelchair to them, overflow like any seat), and
+  # a wheelchair in use on someone else's booking. Never for the public view:
+  # it would tell a patron about other patrons.
+  def seat_staff_modifiers(seat_assignment, order_uuid)
+    seat = seat_assignment.seat
+    [STAFF_FEATURE_MODIFIERS[seat.feature],
+     (WHEELCHAIR_IN_USE_MODIFIER if wheelchair_in_use_elsewhere?(seat_assignment, order_uuid))].compact
+  end
+
+  # Hover text (an SVG <title>) for a featured seat on the staff view, e.g.
+  # "A-09 · overflow · block W1 · held for a wheelchair in this block";
+  # nil for a seat with no feature.
+  def seat_staff_title(seat_assignment)
+    seat = seat_assignment.seat
+    return nil if seat.feature.blank?
+
+    [seat.location, seat.feature, ("block #{seat.block_code}" if seat.block_code.present?),
+     ('held for a wheelchair in this block' if seat.overflow? && seat_assignment.house_held?),
+     ('wheelchair in use' if seat.accessible? && seat_assignment.wheelchair?)].compact.join(STAFF_TITLE_SEPARATOR)
+  end
+
   # A legend swatch: a 24-unit seat drawn with the map's classes. An ellipse,
   # not a circle, because the seat scripts bind to every `#seatingmap circle`.
-  def seat_legend_swatch(state, zone: nil, seat_map: nil)
-    tag.ellipse(class: seat_classes(state, zone.present?), cx: 12, cy: 12, rx: 9, ry: 9,
+  def seat_legend_swatch(state, zone: nil, seat_map: nil, modifiers: [])
+    tag.ellipse(class: [seat_classes(state, zone.present?), *modifiers].join(' '), cx: 12, cy: 12, rx: 9, ry: 9,
                 style: (zone.present? ? zone_fill_style(zone, seat_map) : nil))
   end
 
@@ -77,6 +106,11 @@ module SeatMapHelper
   end
 
   private
+
+  def wheelchair_in_use_elsewhere?(seat_assignment, order_uuid)
+    seat_assignment.seat.accessible? && seat_assignment.wheelchair? &&
+      (order_uuid.blank? || seat_assignment.order_uuid != order_uuid)
+  end
 
   def seat_classes(state, is_zoned)
     ['seat', state, ('seat--zoned' if is_zoned)].compact.join(' ')

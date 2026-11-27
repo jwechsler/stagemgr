@@ -1,3 +1,8 @@
 = render partial: '/seat_assignments/seating_config',
          locals: { performance_id: performance.id, order_uuid: ticket_order_uuid }
-= render partial: '/seat_assignments/seat_map_svg', locals: { performance: performance, order_uuid: ticket_order_uuid }
+-#
+  Admin order entry (first render and SeatAssignmentsController#index).
+  staff_view is decided by the caller from the user's ability, never a param.
+= render partial: '/seat_assignments/seat_map_svg',
+         locals: { performance: performance, order_uuid: ticket_order_uuid,
+                   staff_view: local_assigns.fetch(:staff_view, false) }

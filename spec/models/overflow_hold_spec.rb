@@ -391,3 +391,152 @@ RSpec.describe OverflowHold do
     end
   end
 end
+
+RSpec.describe OverflowHold, '.conflict_line' do
+  include OverflowHoldFixtures
+
+  before { allow(Resque).to receive(:enqueue) }
+
+  let(:performance) { block_performance }
+  let(:seats) { block_seats(performance) }
+  let(:location) { seats[:o1].seat.location }
+
+  it 'words a seat in a cart with no order row' do
+    book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false)
+
+    expect(described_class.conflict_line(seats[:o1].reload))
+      .to eq("Overflow seat #{location} is in another patron's cart. Reseat that patron if they buy it.")
+  end
+
+  it 'words a seat being picked on an order' do
+    order = bare_order(performance)
+    book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false, order: order)
+
+    expect(described_class.conflict_line(seats[:o1].reload))
+      .to eq("Overflow seat #{location} is being picked on order ##{order.id}. Reseat that patron if they keep it.")
+  end
+
+  it 'words a seat booked on an order' do
+    order = seated_order(performance, seats[:o1])
+
+    expect(described_class.conflict_line(seats[:o1].reload))
+      .to eq("Overflow seat #{location} is already booked on order ##{order.id}. Reseat that patron.")
+  end
+
+  it 'words a booked seat with no order row' do
+    book!(seats[:o1], wheelchair: false)
+
+    expect(described_class.conflict_line(seats[:o1].reload))
+      .to eq("Overflow seat #{location} is already booked. Reseat that patron.")
+  end
+end
+
+# Staff turn "wheelchair in use" on or off for a booked seat from the order
+# page; the block's overflow seats follow in the same transaction.
+RSpec.describe SeatAssignment, '#set_wheelchair!' do
+  include OverflowHoldFixtures
+
+  before { allow(Resque).to receive(:enqueue) }
+
+  let(:performance) { block_performance }
+  let(:seats) { block_seats(performance) }
+
+  def audit_comments(order)
+    Audited::Audit.where(auditable_type: order.class.base_class.name, auditable_id: order.id)
+                  .where.not(comment: nil).pluck(:comment)
+  end
+
+  it 'turns the flag on, holds the block overflow seat and returns it as held' do
+    seated_order(performance, seats[:w1a])
+
+    result = seats[:w1a].reload.set_wheelchair!(true)
+
+    expect(seats[:w1a].reload.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::BROKEN)
+    expect(result.held.map(&:id)).to eq([seats[:o1].id])
+    expect(result.conflicts).to be_empty
+  end
+
+  it 'turns the flag off, puts the overflow seat back on sale and returns it as released' do
+    seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
+    OverflowHold.sync(performance.id)
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::BROKEN)
+
+    result = seats[:w1a].reload.set_wheelchair!(false)
+
+    expect(seats[:w1a].reload.accessibility).to be_nil
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
+    expect(result.released.map(&:id)).to eq([seats[:o1].id])
+    expect(result.held).to be_empty
+  end
+
+  it 'works on a removable seat' do
+    seated_order(performance, seats[:r1])
+
+    result = seats[:r1].reload.set_wheelchair!(true)
+
+    expect(seats[:r1].reload).to be_wheelchair
+    expect(result.held.map(&:id)).to eq([seats[:o1].id])
+  end
+
+  it 'writes an audit row on the order for each change' do
+    order = seated_order(performance, seats[:w1a])
+    location = seats[:w1a].seat.location
+
+    seats[:w1a].reload.set_wheelchair!(true)
+    seats[:w1a].reload.set_wheelchair!(false)
+
+    expect(audit_comments(order)).to include("Wheelchair in use turned on for #{location}",
+                                             "Wheelchair in use turned off for #{location}")
+  end
+
+  it 'refuses a plain seat and changes nothing' do
+    order = seated_order(performance, seats[:p1])
+    comments_before = audit_comments(order)
+
+    expect { seats[:p1].reload.set_wheelchair!(true) }
+      .to raise_error(SeatAssignment::WheelchairChangeRefused,
+                      "Seat #{seats[:p1].seat.location} is not a wheelchair space.")
+    expect(seats[:p1].reload.accessibility).to be_nil
+    expect(audit_comments(order)).to eq(comments_before)
+    expect(seats.values.map { |sa| status_of(sa) }).not_to include(SeatAssignment::BROKEN)
+  end
+
+  it 'refuses an accessible seat that is only in a cart (Held)' do
+    book!(seats[:w1a], status: SeatAssignment::TEMPORARY, wheelchair: false)
+
+    expect { seats[:w1a].reload.set_wheelchair!(true) }
+      .to raise_error(SeatAssignment::WheelchairChangeRefused,
+                      "Seat #{seats[:w1a].seat.location} is not booked on a completed order.")
+    expect(seats[:w1a].reload.accessibility).to be_nil
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
+  end
+
+  it 'refuses an Available accessible seat' do
+    expect { seats[:w1b].reload.set_wheelchair!(true) }
+      .to raise_error(SeatAssignment::WheelchairChangeRefused, /is not booked on a completed order/)
+    expect(seats[:w1b].reload.accessibility).to be_nil
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
+  end
+
+  it 'reports an overflow seat booked on another order as a conflict and keeps the flag' do
+    seated_order(performance, seats[:w1a])
+    seated_order(performance, seats[:o1])
+
+    result = seats[:w1a].reload.set_wheelchair!(true)
+
+    expect(seats[:w1a].reload).to be_wheelchair
+    expect(result.conflicts.map(&:id)).to eq([seats[:o1].id])
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+  end
+
+  it 'rolls the flag and the audit row back when the overflow recompute fails' do
+    order = seated_order(performance, seats[:w1a])
+    comments_before = audit_comments(order)
+    allow(OverflowHold).to receive(:sync).and_raise(ActiveRecord::StatementInvalid, 'boom')
+
+    expect { seats[:w1a].reload.set_wheelchair!(true) }.to raise_error(ActiveRecord::StatementInvalid)
+    expect(seats[:w1a].reload.accessibility).to be_nil
+    expect(audit_comments(order)).to eq(comments_before)
+  end
+end

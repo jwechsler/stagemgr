@@ -73,6 +73,23 @@ class OverflowHold
     overflow_in_order_blocks(order).select(&:house_held?)
   end
 
+  # Staff-facing wording for one conflict, shared by the wheelchair alert
+  # email and the order page's wheelchair switch. Held means the seat is only
+  # being picked (in a cart, or on an order being edited); otherwise booked.
+  def self.conflict_line(assignment)
+    location = assignment.seat.location
+    order_id = assignment.order&.id
+    if assignment.temporary?
+      return "Overflow seat #{location} is in another patron's cart. Reseat that patron if they buy it." unless order_id
+
+      "Overflow seat #{location} is being picked on order ##{order_id}. Reseat that patron if they keep it."
+    elsif order_id
+      "Overflow seat #{location} is already booked on order ##{order_id}. Reseat that patron."
+    else
+      "Overflow seat #{location} is already booked. Reseat that patron."
+    end
+  end
+
   def self.overflow_in_order_blocks(order)
     blocks = wheelchair_blocks(order)
     return [] if blocks.empty?

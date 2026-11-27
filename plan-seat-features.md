@@ -39,6 +39,9 @@ Found while exploring, and fixed here:
    still goes through and the box-office alert names the seat to reseat.
 6. The wheelchair checkbox at booking is fixed and kept.
 7. Staff can switch "wheelchair in use" on or off per seat on an existing order.
+8. The switch is for theater users, box office and admin: everyone who can
+   update a ticket order (confirmed 2026-11-26). It is not limited by theater,
+   as Update seating is not.
 
 ## Proposed, not yet discussed (object at approval)
 

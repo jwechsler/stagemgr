@@ -18,8 +18,11 @@ class SeatAssignmentsController < ApplicationController
   def index
     respond_to do |format|
       format.html do
+        # Publicly routed: the staff markers follow the signed-in user's
+        # ability (the one that unlocks backend ticket classes), never a param.
         render partial: 'available_seatmap',
-               locals: { ticket_order_uuid: params[:ticket_order_uuid], performance: performance }
+               locals: { ticket_order_uuid: params[:ticket_order_uuid], performance: performance,
+                         staff_view: can?(:view_backend_classes, TicketClassAllocation) }
       end
       format.json do
         render json: seat_assignments.map { |sa|

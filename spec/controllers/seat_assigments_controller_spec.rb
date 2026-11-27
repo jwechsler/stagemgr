@@ -378,4 +378,38 @@ RSpec.describe SeatAssignmentsController, type: :controller do
       expect(response.parsed_body['status']).not_to eq('assigned')
     end
   end
+  # The HTML map is publicly routed: staff markers follow the signed-in
+  # user's ability, never a param.
+  describe 'GET index (HTML) staff markers' do
+    render_views
+
+    before(:each) do
+      @performance = @ticket_order.performance
+      @sa = SeatAssignment.where(performance_id: @performance.id, status: SeatAssignment::AVAILABLE).first
+      @sa.seat.update!(feature: Seat::REMOVABLE, block_code: 'QX7')
+    end
+
+    def get_map(extra = {})
+      get :index, params: { performance_id: @performance.id, ticket_order_uuid: SecureRandom.uuid }.merge(extra)
+      expect(response).to be_successful
+      response.body
+    end
+
+    it 'shows no staff markers to a signed-out visitor, even when asked by param' do
+      allow(controller).to receive(:current_user).and_return(nil)
+
+      body = get_map(staff_view: 'true')
+
+      expect(body).to include('seatingmap')
+      ['seat--removable', '<title', 'Removable', 'QX7'].each { |text| expect(body).not_to include(text) }
+    end
+
+    it 'shows the staff markers to a user who may see backend classes' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      body = get_map
+
+      expect(body).to include('seat--removable', 'Removable', "#{@sa.seat.location} · removable · block QX7")
+    end
+  end
 end

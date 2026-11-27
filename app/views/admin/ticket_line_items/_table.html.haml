@@ -16,7 +16,7 @@
 					%h4 New
 					%span#updated-seat-list= order.seat_assignments([SeatAssignment::ASSIGNED, SeatAssignment::TEMPORARY])
 				.cell.small-12.medium-6
-					=render partial:'/admin/ticket_orders/seatmap', locals:{ticket_order:order}
+					=render partial:'/admin/ticket_orders/seatmap', locals:{ticket_order:order, staff_view: true}
 					%p.text-center
 						%a.disabled.button#finalize-seating Reseat
 				.cell.medium-3.hide-for-small-only
@@ -52,3 +52,5 @@
 							= content_for :js do
 								= javascript_include_tag 'reseating'
 							%a#seating-control.button.tiny{:href => "#"} Update seating
+					- if can?(:set_wheelchair, order)
+						= render partial: '/admin/ticket_orders/wheelchair_conversions', locals: { ticket_order: order }

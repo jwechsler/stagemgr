@@ -1,4 +1,19 @@
-- wc_seating = ticket_order.seats.select{|sa| sa.wheelchair?}.map{|sa| sa.location}.join(',')
-- unless wc_seating.blank?
-  Wheelchair conversion requested:
-  = ticket_order.seats.select{|sa| sa.wheelchair?}.map{|sa| sa.location}.join(',')
+-#
+  "Wheelchair in use" switch for the order's wheelchair-capable seats, in the
+  Tickets box (Admin::TicketOrdersController#set_wheelchair). Staff often
+  learn of a wheelchair after the booking. Renders nothing when the order has
+  no such seat on it. Locals: ticket_order.
+- seats = ticket_order.seats.includes(:seat).select { |sa| sa.status == SeatAssignment::ASSIGNED }
+- seats = seats.select { |sa| sa.seat.accessible? }
+- if seats.any?
+  .grid-x.grid-padding-x.wheelchair-switch
+    .cell.small-12
+      %span.wheelchair-switch__label Wheelchair in use:
+      - seats.sort_by { |sa| sa.seat.location.to_s }.each do |sa|
+        - in_use = sa.wheelchair?
+        %span.wheelchair-switch__seat
+          = sa.seat.location
+          %strong.wheelchair-switch__state= in_use ? 'on' : 'off'
+          = button_to in_use ? 'Turn off' : 'Turn on', set_wheelchair_admin_ticket_order_path(ticket_order),
+                      method: :patch, params: { seat_assignment_id: sa.id, in_use: !in_use },
+                      class: 'button tiny wheelchair-switch__button', form_class: 'wheelchair-switch__form'

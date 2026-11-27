@@ -38,9 +38,10 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     performance.seat_assignments.find_by!(seat: seat)
   end
 
-  def render_map
+  def render_map(**extra_locals)
     performance.reload # drop the assignments cached before a state change, as a fresh request would
-    render partial: 'seat_assignments/seat_map_svg', locals: { performance: performance, order_uuid: order_uuid }
+    render partial: 'seat_assignments/seat_map_svg',
+           locals: { performance: performance, order_uuid: order_uuid }.merge(extra_locals)
     Nokogiri::HTML.fragment(rendered)
   end
 
@@ -200,6 +201,93 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(legend_labels(doc)).to eq(['Zone A', 'Zone B', 'Your seats', 'Taken', 'Wheelchair accessible'])
       zone_swatches = doc.css('figcaption.seat-legend ellipse.seat--zoned').pluck('style')
       expect(zone_swatches.first(2)).to eq(ZoneHelper::ZONE_PALETTE.first(2).map { |c| "--zone-fill:#{c}" })
+    end
+  end
+  # Staff-only markers. A patron must learn nothing about other patrons, nor
+  # which seats are removable or overflow, so the public render carries none.
+  context 'with a removable seat, a held overflow seat and another order\'s wheelchair in use' do
+    let!(:plain) { add_seat('F1', origin_x: 20) }
+    let!(:in_use) { add_seat('F2', feature: 'wheelchair', block_code: 'QX7', origin_x: 50) }
+    let!(:removable) { add_seat('F3', feature: 'removable', block_code: 'QX7', origin_x: 80) }
+    let!(:overflow) { add_seat('F4', feature: 'overflow', block_code: 'QX7', origin_x: 110) }
+    let!(:own_wheelchair) { add_seat('F5', feature: 'wheelchair', block_code: 'ZK9', origin_x: 140) }
+    let(:staff_only) do
+      ['seat--removable', 'seat--overflow', 'seat--wheelchair-in-use', '<title', 'Removable', 'Overflow',
+       'Wheelchair in use', 'QX7', 'ZK9', 'held for a wheelchair', 'wheelchair in use']
+    end
+
+    before do
+      assignment_for(in_use).update!(status: SeatAssignment::ASSIGNED, order_uuid: SecureRandom.uuid,
+                                     accessibility: SeatAssignment::WHEELCHAIR)
+      assignment_for(own_wheelchair).update!(status: SeatAssignment::ASSIGNED, order_uuid: order_uuid,
+                                             accessibility: SeatAssignment::WHEELCHAIR)
+      assignment_for(overflow).update!(status: SeatAssignment::BROKEN)
+    end
+
+    it 'leaks none of the staff markers into the public render (staff_view omitted)' do
+      render_map
+      html = rendered.to_s
+
+      staff_only.each { |text| expect(html).not_to include(text), "public map leaks #{text.inspect}" }
+    end
+
+    it 'leaks none of them with staff_view: false either' do
+      render_map(staff_view: false)
+      html = rendered.to_s
+
+      staff_only.each { |text| expect(html).not_to include(text), "public map leaks #{text.inspect}" }
+    end
+
+    it 'adds the feature and in-use modifiers on the staff view' do
+      doc = render_map(staff_view: true)
+
+      expect(circle_for(doc, removable)['class']).to eq('seat available seat--removable')
+      expect(circle_for(doc, overflow)['class']).to eq('seat unavailable seat--overflow')
+      expect(circle_for(doc, in_use)['class']).to eq('seat unavailable seat--wheelchair-in-use')
+      expect(circle_for(doc, own_wheelchair)['class']).to eq('seat assigned')
+      expect(circle_for(doc, plain)['class']).to eq('seat available')
+    end
+
+    it 'puts a title inside the circle of each featured seat and none on a plain seat' do
+      doc = render_map(staff_view: true)
+
+      expect(circle_for(doc, overflow).at_css('title').text)
+        .to eq('F4 · overflow · block QX7 · held for a wheelchair in this block')
+      expect(circle_for(doc, removable).at_css('title').text).to eq('F3 · removable · block QX7')
+      expect(circle_for(doc, in_use).at_css('title').text).to eq('F2 · wheelchair · block QX7 · wheelchair in use')
+      expect(circle_for(doc, plain).at_css('title')).to be_nil
+      expect(doc.css('#seatingmap title').map { |t| t.parent.name }.uniq).to eq(['circle'])
+    end
+
+    it 'keeps circle, cross, icon order inside each seat link on the staff view' do
+      doc = render_map(staff_view: true)
+
+      expect(circle_for(doc, removable).parent.element_children.map(&:name)).to eq(%w[circle path use])
+      expect(circle_for(doc, overflow).parent.element_children.map(&:name)).to eq(%w[circle path])
+    end
+
+    it 'adds the three staff legend entries' do
+      expect(legend_labels(render_map(staff_view: true)))
+        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
+                'Wheelchair in use'])
+    end
+
+    it 'still keeps circles out of the legend on the staff view' do
+      doc = render_map(staff_view: true)
+
+      expect(doc.css('figcaption.seat-legend circle')).to be_empty
+      expect(doc.css('#seatingmap circle').size).to eq(5)
+    end
+  end
+
+  context 'on the staff view of a map with no accessible seat' do
+    before do
+      add_seat('G1', origin_x: 20)
+      add_seat('G2', feature: 'overflow', block_code: 'X1', origin_x: 50)
+    end
+
+    it 'adds no staff legend entries' do
+      expect(legend_labels(render_map(staff_view: true))).to eq(['Available', 'Your seats', 'Taken'])
     end
   end
 end

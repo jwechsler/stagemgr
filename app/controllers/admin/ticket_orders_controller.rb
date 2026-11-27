@@ -259,6 +259,19 @@ class Admin::TicketOrdersController < Admin::OrdersController
     redirect_to action: 'show', id: @order.id
   end
 
+  # The Tickets box's "Wheelchair in use" switch for one of this order's
+  # seats (SeatAssignment#set_wheelchair!). Conflicts are worded as in the
+  # wheelchair alert email (OverflowHold.conflict_line).
+  def set_wheelchair
+    assignment = @ticket_order.seats.includes(:seat).find_by(id: params[:seat_assignment_id])
+    if assignment.nil?
+      flash[:error] = 'That seat is not on this order.'
+    else
+      apply_wheelchair_switch(assignment, ActiveModel::Type::Boolean.new.cast(params[:in_use]) == true)
+    end
+    redirect_to admin_ticket_order_path(@ticket_order)
+  end
+
   def split
     @tickets = @ticket_order.flatten_ticket_line_items
     respond_to do |format|
@@ -357,6 +370,32 @@ class Admin::TicketOrdersController < Admin::OrdersController
   end
 
   private
+
+  def apply_wheelchair_switch(assignment, in_use)
+    result = assignment.set_wheelchair!(in_use)
+    location = assignment.seat.location
+    flash[:notice] = [in_use ? "Wheelchair space set for #{location}." : "Wheelchair space removed from #{location}.",
+                      overflow_sentence(result.held, 'now held'),
+                      overflow_sentence(result.released, 'back on sale')].compact.join(' ')
+    conflicts = result.conflicts.select { |sa| sa.seat.block_code == assignment.seat.block_code }
+    flash[:warning] = conflicts.map { |sa| OverflowHold.conflict_line(sa) }.join(' ') if conflicts.any?
+  rescue SeatAssignment::WheelchairChangeRefused => e
+    flash[:error] = e.message
+  rescue StandardError => e
+    Rails.logger.error("Wheelchair switch failed for TicketOrder ##{@ticket_order.id}, " \
+                       "SeatAssignment ##{assignment.id}: #{e.class}: #{e.message}")
+    flash[:error] = "Could not change the wheelchair space for #{assignment.seat.location}. Please try again."
+  end
+
+  # "Overflow seat A-09 is now held." / "Overflow seats A-09, A-10 are back on sale."
+  def overflow_sentence(assignments, outcome)
+    return nil if assignments.empty?
+
+    locations = assignments.map { |sa| sa.seat.location }.sort
+    noun = locations.one? ? 'seat' : 'seats'
+    verb = locations.one? ? 'is' : 'are'
+    "Overflow #{noun} #{locations.join(', ')} #{verb} #{outcome}."
+  end
 
   def ticket_order_params
     # merge_target_id needs :add_to (Box Office and Administrator, see

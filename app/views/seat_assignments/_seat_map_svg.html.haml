@@ -5,8 +5,13 @@
   their state class in the browser, so the circle, its classes and its data
   attributes are the contract; the cross and icon after it are siblings the
   stylesheet shows or hides from the circle's class.
-  Locals: performance, order_uuid.
+  Locals: performance, order_uuid, staff_view (default false).
+  staff_view adds staff-only markers (feature and wheelchair-in-use modifier
+  classes, a hover <title> inside the circle, extra legend entries). Off, the
+  markup carries none of them: patrons must learn nothing about other
+  patrons, nor which seats are removable or overflow.
 :ruby
+  staff_view = local_assigns.fetch(:staff_view, false)
   seat_map = performance.production.seat_map
   is_zoned = seat_map.present_as_zoned
   seat_assignments = SeatAssignment.available_seat_assignments(performance).to_a
@@ -23,9 +28,17 @@
       - seat = sa.seat
       - state = assignment_keys(sa, order_uuid)
       %a{ 'xlink:href': "#?id=#{seat.location}" }
-        %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned) }
+        - if staff_view
+          - staff_title = seat_staff_title(sa)
+          - staff_modifiers = seat_staff_modifiers(sa, order_uuid)
+          %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned, staff_modifiers: staff_modifiers) }
+            - if staff_title
+              %title= staff_title
+        - else
+          %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned) }
         = seat_x_mark(seat.origin_x, seat.origin_y, seat.width)
         - if seat.accessible?
           = seat_wheelchair_icon(seat.origin_x, seat.origin_y, seat.width)
   = render partial: '/seat_assignments/seat_map_legend',
-           locals: { seat_map: seat_map, is_zoned: is_zoned, has_accessible_seat: has_accessible_seat }
+           locals: { seat_map: seat_map, is_zoned: is_zoned, has_accessible_seat: has_accessible_seat,
+                     staff_view: staff_view }
