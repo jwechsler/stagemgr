@@ -76,7 +76,7 @@ Each property box follows the same pattern: type a value and press **Enter** or 
     Changing a seat's **Row** or **Number** does not change its **Label**, and relabeling a seat does not change its row or number. When you renumber or move a seat to another row, update the label as well so the three stay in step (e.g., row `C`, number `7`, label `C7`).
 
 !!! tip "Sold seats can still be edited"
-    Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be **deleted**; a small padlock at the upper right of the seat marks them.
+    Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be **deleted**; a padlock marks them, drawn in the middle of the seat when it has no feature mark and as a small badge at the upper right when it does.
 
 ## Seat Features and Blocks
 
@@ -98,7 +98,7 @@ On the canvas, each marked seat shows its feature, and its block code appears in
 |---------|---------------------|
 | `wheelchair` | Wheelchair symbol |
 | `removable` | Wheelchair symbol inside a dashed ring |
-| `overflow` | A bold **O** |
+| `overflow` | A bold **O**, the same size as the wheelchair symbol |
 
 Saving recomputes the overflow holds for every performance from today on, so the change takes effect at once on seats already on sale.
 

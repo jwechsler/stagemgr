@@ -1,9 +1,13 @@
 // Feature and block markings drawn over each seat circle: a wheelchair glyph
 // for wheelchair and removable seats (removable adds a dashed ring), an "O"
 // for overflow, the block code as small text under the circle, and a lock
-// badge on seats with sold or held tickets (not deletable). The white glyphs
-// carry a thin dark edge so they read on every zone fill (the light palette
-// colours give white alone under 3:1); the lock is dark with a white edge.
+// on seats with sold or held tickets (not deletable). The wheelchair, the "O"
+// and the lock all share the glyph box (GLYPH_SCALE x radius), so each reads
+// equally well as a seat's main icon. A seat with a feature mark keeps the
+// lock as a small badge in the upper right instead. All of these are white
+// with a thin dark edge underneath so they read on every zone fill (the light
+// palette colours give white alone under 3:1); only the small badge is dark
+// with a white edge.
 //
 // They live on their own non-listening layer above the seats, so they never
 // take clicks or drags and cost no hit-testing. Only seats with a feature, a
@@ -23,9 +27,11 @@ export const LOCK_FILL_COLOR = '#111'
 export const LOCK_EDGE_COLOR = 'white'
 export const LOCK_EDGE_WIDTH = 2 // glyph units
 const LOCK_SCALE = 0.55 // lock width / seat radius
-// Lock centre, in seat radii from the seat centre: inside the circle at upper
-// right (clear of the wheelchair glyph, which leaves that corner empty), or
-// across the edge for overflow seats, whose "O" fills the middle.
+// Small lock centre, in seat radii from the seat centre: inside the circle at
+// upper right (clear of the wheelchair glyph, which leaves that corner empty),
+// or across the edge for overflow seats, whose larger "O" reaches about 0.68
+// radii across and 0.64 up (the lock, 0.37 x 0.44 radii, then sits wholly
+// outside the "O"'s bounding ellipse).
 const LOCK_INSIDE = 0.44
 const LOCK_ON_EDGE = 0.8
 const LABEL_COLOR = '#222'
@@ -33,7 +39,13 @@ const RING_COLOR = '#222'
 const RING_DASH = [3, 2]
 const RING_SCALE = 1.35 // dashed ring radius / seat radius
 const GLYPH_SCALE = 1.4 // glyph width / seat radius
-const OVERFLOW_FONT_SCALE = 1.3 // "O" font size / seat radius
+// The wheelchair drawing spans about 20 of its 24 glyph-box units vertically;
+// a bold "O" is about 0.73 of its font size tall. Sizing the font so the "O"
+// is as tall as the wheelchair keeps the two main icons in proportion.
+const GLYPH_DRAWN_HEIGHT = 20 / 24 // drawn height / glyph box
+const CAP_O_HEIGHT = 0.73 // bold "O" height / font size
+const OVERFLOW_FONT_SCALE = (GLYPH_SCALE * GLYPH_DRAWN_HEIGHT) / CAP_O_HEIGHT // "O" font size / seat radius
+const LOCK_GLYPH_STROKE = 1 // glyph units: white fill's own stroke when the lock is the main icon
 const BLOCK_FONT_SCALE = 0.9 // block code font size / seat radius
 const MIN_BLOCK_FONT = 6
 const BLOCK_GAP = 1 // map units between the circle and the block code
@@ -78,8 +90,42 @@ function buildShapes(seat, radius) {
   if (seat.feature === REMOVABLE) shapes.push(dashedRing(radius))
   if (seat.feature === OVERFLOW) shapes.push(overflowMark(radius))
   if (seat.block_code) shapes.push(blockLabel(seat.block_code, radius))
-  if (!seat.deletable) shapes.push(lockBadge(radius, seat.feature === OVERFLOW ? LOCK_ON_EDGE : LOCK_INSIDE))
+  if (!seat.deletable) shapes.push(...lockMark(seat, radius))
   return shapes
+}
+
+function hasFeatureMark(seat) {
+  return WHEELCHAIR_FEATURES.includes(seat.feature) || seat.feature === OVERFLOW
+}
+
+// The seat's main icon when it has no feature mark; otherwise a small badge.
+function lockMark(seat, radius) {
+  if (!hasFeatureMark(seat)) return largeLock(radius)
+  return [lockBadge(radius, seat.feature === OVERFLOW ? LOCK_ON_EDGE : LOCK_INSIDE)]
+}
+
+// The lock path shares the wheelchair's GLYPH_BOX square (its drawn extent,
+// 16 x 19 units, is close to the wheelchair's), so the same scale is used.
+// White fill over a wider dark copy, like the wheelchair glyph.
+function largeLock(radius) {
+  return [
+    largeLockPath(radius, GLYPH_EDGE_COLOR, LOCK_GLYPH_STROKE + GLYPH_EDGE_EXTRA),
+    largeLockPath(radius, GLYPH_COLOR, LOCK_GLYPH_STROKE)
+  ]
+}
+
+function largeLockPath(radius, color, strokeWidth) {
+  const scale = (radius * GLYPH_SCALE) / GLYPH_BOX
+  return new Konva.Path({
+    data: LOCK_PATH,
+    fill: color,
+    stroke: color,
+    strokeWidth,
+    lineJoin: 'round',
+    scale: { x: scale, y: scale },
+    offset: { x: GLYPH_BOX / 2, y: GLYPH_BOX / 2 },
+    listening: false
+  })
 }
 
 // A dark copy of the path, slightly wider, under the white one.

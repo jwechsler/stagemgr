@@ -19,7 +19,9 @@ export const WHEELCHAIR_PATH =
 // Lock (editor only: marks a seat with sold or held tickets, which cannot be
 // deleted): an original filled drawing on the same GLYPH_BOX square, a body
 // with a shackle band above it, meant to be filled and edged in a contrasting
-// colour. The live maps do not draw it.
+// colour. The live maps do not draw it. The editor draws it at two sizes: at
+// the wheelchair's scale, centred, on a seat with no feature mark, and as a
+// small corner badge on a seat that has one.
 export const LOCK_PATH =
   'M4 11h16v11H4z' + // body
   'M7 11V8a5 5 0 0 1 10 0v3h-3V8a2 2 0 0 0-4 0v3z' // shackle
