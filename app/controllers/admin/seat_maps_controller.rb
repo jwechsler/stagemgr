@@ -205,11 +205,16 @@ class Admin::SeatMapsController < Admin::ApplicationController
   # skips seats that already have an assignment, so this only inserts rows for
   # newly added seats. Shared by the CSV geometry import and the seat map
   # editor bulk save.
+  #
+  # The save may have changed features or block codes, so overflow holds are
+  # recomputed too (OverflowHold), for performances from today on only: a
+  # past performance's holds no longer matter, and a long-used map has many.
   def rebuild_inventory_for_seat_map
     productions = Production.where(seat_map_id: @seat_map.id)
     productions.each do |prod|
       prod.performances.each do |perf|
         @seat_map.create_inventory_for_performance(perf)
+        OverflowHold.sync(perf.id) if perf.performance_date >= Date.current
       end
     end
   end

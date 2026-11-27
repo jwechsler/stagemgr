@@ -188,9 +188,13 @@ class SeatAssignmentsController < ApplicationController
       end
       format.json do
         order_uuid = params[:order_uuid]
-        SeatAssignment.where('order_uuid = :order_uuid and status = :temp_assignment and performance_id <> :performance_id',
-                             order_uuid: order_uuid, temp_assignment: SeatAssignment::TEMPORARY,
-                             performance_id: params['exclude_performance_id'].to_i).update_all(order_uuid: nil, updated_at: Time.now, status: SeatAssignment::AVAILABLE)
+        holds = SeatAssignment.where('order_uuid = :order_uuid and status = :temp_assignment and performance_id <> :performance_id',
+                                     order_uuid: order_uuid, temp_assignment: SeatAssignment::TEMPORARY,
+                                     performance_id: params['exclude_performance_id'].to_i)
+        performance_ids = holds.distinct.pluck(:performance_id)
+        holds.update_all(order_uuid: nil, updated_at: Time.now, status: SeatAssignment::AVAILABLE)
+        # A freed overflow seat in a block in use is held, not put back on sale.
+        OverflowHold.sync(performance_ids)
         render json: { status: 'released' }
       end
     end

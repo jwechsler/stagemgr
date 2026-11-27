@@ -362,4 +362,20 @@ RSpec.describe SeatAssignmentsController, type: :controller do
       expect(@sa.accessibility).to be_nil
     end
   end
+
+  # An overflow seat held by the house (N/A, OverflowHold) is never for sale.
+  describe 'reserve on a house-held seat' do
+    it 'does not put the seat in the cart' do
+      performance = @ticket_order.performance
+      sa = SeatAssignment.where(performance_id: performance.id, status: SeatAssignment::AVAILABLE).first
+      sa.update_columns(status: SeatAssignment::BROKEN)
+
+      post :reserve,
+           params: { performance_id: performance.id, id: sa.id, order_uuid: @ticket_order.uuid,
+                     ticket_class_id: @ticket_order.ticket_line_items.first.ticket_class_id }, format: :json
+
+      expect(sa.reload).to have_attributes(status: SeatAssignment::BROKEN, order_uuid: nil)
+      expect(response.parsed_body['status']).not_to eq('assigned')
+    end
+  end
 end

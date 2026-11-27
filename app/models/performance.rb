@@ -60,9 +60,21 @@ class Performance < ApplicationRecord
   after_save                      :propagate_requested_allocation_availability
   accepts_nested_attributes_for   :ticket_class_allocations
 
+  # The one place a house-held seat comes off the seats left: every "seats
+  # available" figure (sold_out?, near_capacity?, the order seat check,
+  # HouseCount#available_seats) reads through here. seats_held stays orders
+  # only, since dynamic pricing triggers read it as tickets sold.
   def number_of_seats_left(exclude_order = nil)
-    production.capacity - seats_held(exclude_order)
-    # self.orders.select{|o| o.holding_seats? }.inject(0){|sum,order| sum + order.ticket_line_items.sum(:ticket_count) }
+    production.capacity - seats_held(exclude_order) - house_held_seats
+  end
+
+  # Seats held by the house, on no order: today an overflow seat while its
+  # block's wheelchair seat is in use (OverflowHold). Zero without a query for
+  # general admission, which has no seat assignments.
+  def house_held_seats
+    return 0 unless production.has_reserved_seating?
+
+    seat_assignments.where(status: SeatAssignment::BROKEN).count
   end
 
   # Seat-inventory vocabulary facades (preferred names).
@@ -76,7 +88,8 @@ class Performance < ApplicationRecord
   # SEAT_OCCUPYING_STATUSES). It is deliberately broader than "seats on hold",
   # which would be just the box-office HOLD status. seats_occupied is an exact
   # alias of the original #seats_held; seats_available aliases
-  # #number_of_seats_left (capacity minus occupied seats). The optional
+  # #number_of_seats_left (capacity minus occupied seats, minus any seats
+  # held by the house, see #house_held_seats). The optional
   # exclude_order argument (used during exchanges to ignore the order being
   # edited) is forwarded unchanged.
   def seats_occupied(exclude_order = nil)

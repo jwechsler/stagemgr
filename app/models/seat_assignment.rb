@@ -7,6 +7,9 @@ class SeatAssignment < ApplicationRecord
   belongs_to :ticket_class, optional: true
   has_one :ticket_line_item, inverse_of: :seat_assignment
 
+  # BROKEN ("N/A") now means held by the house: today only an overflow seat
+  # while its block's wheelchair seat is in use (OverflowHold sets and clears
+  # it). The constant keeps its old name because other code reads it.
   SEAT_STATUSES = (
   AVAILABLE, ASSIGNED, TEMPORARY, RELEASING, BROKEN =
     "Available", "Assigned", "Held", "Releasing", "N/A")
@@ -16,6 +19,11 @@ class SeatAssignment < ApplicationRecord
 
   def wheelchair?
     accessibility.present?
+  end
+
+  # Held by the house (N/A): not for sale, on no order. See OverflowHold.
+  def house_held?
+    status == BROKEN
   end
 
   # NOTE: this "available" is a PER-SEAT reserved-seating concept and is unrelated
@@ -63,7 +71,9 @@ class SeatAssignment < ApplicationRecord
     number_assigned = SeatAssignment.where(status: [SeatAssignment::TEMPORARY, SeatAssignment::ASSIGNED],
                                            order_uuid: order_uuid).size
     unless number_assigned >= limit_seats
-      SeatAssignment.where("id = :id and (order_uuid is null or order_uuid = '' or order_uuid = :order_uuid)", id: id, order_uuid: order_uuid).update_all(
+      # House-held (BROKEN, "N/A") seats have a null order_uuid but must never be claimed into a cart.
+      claimable = "id = :id and (order_uuid is null or order_uuid = '' or order_uuid = :order_uuid) and status <> :house_held"
+      SeatAssignment.where(claimable, id: id, order_uuid: order_uuid, house_held: SeatAssignment::BROKEN).update_all(
         order_uuid: order_uuid, ticket_class_id: ticket_class_id, updated_at: Time.now, status: SeatAssignment::TEMPORARY, accessibility: accessibility
       )
       reload
@@ -117,6 +127,7 @@ class SeatAssignment < ApplicationRecord
           raise ActiveRecord::Rollback
         end
 
+        performance_ids = reseating_performance_ids(order_uuid)
         SeatAssignment.where(order_uuid: order_uuid, status: SeatAssignment::TEMPORARY).update_all(
           status: SeatAssignment::ASSIGNED, updated_at: Time.now
         )
@@ -126,6 +137,7 @@ class SeatAssignment < ApplicationRecord
           status: SeatAssignment::AVAILABLE, order_uuid: nil, order_id: nil, ticket_class_id: nil,
           price_override: nil, accessibility: nil, updated_at: Time.now
         )
+        OverflowHold.sync(performance_ids)
       end
       conflict || "success"
     else
@@ -136,22 +148,33 @@ class SeatAssignment < ApplicationRecord
 
   def self.reseating_rollback(order_uuid)
     SeatAssignment.transaction do
+      performance_ids = reseating_performance_ids(order_uuid)
       SeatAssignment.where(order_uuid: order_uuid, status: SeatAssignment::RELEASING).update_all(
         status: SeatAssignment::ASSIGNED, updated_at: Time.now
       )
       SeatAssignment.where(order_uuid: order_uuid, status: SeatAssignment::TEMPORARY).update_all(
         status: SeatAssignment::AVAILABLE, order_uuid: nil, updated_at: Time.now, accessibility: nil
       )
+      OverflowHold.sync(performance_ids)
     end
   end
 
+  # Performances of the seats a Change Seating is moving between, read before
+  # the status flips (the scopes above select on status).
+  def self.reseating_performance_ids(order_uuid)
+    where(order_uuid: order_uuid, status: [TEMPORARY, RELEASING]).distinct.pluck(:performance_id)
+  end
+
+  # Order completion (Processed or Hold): the cart's seats become the order's.
+  # This is what puts an overflow seat on hold (OverflowHold).
   def self.assign_seats_to_saved_order(order_uuid)
     order = Order.find_by(uuid: order_uuid)
     return if order.nil?
-      SeatAssignment.where('order_uuid = :order_uuid and status = :temp_status', order_uuid: order_uuid, temp_status: SeatAssignment::TEMPORARY).update_all(
-        status: ASSIGNED, updated_at: Time.now, order_id: order.id
-      )
-    
+
+    seats = SeatAssignment.where(order_uuid: order_uuid, status: SeatAssignment::TEMPORARY)
+    performance_ids = seats.distinct.pluck(:performance_id)
+    seats.update_all(status: ASSIGNED, updated_at: Time.now, order_id: order.id)
+    OverflowHold.sync(performance_ids)
   end
 
   # Expired TEMPORARY holds are released when no order owns them yet, or when
@@ -201,6 +224,7 @@ class SeatAssignment < ApplicationRecord
       self.status = SeatAssignment::AVAILABLE
       self.accessibility = nil
       save
+      OverflowHold.sync(performance_id)
     end
     order_uuid.nil? || (order_uuid != ticket_order_uuid)
   end
@@ -222,14 +246,19 @@ class SeatAssignment < ApplicationRecord
 
   def self.release_seat_assignments(seat_assignments)
     count = 0
+    performance_ids = Set.new
     SeatAssignment.transaction do
       seat_assignments.each do |sa|
         sa.order_uuid = nil
         sa.accessibility = nil
         sa.status = SeatAssignment::AVAILABLE
         sa.save!
+        performance_ids << sa.performance_id
         count += 1
       end
+      # An overflow seat freed from a cart while its block is in use is held,
+      # not put back on sale.
+      OverflowHold.sync(performance_ids)
     end
     count
   end

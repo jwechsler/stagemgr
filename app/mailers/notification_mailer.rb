@@ -3,8 +3,15 @@ class NotificationMailer < ActionMailer::Base
 
   layout 'notification_mailer'
 
+  # Reserved seating also lists the overflow seats OverflowHold has held for
+  # the order's wheelchair space and the ones it could not (a patron already
+  # has them); general admission has no seats and keeps the plain request.
   def wheelchair_conversion_alert(order, recipient)
     @order = order
+    @reserved_seating = order.performance.production.has_reserved_seating?
+    @wheelchair_locations = wheelchair_locations(order)
+    @held_locations = @reserved_seating ? OverflowHold.held_for(order).map { |sa| sa.seat.location }.join(', ') : ''
+    @overflow_conflicts = @reserved_seating ? OverflowHold.conflicts_for(order).map { |sa| overflow_conflict_line(sa) } : []
     subject = "#{order.display_code} wheelchair requested / #{order.address.full_name}"
     mail(to: recipient,
          from: Rails.configuration.x.email_address['software_address'],
@@ -112,5 +119,27 @@ class NotificationMailer < ActionMailer::Base
       Array(audit.audited_changes['status']).last == Order::REFUNDED
     end
     refund_audit&.user&.username || 'an unrecorded user'
+  end
+
+  def wheelchair_locations(order)
+    return '' unless @reserved_seating
+
+    order.seats.select(&:wheelchair?).map { |sa| sa.seat.location }.sort.join(', ')
+  end
+
+  # A conflict is an overflow seat a patron already has. Held means it is only
+  # being picked (in a cart, or on an order being edited); otherwise it is booked.
+  def overflow_conflict_line(assignment)
+    location = assignment.seat.location
+    order_id = assignment.order&.id
+    if assignment.temporary?
+      return "Overflow seat #{location} is in another patron's cart. Reseat that patron if they buy it." unless order_id
+
+      "Overflow seat #{location} is being picked on order ##{order_id}. Reseat that patron if they keep it."
+    elsif order_id
+      "Overflow seat #{location} is already booked on order ##{order_id}. Reseat that patron."
+    else
+      "Overflow seat #{location} is already booked. Reseat that patron."
+    end
   end
 end

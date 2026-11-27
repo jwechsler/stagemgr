@@ -349,6 +349,26 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
     end
 
     describe 'POST #bulk_update_seats' do
+      it 'releases the hold on an overflow seat retagged as a plain seat for an upcoming performance' do
+        allow(Resque).to receive(:enqueue)
+        wheelchair, overflow = seat_map.seats.order(:id).first(2)
+        wheelchair.update!(feature: Seat::WHEELCHAIR, block_code: 'W1')
+        overflow.update!(feature: Seat::OVERFLOW, block_code: 'W1')
+        production = FactoryBot.create(:production, seat_map: seat_map, venue: venue)
+        performance = FactoryBot.create(:performance, production: production, performance_date: Date.current + 1.day)
+        seat_map.create_inventory_for_performance(performance)
+        held = SeatAssignment.find_by!(performance: performance, seat: overflow)
+        held.update_columns(status: SeatAssignment::BROKEN)
+
+        post :bulk_update_seats, format: :json,
+                                 params: { venue_id: venue.id, id: seat_map.id,
+                                           seats: [{ op: 'update', id: overflow.id, feature: '', block_code: '' }] }
+
+        expect(response).to be_successful
+        expect(overflow.reload).to have_attributes(feature: nil, block_code: nil)
+        expect(held.reload.status).to eq(SeatAssignment::AVAILABLE)
+      end
+
       it 'creates, updates and maps client ids in one batch' do
         target = seat_map.seats.first
         post :bulk_update_seats, format: :json,

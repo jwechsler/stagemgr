@@ -1,13 +1,33 @@
 <h2>A wheelchair request has been received</h2>
 <p>
-  Order #<%= @order.id %> (<%= @order.address.full_name %>) has requested a wheelchair conversion.  Please make sure any appropriate holds are maintained.
+  Order #<%= @order.id %> (<%= @order.address.full_name %>) has requested a wheelchair conversion.
+  <%- if @reserved_seating %>
+    Overflow seats in the wheelchair seat's block are held automatically.
+    <%- if @overflow_conflicts.any? %>
+      Only the seats listed under "Needs action" below need staff attention.
+    <%- else %>
+      No overflow seat needs reseating.
+    <%- end %>
+  <%- else %>
+    Please make sure any appropriate holds are maintained.
+  <%- end %>
 </p>
 <p>
   <b>Seating Assignments</b><br/>
   <%= @order.seat_assignments %>
 
-  <%- if @order.performance.production.has_reserved_seating? %>
-    <br/>Wheelchair requested at: <%= @order.seats.select{|s| s.wheelchair?}.map{|s| s.seat.location}.join(',') %>
-
+  <%- if @reserved_seating %>
+    <br/>Wheelchair requested at: <%= @wheelchair_locations %>
+    <%- if @held_locations.present? %>
+      <br/>Held automatically: <%= @held_locations %>
+    <%- end %>
   <%- end %>
 </p>
+<%- if @overflow_conflicts.any? %>
+  <p>
+    <b>Needs action</b>
+    <%- @overflow_conflicts.each do |line| %>
+      <br/><%= line %>
+    <%- end %>
+  </p>
+<%- end %>
