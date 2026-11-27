@@ -460,6 +460,163 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body['status']).to eq('error')
       end
+
+      describe 'features and block codes' do
+        # JSON body, as the editor sends it, so a null stays null.
+        def bulk_save(ops)
+          post :bulk_update_seats, as: :json, params: { venue_id: venue.id, id: seat_map.id, seats: ops }
+        end
+
+        def tag(seat, feature, block_code)
+          seat.update!(feature: feature, block_code: block_code)
+        end
+
+        it 'sets the feature and an upcased block code' do
+          seat = seat_map.seats.first
+          bulk_save([{ op: 'update', id: seat.id, feature: 'wheelchair', block_code: 'w1' }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.feature, seat.block_code]).to eq(%w[wheelchair W1])
+        end
+
+        it 'clears the feature and block code when sent as null' do
+          seat = seat_map.seats.first
+          tag(seat, 'wheelchair', 'W1')
+          bulk_save([{ op: 'update', id: seat.id, feature: nil, block_code: nil }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.feature, seat.block_code]).to eq([nil, nil])
+        end
+
+        it 'clears the feature and block code when sent blank' do
+          seat = seat_map.seats.first
+          tag(seat, 'wheelchair', 'W1')
+          bulk_save([{ op: 'update', id: seat.id, feature: '', block_code: '' }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.feature, seat.block_code]).to eq([nil, nil])
+        end
+
+        it 'clears only the block code when only that key is sent null' do
+          seat = seat_map.seats.first
+          tag(seat, 'wheelchair', 'W1')
+          bulk_save([{ op: 'update', id: seat.id, block_code: nil }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.feature, seat.block_code]).to eq(['wheelchair', nil])
+        end
+
+        it 'clears only the feature when only that key is sent blank' do
+          seat = seat_map.seats.first
+          tag(seat, 'wheelchair', 'W1')
+          bulk_save([{ op: 'update', id: seat.id, feature: '' }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.feature, seat.block_code]).to eq([nil, 'W1'])
+        end
+
+        it 'leaves the feature and block code alone when the keys are omitted' do
+          seat = seat_map.seats.first
+          tag(seat, 'wheelchair', 'W1')
+          bulk_save([{ op: 'update', id: seat.id, origin_x: 321 }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.origin_x, seat.feature, seat.block_code]).to eq([321, 'wheelchair', 'W1'])
+        end
+
+        it 'still leaves other attributes alone when sent as null' do
+          seat = seat_map.seats.first
+          seat.update!(zone: 'B')
+          origin_x = seat.origin_x
+          bulk_save([{ op: 'update', id: seat.id, zone: nil, origin_x: nil, origin_y: 5 }])
+
+          expect(response).to have_http_status(:ok)
+          seat.reload
+          expect([seat.zone, seat.origin_x, seat.origin_y]).to eq(['B', origin_x, 5])
+        end
+
+        it 'persists the feature and block code of a created seat' do
+          bulk_save([{ op: 'create', client_id: 'new-1', location: 'ZZ1', row: 'ZZ', seat_number: 1,
+                       origin_x: 10, origin_y: 20, width: 8, height: 8, feature: 'removable', block_code: 'b2' }])
+
+          expect(response).to have_http_status(:ok)
+          seat = seat_map.seats.find_by!(location: 'ZZ1')
+          expect([seat.feature, seat.block_code]).to eq(%w[removable B2])
+        end
+
+        it 'refuses an overflow seat in a block with no wheelchair seat and rolls back the whole batch' do
+          overflow_seat, other = seat_map.seats.order(:id).first(2)
+          other_x = other.origin_x
+          bulk_save([
+                      { op: 'update', id: other.id, origin_x: 777 },
+                      { op: 'update', id: overflow_seat.id, feature: 'overflow', block_code: 'W1' }
+                    ])
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body).to eq(
+            'status' => 'error',
+            'message' => 'Block W1 has an overflow seat but no wheelchair or removable seat.'
+          )
+          overflow_seat.reload
+          expect([overflow_seat.feature, overflow_seat.block_code]).to eq([nil, nil])
+          expect(other.reload.origin_x).to eq(other_x)
+        end
+
+        it 'refuses to clear the wheelchair seat an overflow seat in its block depends on' do
+          wheelchair_seat, overflow_seat = seat_map.seats.order(:id).first(2)
+          tag(wheelchair_seat, 'wheelchair', 'W1')
+          tag(overflow_seat, 'overflow', 'W1')
+          bulk_save([{ op: 'update', id: wheelchair_seat.id, feature: nil }])
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body['message']).to include('Block W1')
+          expect(wheelchair_seat.reload.feature).to eq('wheelchair')
+        end
+
+        [%w[wheelchair overflow], %w[overflow wheelchair]].each do |first, second|
+          it "accepts a wheelchair and an overflow seat tagged into one block together (#{first} first)" do
+            seats = seat_map.seats.order(:id).first(2)
+            bulk_save([
+                        { op: 'update', id: seats[0].id, feature: first, block_code: 'W1' },
+                        { op: 'update', id: seats[1].id, feature: second, block_code: 'W1' }
+                      ])
+
+            expect(response).to have_http_status(:ok)
+            expect(seats.map { |s| s.reload.feature }).to eq([first, second])
+            expect(seats.map(&:block_code)).to eq(%w[W1 W1])
+          end
+        end
+
+        it 'rejects an unknown feature through the error response' do
+          seat, other = seat_map.seats.order(:id).first(2)
+          other_x = other.origin_x
+          bulk_save([
+                      { op: 'update', id: other.id, origin_x: 777 },
+                      { op: 'update', id: seat.id, feature: 'balcony' }
+                    ])
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body['status']).to eq('error')
+          expect(response.parsed_body['message']).to include('Feature must be one of')
+          expect(seat.reload.feature).to be_nil
+          expect(other.reload.origin_x).to eq(other_x)
+        end
+
+        it 'rejects an overflow seat with no block code through the error response' do
+          seat = seat_map.seats.first
+          bulk_save([{ op: 'update', id: seat.id, feature: 'overflow' }])
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body['message']).to include('is required on an overflow seat')
+          expect(seat.reload.feature).to be_nil
+        end
+      end
     end
   end
 end

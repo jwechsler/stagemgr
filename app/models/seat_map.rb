@@ -75,6 +75,16 @@ class SeatMap < ApplicationRecord
     end.keys.sort
   end
 
+  # Plain-text sentence naming unbacked overflow blocks (see
+  # overflow_blocks_without_wheelchair_seat), or nil when there are none.
+  # Shared by the geometry import warning and the seat map editor's save check.
+  def self.unbacked_overflow_blocks_message(blocks)
+    return if blocks.blank?
+
+    label, verb = blocks.size == 1 ? %w[Block has] : %w[Blocks have]
+    "#{label} #{blocks.join(', ')} #{verb} an overflow seat but no wheelchair or removable seat."
+  end
+
   def create_inventory_for_performance(performance)
     if productions.map do |p|
       p.id

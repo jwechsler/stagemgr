@@ -107,11 +107,8 @@ class SeatGeometryImport
     # Plain-text warning naming blocks whose overflow seats no wheelchair seat
     # can hold, or nil when every block is backed.
     def unbacked_overflow_blocks_message
-      return if unbacked_overflow_blocks.blank?
-
-      label = unbacked_overflow_blocks.size == 1 ? 'Block' : 'Blocks'
-      "#{label} #{unbacked_overflow_blocks.join(', ')} #{unbacked_overflow_blocks.size == 1 ? 'has' : 'have'} " \
-        'an overflow seat but no wheelchair or removable seat. Tag one in the seat map editor.'
+      message = SeatMap.unbacked_overflow_blocks_message(unbacked_overflow_blocks)
+      message && "#{message} Tag one in the seat map editor."
     end
 
     # Every non-fatal problem (skipped rows, unbacked blocks), or nil.

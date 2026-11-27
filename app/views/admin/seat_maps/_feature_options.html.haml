@@ -1,0 +1,9 @@
+-#
+  Seat feature choices for the seat map editor; the editor's JS reads the
+  allowed list back from these option values. multiple: adds the disabled
+  "mult." entry the toolbar shows when the selection's features differ.
+%option{ value: '' } none
+- Seat::FEATURES.each do |feature|
+  %option{ value: feature }= feature
+- if multiple
+  %option{ value: 'mult.', disabled: true } mult.

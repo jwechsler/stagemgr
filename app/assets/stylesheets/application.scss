@@ -318,6 +318,11 @@ form.lgl-resync {
       margin-bottom: 0;
       text-transform: uppercase;
     }
+
+    select {
+      width: auto;
+      margin-bottom: 0;
+    }
   }
 
   // Row keeps the case it was typed in, so show it as stored.
@@ -346,6 +351,7 @@ form.lgl-resync {
 
   label { margin-right: 0.25rem; }
   input { margin-bottom: 0; width: 6rem; }
+  select { margin-bottom: 0; width: auto; }
   .button { margin-bottom: 0; }
 }
 

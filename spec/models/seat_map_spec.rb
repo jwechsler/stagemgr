@@ -341,4 +341,20 @@ RSpec.describe SeatMap, type: :model do
       expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq(['W1'])
     end
   end
+
+  describe '.unbacked_overflow_blocks_message' do
+    it 'is nil when no block is unbacked' do
+      expect(described_class.unbacked_overflow_blocks_message([])).to be_nil
+    end
+
+    it 'names a single block in the singular' do
+      expect(described_class.unbacked_overflow_blocks_message(['W1']))
+        .to eq('Block W1 has an overflow seat but no wheelchair or removable seat.')
+    end
+
+    it 'lists several blocks in the plural' do
+      expect(described_class.unbacked_overflow_blocks_message(%w[W1 W2]))
+        .to eq('Blocks W1, W2 have an overflow seat but no wheelchair or removable seat.')
+    end
+  end
 end

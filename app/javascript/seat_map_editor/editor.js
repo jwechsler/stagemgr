@@ -1,6 +1,7 @@
 // Seat map editor: Konva stage over the venue's base PNG. Geometry editing
 // (drag / marquee multi-select / group move / add / delete), zone painting,
-// wheel-zoom + space-drag pan, single-level undo, explicit batch Save.
+// seat features and blocks, wheel-zoom + space-drag pan, single-level undo,
+// explicit batch Save.
 
 import Konva from 'konva'
 import { loadEditorData, saveSeats } from './api'
@@ -8,6 +9,9 @@ import * as SeatStore from './seats'
 import { zoneColor, zoneProgression } from './zone_colors'
 import { initSelection } from './selection'
 import { initZonePanel } from './zone_panel'
+import { featureOptions, initFeaturePanel } from './feature_panel'
+import { initBlockPanel } from './block_panel'
+import { createDecorations, removeDecoration, syncDecoration } from './seat_decorations'
 import { initRadiusPanel } from './radius_panel'
 import { initCoordinatePanels } from './coordinate_panel'
 import { initLabelPanel } from './label_panel'
@@ -33,8 +37,9 @@ export async function boot(root) {
   })
   const imageLayer = new Konva.Layer({ listening: true })
   const seatLayer = new Konva.Layer()
+  const decorationLayer = new Konva.Layer({ listening: false }) // feature glyphs, block codes
   const overlayLayer = new Konva.Layer({ listening: false })
-  stage.add(imageLayer, seatLayer, overlayLayer)
+  stage.add(imageLayer, seatLayer, decorationLayer, overlayLayer)
 
   // Fit the map into the viewport; zoom multiplies this base scale.
   const baseScale = Math.min(stage.width() / mapWidth, stage.height() / mapHeight)
@@ -48,6 +53,7 @@ export async function boot(root) {
     overlayLayer,
     store: SeatStore.createStore(data.seats),
     nodes: new Map(),
+    decorations: createDecorations(decorationLayer),
     selection: new Set(),
     onSelectionChanged: [],
     spacePanning: false,
@@ -68,6 +74,8 @@ export async function boot(root) {
     numberInput: document.getElementById('number-input'),
     labelInput: document.getElementById('label-input'),
     zoneInput: document.getElementById('zone-input'),
+    featureInput: document.getElementById('feature-input'),
+    blockInput: document.getElementById('block-input'),
     radiusInput: document.getElementById('radius-input'),
     xInput: document.getElementById('x-input'),
     yInput: document.getElementById('y-input'),
@@ -110,6 +118,7 @@ export async function boot(root) {
     // Remove nodes for seats gone from the store (deleted or undone adds).
     Array.from(ctx.nodes.keys()).forEach((key) => {
       if (!ctx.store.seats.has(key)) {
+        removeDecoration(ctx.decorations, key)
         ctx.nodes.get(key).destroy()
         ctx.nodes.delete(key)
         ctx.selection.delete(key)
@@ -126,8 +135,10 @@ export async function boot(root) {
       }
       node.setAttrs({ x: seat.origin_x, y: seat.origin_y, radius: seat.width || 8 })
       seatStyle(node, seat, ctx.selection.has(key))
+      syncDecoration(ctx.decorations, key, seat, node)
     })
     seatLayer.batchDraw()
+    decorationLayer.batchDraw()
     notifySelectionChanged()
   }
 
@@ -225,6 +236,8 @@ export async function boot(root) {
     ;['row', 'seat_number', 'location', 'zone'].forEach((f) => {
       field(f).value = suggestion[f]
     })
+    field('feature').value = ''
+    field('block_code').value = ''
     ui.newSeatForm.dataset.originX = suggestion.origin_x
     ui.newSeatForm.dataset.originY = suggestion.origin_y
     ui.newSeatForm.dataset.width = suggestion.width
@@ -252,11 +265,14 @@ export async function boot(root) {
       setStatus(`Location ${location} is already used on this map`, 'error')
       return
     }
+    const featureAndBlock = newSeatFeatureAndBlock()
+    if (!featureAndBlock) return
     const seat = SeatStore.addSeat(ctx.store, {
       row: field('row').value.trim(),
       seat_number: parseInt(field('seat_number').value, 10) || 1,
       location,
       zone,
+      ...featureAndBlock,
       origin_x: parseInt(ui.newSeatForm.dataset.originX, 10),
       origin_y: parseInt(ui.newSeatForm.dataset.originY, 10),
       width: parseInt(ui.newSeatForm.dataset.width, 10) || 8,
@@ -268,6 +284,26 @@ export async function boot(root) {
     refreshDirtyState()
     ctx.setSelection([seat.key])
   })
+
+  // {feature, block_code} from the New Seat form, or null after reporting why
+  // it is invalid (same rules as the toolbar's Feature and Block fields).
+  function newSeatFeatureAndBlock() {
+    const feature = SeatStore.normalizeFeature(field('feature').value, featureOptions(field('feature')))
+    const blockCode = SeatStore.normalizeBlockCode(field('block_code').value)
+    if (feature === undefined) {
+      setStatus('Unknown feature', 'error')
+      return null
+    }
+    if (blockCode === undefined) {
+      setStatus('Block must be 1-4 characters A-Z or 0-9', 'error')
+      return null
+    }
+    if (feature === SeatStore.OVERFLOW && !blockCode) {
+      setStatus('An overflow seat needs a block', 'error')
+      return null
+    }
+    return { feature, block_code: blockCode }
+  }
 
   ui.newSeatForm.querySelector('.cancel').addEventListener('click', () => {
     hideNewSeatForm()
@@ -344,6 +380,8 @@ export async function boot(root) {
   initNumberPanel(ctx, ui.numberInput)
   initLabelPanel(ctx, ui.labelInput)
   initZonePanel(ctx, ui.zoneInput)
+  initFeaturePanel(ctx, ui.featureInput)
+  initBlockPanel(ctx, ui.blockInput)
   initRadiusPanel(ctx, ui.radiusInput)
   initCoordinatePanels(ctx, ui.xInput, ui.yInput)
   render()

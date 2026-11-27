@@ -1,4 +1,10 @@
 class Admin::SeatMapsController < Admin::ApplicationController
+  # Attributes an omitted or null key must leave alone (they are never blank).
+  KEPT_WHEN_NULL_SEAT_ATTRS = %i[location row seat_number origin_x origin_y width height zone].freeze
+  # Attributes the editor clears by sending the key with a null or blank value;
+  # an omitted key still leaves the stored value alone.
+  CLEARABLE_SEAT_ATTRS = %i[feature block_code].freeze
+
   prepend_before_action :find_venue
   load_and_authorize_resource
 
@@ -117,7 +123,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
     id_map = {}
     ActiveRecord::Base.transaction do
       params.permit(seats: %i[id op client_id location row seat_number
-                              origin_x origin_y width height zone feature])
+                              origin_x origin_y width height zone feature block_code])
             .fetch(:seats, []).each do |seat_params|
         case seat_params[:op]
         when 'delete'
@@ -135,6 +141,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
           seat.update!(seat_attrs(seat_params))
         end
       end
+      verify_overflow_blocks_backed!
     end
 
     rebuild_inventory_for_seat_map
@@ -148,8 +155,16 @@ class Admin::SeatMapsController < Admin::ApplicationController
   class BulkSeatError < StandardError; end
 
   def seat_attrs(seat_params)
-    seat_params.slice(:location, :row, :seat_number, :origin_x, :origin_y,
-                      :width, :height, :zone, :feature).to_h.compact
+    seat_params.slice(*KEPT_WHEN_NULL_SEAT_ATTRS).to_h.compact
+               .merge(seat_params.slice(*CLEARABLE_SEAT_ATTRS).to_h)
+  end
+
+  # Runs inside the bulk save transaction after every op, so the raise rolls
+  # the whole batch back: an overflow seat is only held while a wheelchair seat
+  # in its block is in use, so a block without one could never hold it.
+  def verify_overflow_blocks_backed!
+    message = SeatMap.unbacked_overflow_blocks_message(@seat_map.overflow_blocks_without_wheelchair_seat)
+    raise BulkSeatError, message if message
   end
 
   # A seat is in use once any assignment ties it to an order (sold) or holds
