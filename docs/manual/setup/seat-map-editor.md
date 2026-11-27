@@ -79,7 +79,7 @@ Each property box follows the same pattern: type a value, then leave the box -- 
 
 ## Seat Features and Blocks
 
-Features and blocks mark the wheelchair positions on the map and the overflow seats held for them. What each feature means, and how overflow holds work, is explained in [Wheelchair Seats, Blocks and Overflow](seat-maps.md#wheelchair-seats-blocks-and-overflow).
+Features and blocks mark the wheelchair positions on the map and the overflow seats that make room for them. What each feature means, and how overflow holds work, is explained in [Wheelchair Seats, Blocks and Overflow](seat-maps.md#wheelchair-seats-blocks-and-overflow).
 
 **To set up a wheelchair block:**
 

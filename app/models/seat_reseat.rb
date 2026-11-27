@@ -4,8 +4,8 @@
 # each releasing seat with a replacement and moves what belongs to the
 # ticket rather than the chair: the per-seat TicketLineItem's seat FK, the
 # ticket class, the seat price override, the order id and the wheelchair
-# request (only when the replacement is a wheelchair or removable seat;
-# otherwise it is dropped). reseating_commit then recomputes overflow holds.
+# request (only when the replacement is a wheelchair, removable or overflow
+# seat; otherwise it is dropped). reseating_commit then recomputes overflow holds.
 #
 # Pairing honours zoned pricing exactly as reseating_zone_conflict counts
 # it: a releasing seat's class must be sellable in the replacement's zone.
@@ -117,10 +117,13 @@ class SeatReseat
     )
   end
 
-  # The wheelchair request goes with the patron, but only onto a seat that
-  # can take a wheelchair; anywhere else it is dropped.
+  # The wheelchair setting (remains in or transfers from the chair) goes
+  # with the patron, but only onto a seat that can take a wheelchair;
+  # anywhere else it is dropped.
   def carried_accessibility(pair)
-    SeatAssignment::WHEELCHAIR if pair.old_seat.wheelchair? && pair.new_seat.seat.accessible?
+    return nil unless pair.new_seat.seat.accessible?
+
+    SeatAssignment.accessibility_value(pair.old_seat.accessibility)
   end
 
   # A classless reserve on a seat writes class 0 onto it; a releasing seat

@@ -26,7 +26,7 @@ The following email addresses are configured at the server level and used as sen
 | **Flex Pass Notifications** | Receives notifications about flex pass activity |
 | **Membership Notifications** | Receives notifications about membership activity |
 | **Supervisor Notifications** | Receives high-priority system notifications, including the alert when a fulfilled order is refunded |
-| **Wheelchair Conversion Notifications** | Receives an alert for each order that requests a wheelchair: a wheelchair special request on general admission, or a [wheelchair space](../ticketing/seat-selection.md#wheelchair-seating) on reserved seating. For reserved seating the alert lists the overflow seats held and any that need a patron reseated. When no address is set, no alert is sent. |
+| **Wheelchair Conversion Notifications** | Receives an alert for each order that requests a wheelchair: a wheelchair special request on general admission, or a seat booked for a [wheelchair user](../ticketing/seat-selection.md#wheelchair-seating) on reserved seating, whether the patron remains in their wheelchair or transfers to the seat. For reserved seating the alert lists the overflow seats held and any that need a patron reseated. When no address is set, no alert is sent. |
 | **Software Address** | System administrative emails |
 
 These addresses are configured in the server configuration file and cannot be changed through the admin interface. Contact your system administrator to modify them.

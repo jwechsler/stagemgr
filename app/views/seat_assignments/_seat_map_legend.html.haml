@@ -51,3 +51,9 @@
           = seat_x_mark(12, 12, 9)
           = seat_wheelchair_icon(12, 12, 9)
         %span.seat-legend__label Wheelchair in use
+      %li.seat-legend__item
+        %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_legend_swatch('unavailable', modifiers: ['seat--wheelchair-transfer'])
+          = seat_x_mark(12, 12, 9)
+          = seat_wheelchair_icon(12, 12, 9)
+        %span.seat-legend__label Wheelchair user, transfers

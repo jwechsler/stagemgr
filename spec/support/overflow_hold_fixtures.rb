@@ -38,13 +38,28 @@ module OverflowHoldFixtures
     assignment
   end
 
+  # Seat labels for block W1 in layout order, so "nearest in label order"
+  # (OverflowHoldBlockPlan) is deterministic: the factory's AA<n> sequence
+  # does not sort numerically.
+  W1_LABELS = { w1a: 'A-06', w1b: 'A-07', r1: 'A-08', o1: 'A-09' }.freeze
+
+  def label_block!(seats, labels = W1_LABELS)
+    labels.each { |role, label| seats[role].seat.update!(location: label) }
+  end
+
+  # Makes +role+ (a plain seat) a second overflow seat of block W1 labelled +label+.
+  def second_overflow!(seats, role: :p1, label: 'A-10')
+    seats[role].seat.update!(feature: Seat::OVERFLOW, block_code: 'W1', location: label)
+  end
+
   def status_of(assignment)
     assignment.reload.status
   end
 
   # A PROCESSED order holding exactly +assignments+, one linked line item per
-  # seat, with the wheelchair flag on the ones in +wheelchair+.
-  def seated_order(performance, *assignments, wheelchair: [], status: Order::PROCESSED)
+  # seat, with the wheelchair flag (remains in the chair) on the ones in
+  # +wheelchair+ and the transfer flag on the ones in +transfer+.
+  def seated_order(performance, *assignments, wheelchair: [], transfer: [], status: Order::PROCESSED)
     order = with_seats_restored(performance) do
       FactoryBot.create(:ticket_order, :for_a_single_ticket, performance: performance)
     end
@@ -53,11 +68,17 @@ module OverflowHoldFixtures
     assignments.each do |sa|
       sa.update_columns(status: SeatAssignment::ASSIGNED, order_uuid: order.uuid, order_id: order.id,
                         ticket_class_id: seat_class.id,
-                        accessibility: wheelchair.include?(sa) ? SeatAssignment::WHEELCHAIR : nil)
+                        accessibility: accessibility_for(sa, wheelchair, transfer))
       order.ticket_line_items.create!(ticket_class: seat_class, ticket_count: 1, seat_assignment_id: sa.id)
     end
     order.update_columns(status: status)
     TicketOrder.find(order.id)
+  end
+
+  def accessibility_for(assignment, wheelchair, transfer)
+    return SeatAssignment::WHEELCHAIR if wheelchair.include?(assignment)
+
+    SeatAssignment::TRANSFER if transfer.include?(assignment)
   end
 
   # The ticket order factory seats an order on whatever seat it finds first,

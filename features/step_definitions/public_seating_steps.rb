@@ -109,9 +109,20 @@ Then(/^the seat map legend lists "(.*?)" and "(.*?)"$/) do |first, second|
   end
 end
 
-# The ticket-type dialog's "remain in my wheelchair" box
-# (app/views/seat_assignments/_ticket_class_selector.html.haml). The public
-# order page and admin order entry share the dialog and seat_assignment.js.
+# The ticket-type dialog's wheelchair choice
+# (app/views/seat_assignments/_ticket_class_selector.html.haml): three radios,
+# shown only for a featured seat (wheelchair, removable or overflow). The
+# public order page and admin order entry share the dialog and
+# seat_assignment.js.
+WHEELCHAIR_CHOICE_RADIOS = { 'not using a wheelchair' => 'convert-accessible-none',
+                             'transfer to the seat' => 'convert-accessible-transfer',
+                             'remain in my wheelchair' => 'convert-accessible-wheelchair' }.freeze
+WHEELCHAIR_CHOICE_LABELS = ['I am not using a wheelchair', 'I use a wheelchair and will transfer to the seat',
+                            'I will remain in my wheelchair'].freeze
+PICKED_SEAT_ACCESSIBILITY = { 'with a wheelchair space' => SeatAssignment::WHEELCHAIR,
+                              'with a transfer from a wheelchair' => SeatAssignment::TRANSFER,
+                              'without a wheelchair space' => nil }.freeze
+
 When(/^I open the ticket dialog for seat (\d+) of the "(.*?)" map$/) do |number, production_name|
   seat = map_seat(production_name, number.to_i)
   circle = find("#seatingmap circle.available[data-location='#{seat.location}']")
@@ -125,8 +136,8 @@ When(/^I close the ticket dialog$/) do
   expect(page).to have_no_css('#ticket-modal', visible: true)
 end
 
-When(/^I tick the wheelchair box$/) do
-  within('#ticket-modal') { check('convert-accessible') }
+When(/^I choose to (remain in my wheelchair|transfer to the seat)$/) do |choice|
+  within('#ticket-modal') { choose(WHEELCHAIR_CHOICE_RADIOS.fetch(choice)) }
 end
 
 When(/^I select "(.*?)" in the ticket dialog$/) do |class_name|
@@ -134,38 +145,42 @@ When(/^I select "(.*?)" in the ticket dialog$/) do |class_name|
   expect(page).to have_no_css('#ticket-modal', visible: true)
 end
 
-Then(/^the ticket dialog offers the wheelchair box, unticked$/) do
-  within('#ticket-modal') do
-    expect(page).to have_css('#accessible', visible: true, text: 'remain in it during the performance')
-    expect(page).to have_field('convert-accessible', visible: true, checked: false)
+Then(/^the ticket dialog offers the wheelchair choices, with "not using a wheelchair" selected$/) do
+  within('#ticket-modal #accessible') do
+    expect(page).to have_css('legend', visible: true, text: 'can be used with or without a wheelchair')
+    WHEELCHAIR_CHOICE_LABELS.each { |label| expect(page).to have_css('label', visible: true, exact_text: label) }
+    WHEELCHAIR_CHOICE_RADIOS.each do |choice, id|
+      expect(page).to have_field(id, visible: true, checked: choice == 'not using a wheelchair')
+    end
   end
 end
 
-Then(/^the ticket dialog does not offer the wheelchair box$/) do
+Then(/^the ticket dialog does not offer the wheelchair choices$/) do
   within('#ticket-modal') do
     expect(page).to have_css('#ticket-selector', visible: true)
     expect(page).to have_no_css('#accessible', visible: true)
-    expect(page).to have_no_field('convert-accessible', visible: true)
+    WHEELCHAIR_CHOICE_RADIOS.each_value { |id| expect(page).to have_no_field(id, visible: true) }
   end
 end
 
 # The ticket row is drawn from the reserve response, so the hold is committed
 # once it shows.
-Then(/^the picked seat is held (with|without) a wheelchair space$/) do |with_or_without|
+Then(/^the picked seat is held (#{PICKED_SEAT_ACCESSIBILITY.keys.join('|')})$/o) do |state|
   expect(page).to have_css("#ticket-display .ticket_line_item[data-seat-assignment-id='#{@picked_seat_id}']")
   assignment = SeatAssignment.find(@picked_seat_id)
   expect(assignment.status).to eq(SeatAssignment::TEMPORARY)
-  if with_or_without == 'with'
-    expect(assignment.accessibility).to eq(SeatAssignment::WHEELCHAIR)
-  else
-    expect(assignment.accessibility).to be_nil
-  end
+  expect(assignment.accessibility).to eq(PICKED_SEAT_ACCESSIBILITY.fetch(state))
 end
 
-Then(/^the picked seat is sold with a wheelchair space$/) do
+Then(/^the picked seat is sold (with a wheelchair space|with a transfer from a wheelchair)$/) do |state|
   assignment = SeatAssignment.find(@picked_seat_id)
   expect(assignment.status).to eq(SeatAssignment::ASSIGNED)
-  expect(assignment.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+  expect(assignment.accessibility).to eq(PICKED_SEAT_ACCESSIBILITY.fetch(state))
+end
+
+# Lets the admin order page and refund steps find the order just bought.
+Given(/^the picked seat's order is the ticket order$/) do
+  @ticket_order = TicketLineItem.find_by!(seat_assignment_id: @picked_seat_id).order
 end
 
 # The confirmation is sent later by the order's ticket_confirmation

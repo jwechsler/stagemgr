@@ -7,22 +7,49 @@ class SeatAssignment < ApplicationRecord
   belongs_to :ticket_class, optional: true
   has_one :ticket_line_item, inverse_of: :seat_assignment
 
-  # BROKEN ("N/A") now means held by the house: today only an overflow seat
-  # while its block's wheelchair seat is in use (OverflowHold sets and clears
-  # it). The constant keeps its old name because other code reads it.
+  # BROKEN ("N/A") means held by the house: today only a seat a wheelchair
+  # block gives up while it is in use (OverflowHold sets and clears it). The
+  # constant keeps its old name because other code reads it.
   SEAT_STATUSES = (
   AVAILABLE, ASSIGNED, TEMPORARY, RELEASING, BROKEN =
     "Available", "Assigned", "Held", "Releasing", "N/A")
 
-  # The only value `accessibility` holds: seat booked for a patron staying in their wheelchair.
+  # Values of `accessibility`, set only on a featured seat (Seat#accessible?);
+  # nil means no wheelchair. WHEELCHAIR: the patron remains in their
+  # wheelchair, which puts the seat's block in use (OverflowHold). TRANSFER:
+  # the patron uses a wheelchair but moves into the seat; recorded, shown to
+  # staff and in the box-office alert, but it holds nothing.
   WHEELCHAIR = 'wheelchair'.freeze
+  TRANSFER = 'transfer'.freeze
+  ACCESSIBILITY_VALUES = [WHEELCHAIR, TRANSFER].freeze
+
+  # Staff wording for each state, as in the order history and the order page.
+  ACCESSIBILITY_DESCRIPTIONS = {
+    WHEELCHAIR => 'remains in wheelchair', TRANSFER => 'transfers to seat', nil => 'not in use'
+  }.freeze
 
   # Raised by #set_wheelchair! for a seat whose wheelchair flag staff may not
   # change; the message is safe to show them.
   class WheelchairChangeRefused < StandardError; end
 
+  # The patron remains in their wheelchair: the only state that holds seats.
   def wheelchair?
-    accessibility.present?
+    accessibility == WHEELCHAIR
+  end
+
+  # The patron uses a wheelchair but transfers into the seat.
+  def transfer?
+    accessibility == TRANSFER
+  end
+
+  # Either of the above: the box office should know about this seat.
+  def wheelchair_user?
+    wheelchair? || transfer?
+  end
+
+  # An ACCESSIBILITY_VALUES entry, or nil for anything else (blank, unknown).
+  def self.accessibility_value(value)
+    ACCESSIBILITY_VALUES.include?(value) ? value : nil
   end
 
   # Held by the house (N/A): not for sale, on no order. See OverflowHold.
@@ -233,18 +260,19 @@ class SeatAssignment < ApplicationRecord
     order_uuid.nil? || (order_uuid != ticket_order_uuid)
   end
 
-  # Staff turn "wheelchair in use" on or off for a booked seat after the sale
-  # (admin order page). Only a wheelchair-capable seat on a saved order
-  # (Assigned) may change; anything else raises WheelchairChangeRefused with
-  # a message fit for staff. The change, an audit comment on the order and
+  # Staff set a booked seat's wheelchair state after the sale (admin order
+  # page): nil (not in use), TRANSFER or WHEELCHAIR. Only a featured seat
+  # (Seat#accessible?) on a saved order (Assigned) may change, and only to
+  # one of those values; anything else raises WheelchairChangeRefused with a
+  # message fit for staff. The change, an audit comment on the order and
   # the overflow recompute share one transaction. Returns the
   # OverflowHold::Result for the performance.
-  def set_wheelchair!(in_use)
+  def set_wheelchair!(value)
     transaction do
       lock!
-      refuse_wheelchair_change!
-      update!(accessibility: in_use ? WHEELCHAIR : nil)
-      record_wheelchair_change_on_order(in_use)
+      refuse_wheelchair_change!(value)
+      update!(accessibility: value)
+      record_wheelchair_change_on_order(value)
       OverflowHold.sync(performance_id)
     end
   end
@@ -283,20 +311,23 @@ class SeatAssignment < ApplicationRecord
     count
   end
 
-  def refuse_wheelchair_change!
+  def refuse_wheelchair_change!(value)
     location = seat.location
     raise WheelchairChangeRefused, "Seat #{location} is not a wheelchair space." unless seat.accessible?
+    unless value.nil? || ACCESSIBILITY_VALUES.include?(value)
+      raise WheelchairChangeRefused, "That is not a wheelchair setting for seat #{location}."
+    end
     return if status == ASSIGNED
 
     raise WheelchairChangeRefused, "Seat #{location} is not booked on a completed order."
   end
 
   # Order history row, as Add to Order writes one (TicketOrderAddition).
-  def record_wheelchair_change_on_order(in_use)
+  def record_wheelchair_change_on_order(value)
     return if order.nil?
 
     order.audits.create!(action: 'update', audited_changes: {},
-                         comment: "Wheelchair in use turned #{in_use ? 'on' : 'off'} for #{seat.location}")
+                         comment: "Wheelchair for #{seat.location} set to: #{ACCESSIBILITY_DESCRIPTIONS[value]}")
   end
 
   def verify_unused

@@ -15,6 +15,42 @@ RSpec.describe SeatAssignment, type: :model do
     end
   end
 
+  # wheelchair? is remain only; transfer? the patron moves into the seat;
+  # wheelchair_user? either. An unknown stored value counts as neither.
+  describe 'wheelchair state predicates' do
+    {
+      'wheelchair' => { wheelchair?: true, transfer?: false, wheelchair_user?: true },
+      'transfer' => { wheelchair?: false, transfer?: true, wheelchair_user?: true },
+      nil => { wheelchair?: false, transfer?: false, wheelchair_user?: false },
+      '' => { wheelchair?: false, transfer?: false, wheelchair_user?: false },
+      'yes' => { wheelchair?: false, transfer?: false, wheelchair_user?: false }
+    }.each do |value, expected|
+      it "answers #{expected} for accessibility #{value.inspect}" do
+        sa = described_class.new(accessibility: value)
+
+        expect(expected.keys.index_with { |predicate| sa.public_send(predicate) }).to eq(expected)
+      end
+    end
+  end
+
+  describe '.accessibility_value' do
+    it 'passes the two stored values through' do
+      expect(described_class.accessibility_value('wheelchair')).to eq(SeatAssignment::WHEELCHAIR)
+      expect(described_class.accessibility_value('transfer')).to eq(SeatAssignment::TRANSFER)
+    end
+
+    it 'is nil for blank, nil and unknown values' do
+      [nil, '', 'yes', 'true', 'Wheelchair'].each do |value|
+        expect(described_class.accessibility_value(value)).to be_nil, "#{value.inspect} was accepted"
+      end
+    end
+
+    it 'describes each state for staff' do
+      expect(SeatAssignment::ACCESSIBILITY_DESCRIPTIONS)
+        .to eq('wheelchair' => 'remains in wheelchair', 'transfer' => 'transfers to seat', nil => 'not in use')
+    end
+  end
+
   describe '.release_temporary_holds_for_performance' do
     let(:production) { FactoryBot.create(:production_with_reserved_seating) }
     let(:performance1) do

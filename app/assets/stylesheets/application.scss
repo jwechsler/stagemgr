@@ -272,7 +272,19 @@ $seat-overflow-ring-dash: 1 3;
   display: inline;
 }
 
-// Order page Tickets box: "Wheelchair in use" switch, one button per seat.
+// A taken seat whose patron uses a wheelchair but transfers into the seat:
+// the icon on the normal pale taken fill instead of the cross (the dark
+// fill stays for a patron who remains in their wheelchair).
+.seat.unavailable.seat--wheelchair-transfer ~ .seat-x {
+  display: none;
+}
+
+.seat.unavailable.seat--wheelchair-transfer ~ .seat-icon {
+  display: inline;
+  color: $seat-taken-ink;
+}
+
+// Order page Tickets box: "Wheelchair" switch, a button per other state.
 .wheelchair-switch__seat {
   margin-left: .75rem;
   white-space: nowrap;

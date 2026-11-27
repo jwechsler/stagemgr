@@ -80,7 +80,7 @@ B1,B,1,100,430,10,10,,
 B2,B,2,125,430,10,10,,
 ```
 
-Here each seat is a circle 20 pixels across, and the centers in a row are 25 pixels apart, leaving a 5-pixel gap between neighbors. Seats A2--A4 form block `W1`: A3 is a wheelchair position, A4 a removable seat, and A2 an overflow seat that is held while a wheelchair is booked at A3 or A4.
+Here each seat is a circle 20 pixels across, and the centers in a row are 25 pixels apart, leaving a 5-pixel gap between neighbors. Seats A2--A4 form block `W1`: A3 is a wheelchair position, A4 a removable seat, and A2 an overflow seat: a wheelchair booked at A3 or A4 holds A2, and a wheelchair booked at A2 holds A3.
 
 !!! tip "Sizing and spacing"
     Because `width` is a radius, two neighboring seats overlap when their centers are closer together than twice the `width`. The [Seat Map Editor](seat-map-editor.md) shows the same value as **Radius** and lets you adjust it, and drag seats into place, after the import.
@@ -94,7 +94,7 @@ When the seat map is saved, a message reports how many seats were imported from 
 | A required column header is missing | Nothing is imported and the seat map is not created or changed. The form is shown again with a message naming the missing column(s). |
 | The file is empty or cannot be read as a CSV | Nothing is imported and the seat map is not created or changed. The form is shown again with a message. |
 | A row has a blank `location`, `row` or `sequence`, an invalid `zone`, `feature` or `block`, an `overflow` seat with no `block`, or a `sequence`, `origin-x`, `origin-y` or `width` that is blank or not a whole number in the allowed range (for example `abc`, `12.5`, or a `sequence` of `0`) | That row is skipped and the rest of the file is imported. If the row's location is already on the seat map, that seat is left as it was. A warning lists each skipped row by its line number in the file (the header row is line 1), with its location and the reason. Only the first 10 skipped rows are listed, followed by a count of the rest. |
-| A block has an overflow seat but no wheelchair or removable seat | The rows are imported, and a warning names the block. Nothing can ever hold that overflow seat, so add a wheelchair or removable seat to the block, or change the overflow seat's feature, in the file or the [Seat Map Editor](seat-map-editor.md#seat-features-and-blocks). |
+| A block has an overflow seat but no wheelchair or removable seat | The rows are imported, and a warning names the block. Every block with an overflow seat needs a dedicated wheelchair position, so add a wheelchair or removable seat to the block, or change the overflow seat's feature, in the file or the [Seat Map Editor](seat-map-editor.md#seat-features-and-blocks). |
 | Two rows share a `location` | The later row overwrites the earlier one. |
 
 Fix the listed rows in your file and upload it again from the seat map's edit form; rows that already imported are simply updated.
@@ -122,13 +122,13 @@ Each seat has at most one **feature**, set in the [Seat Map Editor](seat-map-edi
 | *(none)* | An ordinary seat | An ordinary seat | An ordinary seat |
 | `wheelchair` | A wheelchair position | The wheelchair icon | The wheelchair icon |
 | `removable` | A seat that can be taken out to make room for a wheelchair | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dashed ring |
-| `overflow` | An ordinary seat that is [held automatically](#overflow-holds) while a wheelchair is booked in its block | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dotted ring |
+| `overflow` | A seat that makes room in its block for one more wheelchair: while a wheelchair is booked in the block, the block [gives up one seat](#overflow-holds) for it | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dotted ring |
 
-Wheelchair and removable seats can both be booked with a wheelchair, and only they offer the wheelchair checkbox. Either kind can also be sold to a patron who does not use one. Overflow seats show the icon but are never booked with a wheelchair.
+Wheelchair, removable and overflow seats can all be booked with a wheelchair, and all three offer the wheelchair choice. Any of them can also be sold to a patron who does not use one.
 
 ### Blocks
 
-A **block** is a group of seats on one seat map that share a **block code** (1--4 letters or digits, for example `W1`). Block codes matter only for overflow seats: they say which overflow seats are held when a wheelchair is booked at which wheelchair positions.
+A **block** is a group of seats on one seat map that share a **block code** (1--4 letters or digits, for example `W1`). Blocks matter only where there is an overflow seat: they say which seats are given up when a wheelchair is booked in which positions.
 
 - An overflow seat must have a block code.
 - A block with an overflow seat must also have at least one wheelchair or removable seat. The Seat Map Editor refuses to save a map that breaks this rule, and the geometry import warns about it.
@@ -136,28 +136,42 @@ A **block** is a group of seats on one seat map that share a **block code** (1--
 
 ### Booking a Wheelchair Space
 
-When a patron or staff member picks a wheelchair or removable seat, the ticket type dialog asks whether the patron will remain in their wheelchair during the performance. Ticking the box records a **wheelchair space** on that seat. See [Seat Selection](../ticketing/seat-selection.md#wheelchair-seating) for the booking steps, the emails, and how staff turn a wheelchair space on or off on an existing order.
+When a patron or staff member picks a wheelchair, removable or overflow seat, the ticket type dialog offers three choices for that seat: *I am not using a wheelchair* (the default), *I use a wheelchair and will transfer to the seat*, and *I will remain in my wheelchair*. Remaining records a **wheelchair space** on that seat, which puts its block in use (below). Transferring is recorded on the seat, shown to staff and sent to the box office, but holds nothing: for the hold rule that seat is like any other patron's seat. See [Seat Selection](../ticketing/seat-selection.md#wheelchair-seating) for the booking steps, the emails, and how staff change the setting on an existing order.
 
 ### Overflow Holds
 
-When an order with a wheelchair space is completed (Processed or on Hold), every free overflow seat in that seat's block is **held** for the performance:
+A block is **in use** for a performance while any of its seats has a wheelchair space on a completed order (Processed or on Hold). A wheelchair space in a shopping cart holds nothing; the hold is placed when the order is completed.
 
-- It shows as taken on every seat map and cannot be sold, from the public order pages or the box office.
-- It comes off the performance's seats available, and counts as **Held** in [house counts](../house-management/house-counts.md). The production's capacity does not change.
-- On staff seat maps, its hover text reads "held for a wheelchair in this block".
+While a block is in use, each overflow seat in it gives up exactly one seat of the block:
 
-A wheelchair space in a shopping cart holds nothing; the hold is placed when the order is completed.
+- If the wheelchair is in another seat, the overflow seat itself is held.
+- If the wheelchair is in the overflow seat, another seat of the block is held instead: the free seat nearest to it in label order (on a tie, the lower label). Once a seat is held this way it stays held for as long as it is needed.
 
-The hold is released, and the overflow seat goes back on sale, when no wheelchair space is left in the block for that performance. That happens when the wheelchair booking is:
+So a block always seats one wheelchair fewer than it has wheelchair-capable seats, wherever the wheelchair sits. For example, block `W1` has A-06 and A-07 (`wheelchair`), A-08 (`removable`) and A-09 (`overflow`):
+
+| Wheelchair booked at | Held |
+|----------------------|------|
+| A-06, A-07 or A-08 | A-09, the overflow seat |
+| A-09 | A-08, its neighbor |
+
+A held seat:
+
+- shows as taken on every seat map and cannot be sold, from the public order pages or the box office;
+- comes off the performance's seats available, and counts as **Held** in [house counts](../house-management/house-counts.md). The production's capacity does not change;
+- on staff seat maps, has the hover text "held for a wheelchair in this block".
+
+The hold is released, and the seat goes back on sale, when the block no longer needs it. That happens when the wheelchair booking is:
 
 - refunded or cancelled;
-- moved out of the block with **Update seating** (Change Seating);
-- switched off with **Wheelchair in use** on the order page.
+- moved out of the block, or out of the overflow seat, with **Update seating** (Change Seating);
+- set to **Transfers** or **Not in use** on the order page's **Wheelchair:** line.
 
-**Change Seating** keeps the wheelchair space when the patron moves to another wheelchair or removable seat, and drops it when they move to any other seat. Either way the holds follow: a wheelchair space moved into another block holds that block's overflow seats instead.
+**Change Seating** keeps the wheelchair setting (wheelchair space or transfer) when the patron moves to another wheelchair, removable or overflow seat, and drops it when they move to any other seat. Either way the holds follow: a wheelchair space moved into another block holds a seat of that block instead.
 
-!!! warning "When an overflow seat is already taken"
-    If an overflow seat in the block is already sold, or is in someone's cart, when the wheelchair order is completed, the wheelchair booking still goes through. The overflow seat is left with the patron who has it, and the [wheelchair alert email](../ticketing/seat-selection.md#wheelchair-seating) lists it under **Needs action** with that patron's order number. Reseat that patron with Change Seating. Once they are moved, the overflow seat is held.
+!!! warning "When the seat to hold is already taken"
+    If the overflow seat is already sold, or is in someone's cart, when the wheelchair order is completed, the wheelchair booking still goes through. The overflow seat is left with the patron who has it, and the [wheelchair alert email](../ticketing/seat-selection.md#wheelchair-seating) lists it under **Needs action** with that patron's order number. Reseat that patron with Change Seating. Once they are moved, the overflow seat is held.
+
+    The same applies when the wheelchair is in the overflow seat and no other seat of the block is free: the alert names the nearest seat of the block whose patron is not in a wheelchair. If every other seat of the block is booked with a wheelchair, there is nothing to reseat.
 
 Saving the Seat Map Editor or importing a geometry file recomputes the holds for every performance from today on, so a seat whose feature or block changes is held or released to match.
 

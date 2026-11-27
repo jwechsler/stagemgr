@@ -80,7 +80,7 @@ Reserved seating assigns patrons to specific, numbered seats. It requires a seat
 ### Seat Assignment Features
 
 - **Holds:** Box office can place holds on specific seats, removing them from public sale while keeping them available for manual assignment.
-- **Wheelchair seating:** Seats can be marked as wheelchair or removable positions on the seat map, and these show a wheelchair icon, as do the overflow seats near them, which are held automatically while a wheelchair is booked. See [Wheelchair Seats, Blocks and Overflow](../setup/seat-maps.md#wheelchair-seats-blocks-and-overflow).
+- **Wheelchair seating:** Seats can be marked as wheelchair, removable or overflow seats on the seat map. All three show a wheelchair icon and can be booked with a wheelchair; while a wheelchair is booked in a block, the block gives up one seat for each overflow seat in it, held automatically. See [Wheelchair Seats, Blocks and Overflow](../setup/seat-maps.md#wheelchair-seats-blocks-and-overflow).
 - **Manual assignment:** For ticket classes with `assigns_seats` enabled, box office staff can manually assign or reassign seats after purchase.
 
 ## Switching Between Modes

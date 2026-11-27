@@ -16,7 +16,7 @@
   seat_map = performance.production.seat_map
   is_zoned = seat_map.present_as_zoned
   seat_assignments = SeatAssignment.available_seat_assignments(performance).to_a
-  has_wheelchair_icon = seat_assignments.any? { |sa| sa.seat.wheelchair_icon? }
+  has_wheelchair_icon = seat_assignments.any? { |sa| sa.seat.accessible? }
   map_width = seat_map.original_width.to_s
   map_height = seat_map.original_height.to_s
 %figure#seatingmap
@@ -38,7 +38,7 @@
         - else
           %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned) }
         = seat_x_mark(seat.origin_x, seat.origin_y, seat.width)
-        - if seat.wheelchair_icon?
+        - if seat.accessible?
           = seat_wheelchair_icon(seat.origin_x, seat.origin_y, seat.width)
   = render partial: '/seat_assignments/seat_map_legend',
            locals: { seat_map: seat_map, is_zoned: is_zoned, has_wheelchair_icon: has_wheelchair_icon,

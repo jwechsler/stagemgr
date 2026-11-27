@@ -3,9 +3,14 @@ class Seat < ApplicationRecord
   # A wheelchair position whose seat can be taken out; patrons see it as a
   # wheelchair seat, staff see the difference.
   REMOVABLE = 'removable'.freeze
-  # Held automatically while a wheelchair seat in the same block is in use.
+  # Part of a wheelchair block: bookable with a wheelchair like the others,
+  # but its block gives up a seat for it while the block is in use
+  # (OverflowHold).
   OVERFLOW = 'overflow'.freeze
   FEATURES = [WHEELCHAIR, REMOVABLE, OVERFLOW].freeze
+  # The two dedicated wheelchair positions, overflow excluded. Only the seat
+  # map's block check needs the distinction: a block with an overflow seat
+  # must also have one of these (SeatMap#overflow_blocks_without_wheelchair_seat).
   WHEELCHAIR_FEATURES = [WHEELCHAIR, REMOVABLE].freeze
   BLOCK_CODE_FORMAT = /\A[A-Z0-9]{1,4}\z/
 
@@ -38,18 +43,10 @@ class Seat < ApplicationRecord
   # edits leave the seat count alone and are deliberately excluded.
   after_commit :queue_house_count_refresh, on: %i[create destroy]
 
-  # True for a wheelchair position (wheelchair or removable): the seat can be
-  # booked with a wheelchair.
+  # True for any featured seat (wheelchair, removable or overflow): the seat
+  # can be booked with a wheelchair and draws the wheelchair icon on a sales map.
   def accessible?
-    WHEELCHAIR_FEATURES.include?(feature)
-  end
-
-  # True for every seat that draws the wheelchair icon on a sales map. Overflow
-  # seats are part of the wheelchair area, so patrons see the icon on them too,
-  # but only wheelchair and removable seats can be booked with a wheelchair
-  # (accessible?).
-  def wheelchair_icon?
-    feature.present?
+    FEATURES.include?(feature)
   end
 
   def overflow?

@@ -162,6 +162,37 @@ RSpec.describe OverflowHold, 'under concurrent orders', :concurrent_db do
     report_deadlocks
   end
 
+  # The wheelchair is in the overflow seat (A-09), so its nearest neighbour
+  # A-08 (r1) is the would-be substitute; a patron grabs A-08 meanwhile.
+  it 'gives up exactly one seat when the wheelchair completes in the overflow seat as a patron grabs the neighbour' do
+    label_block!(seats)
+    wheelchair = bare_order(performance)
+    cart = bare_order(performance)
+    outcomes = []
+
+    each_round do |lead, round|
+      reset!(o1: [SeatAssignment::TEMPORARY, wheelchair])
+
+      completed, grabbed = race([complete(wheelchair), grab(seats[:r1], cart)], lead: lead)
+
+      expect(completed).to eq(:ok), "round #{round}: #{completed.inspect}"
+      expect([:ok, false]).to include(grabbed), "round #{round}: #{grabbed.inspect}"
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+      held = SeatAssignment.where(performance_id: performance.id, status: SeatAssignment::BROKEN).pluck(:id)
+      neighbour = seats[:r1].reload
+      if grabbed == :ok
+        expect(neighbour).to have_attributes(status: SeatAssignment::TEMPORARY, order_uuid: cart.uuid)
+        expect(held).to eq([seats[:w1b].id]), "round #{round}"
+      else
+        expect(neighbour).to have_attributes(status: SeatAssignment::BROKEN, order_uuid: nil), "round #{round}"
+        expect(held).to eq([seats[:r1].id]), "round #{round}"
+      end
+      outcomes << grabbed
+    end
+    expect(outcomes.uniq).to contain_exactly(:ok, false)
+    report_deadlocks
+  end
+
   it 'keeps the overflow seat held when one wheelchair order is released as another completes' do
     leaving = bare_order(performance, status: Order::PROCESSED)
     arriving = bare_order(performance)

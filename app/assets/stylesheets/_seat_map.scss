@@ -126,3 +126,28 @@ $seat-icon-color: #fff;
 .wheelchair-option--hidden {
   display: none;
 }
+
+// The wheelchair choice in the ticket-class dialog: a plain fieldset, styled
+// here because the public pages do not load Foundation's form styles.
+.wheelchair-option {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.wheelchair-option__legend {
+  margin-bottom: .25rem;
+  padding: 0;
+}
+
+.wheelchair-option__choice {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: .2rem 0;
+
+  input,
+  label {
+    margin: 0;
+  }
+}

@@ -27,11 +27,36 @@ RSpec.describe NotificationMailer, type: :mailer do
 
         body = body_of(order)
 
-        expect(body).to include("Wheelchair requested at: #{location(:w1a)}",
+        expect(body).to include("Remaining in wheelchair at: #{location(:w1a)}",
                                 "Held automatically: #{location(:o1)}",
                                 'No overflow seat needs reseating.')
         expect(body).not_to include('Needs action')
-        expect(body).not_to include('Please make sure any appropriate holds are maintained.')
+        expect(body).not_to include('Please make sure any appropriate holds are maintained.', 'Transferring from wheelchair at:')
+      end
+
+      it 'lists a transfer-only order without held seats or actions' do
+        seated_order(performance, seats[:o1])
+        order = seated_order(performance, seats[:w1a], seats[:w1b], transfer: [seats[:w1a], seats[:w1b]])
+        OverflowHold.sync(performance.id)
+        expected = [location(:w1a), location(:w1b)].sort.join(', ')
+
+        body = body_of(order)
+
+        expect(body).to include('has requested wheelchair seating', "Transferring from wheelchair at: #{expected}")
+        expect(body).not_to include('Remaining in wheelchair at:', 'Held automatically:', 'Needs action',
+                                    'already booked')
+      end
+
+      it 'lists both kinds for an order with a remain seat and a transfer seat' do
+        order = seated_order(performance, seats[:w1a], seats[:w2], wheelchair: [seats[:w1a]], transfer: [seats[:w2]])
+        OverflowHold.sync(performance.id)
+
+        body = body_of(order)
+
+        expect(body).to include("Remaining in wheelchair at: #{location(:w1a)}",
+                                "Transferring from wheelchair at: #{location(:w2)}",
+                                "Held automatically: #{location(:o1)}")
+        expect(body).not_to include(location(:o2))
       end
 
       it 'asks staff to reseat the patron booked on the overflow seat' do
@@ -45,6 +70,18 @@ RSpec.describe NotificationMailer, type: :mailer do
                                 "Overflow seat #{location(:o1)} is already booked on order ##{other.id}. " \
                                 'Reseat that patron.')
         expect(body).not_to include('No overflow seat needs reseating.', 'Held automatically:')
+      end
+
+      it 'names the neighbour held instead when the wheelchair is in the overflow seat' do
+        label_block!(seats)
+        order = seated_order(performance, seats[:o1], wheelchair: [seats[:o1]])
+        OverflowHold.sync(performance.id)
+
+        body = body_of(order)
+
+        expect(body).to include('Remaining in wheelchair at: A-09', 'Held automatically: A-08',
+                                'No overflow seat needs reseating.')
+        expect(body).not_to include('Needs action')
       end
 
       it 'says when the overflow seat is in another patron cart' do
@@ -76,9 +113,9 @@ RSpec.describe NotificationMailer, type: :mailer do
 
         body = body_of(order)
 
-        expect(body).to include('has requested a wheelchair conversion',
+        expect(body).to include('has requested wheelchair seating',
                                 'Please make sure any appropriate holds are maintained.')
-        expect(body).not_to include('Wheelchair requested at:', 'Held automatically:', 'Needs action',
+        expect(body).not_to include('Remaining in wheelchair at:', 'Transferring from wheelchair at:', 'Held automatically:', 'Needs action',
                                     'Overflow seat', 'No overflow seat needs reseating.')
       end
     end

@@ -297,8 +297,9 @@ RSpec.describe SeatAssignmentsController, type: :controller do
     end
   end
 
-  # The ticket-class dialog's "remain in my wheelchair" box posts
-  # accessible=wheelchair; only a wheelchair-capable seat may store it.
+  # The ticket-class dialog's wheelchair radios post accessible=wheelchair
+  # (remains in the chair) or accessible=transfer; only a featured seat
+  # (wheelchair, removable or overflow) may store either.
   describe 'wheelchair accessibility on reserve' do
     before(:each) do
       @performance = @ticket_order.performance
@@ -338,9 +339,41 @@ RSpec.describe SeatAssignmentsController, type: :controller do
       expect(@sa.accessibility).to be_nil
     end
 
-    it 'stores nothing on an overflow seat even when asked' do
+    it 'stores wheelchair on an overflow seat when the patron asks for it' do
       give_seat(Seat::OVERFLOW, block_code: 'W1')
       reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+    end
+
+    it 'stores transfer on a wheelchair seat' do
+      give_seat(Seat::WHEELCHAIR, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+      expect(@sa).to be_transfer
+      expect(@sa).not_to be_wheelchair
+    end
+
+    it 'stores transfer on a removable seat' do
+      give_seat(Seat::REMOVABLE, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+    end
+
+    it 'stores transfer on an overflow seat' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+    end
+
+    it 'stores nothing on an ordinary seat when transfer is asked' do
+      give_seat(nil)
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on an overflow seat for an unknown value' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'carried')
       expect(@sa.accessibility).to be_nil
     end
 

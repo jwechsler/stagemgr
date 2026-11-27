@@ -95,10 +95,10 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(circle_for(doc, plain).parent.css('use.seat-icon')).to be_empty
     end
 
-    it 'draws the icon on an overflow seat without making it accessible' do
+    it 'draws the icon on an overflow seat and makes it accessible' do
       circle = circle_for(render_map, overflow)
 
-      expect(circle['data-accessible']).to eq('false')
+      expect(circle['data-accessible']).to eq('true')
       expect(circle.parent.css('use.seat-icon').size).to eq(1)
     end
 
@@ -233,9 +233,12 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     let!(:removable) { add_seat('F3', feature: 'removable', block_code: 'QX7', origin_x: 80) }
     let!(:overflow) { add_seat('F4', feature: 'overflow', block_code: 'QX7', origin_x: 110) }
     let!(:own_wheelchair) { add_seat('F5', feature: 'wheelchair', block_code: 'ZK9', origin_x: 140) }
+    let!(:transfer) { add_seat('F6', feature: 'removable', block_code: 'ZK9', origin_x: 170) }
+    let!(:own_transfer) { add_seat('F7', feature: 'wheelchair', block_code: 'ZK9', origin_x: 200) }
     let(:staff_only) do
       ['seat--removable', 'seat--overflow', 'seat--wheelchair-in-use', '<title', 'Removable', 'Overflow',
-       'Wheelchair in use', 'QX7', 'ZK9', 'held for a wheelchair', 'wheelchair in use']
+       'Wheelchair in use', 'QX7', 'ZK9', 'held for a wheelchair', 'wheelchair in use', 'seat--wheelchair-transfer',
+       'transfers']
     end
 
     before do
@@ -243,6 +246,10 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
                                      accessibility: SeatAssignment::WHEELCHAIR)
       assignment_for(own_wheelchair).update!(status: SeatAssignment::ASSIGNED, order_uuid: order_uuid,
                                              accessibility: SeatAssignment::WHEELCHAIR)
+      assignment_for(transfer).update!(status: SeatAssignment::ASSIGNED, order_uuid: SecureRandom.uuid,
+                                       accessibility: SeatAssignment::TRANSFER)
+      assignment_for(own_transfer).update!(status: SeatAssignment::ASSIGNED, order_uuid: order_uuid,
+                                           accessibility: SeatAssignment::TRANSFER)
       assignment_for(overflow).update!(status: SeatAssignment::BROKEN)
     end
 
@@ -267,6 +274,8 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(circle_for(doc, overflow)['class']).to eq('seat unavailable seat--overflow')
       expect(circle_for(doc, in_use)['class']).to eq('seat unavailable seat--wheelchair-in-use')
       expect(circle_for(doc, own_wheelchair)['class']).to eq('seat assigned')
+      expect(circle_for(doc, transfer)['class']).to eq('seat unavailable seat--removable seat--wheelchair-transfer')
+      expect(circle_for(doc, own_transfer)['class']).to eq('seat assigned')
       expect(circle_for(doc, plain)['class']).to eq('seat available')
     end
 
@@ -277,6 +286,8 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
         .to eq('F4 · overflow · block QX7 · held for a wheelchair in this block')
       expect(circle_for(doc, removable).at_css('title').text).to eq('F3 · removable · block QX7')
       expect(circle_for(doc, in_use).at_css('title').text).to eq('F2 · wheelchair · block QX7 · wheelchair in use')
+      expect(circle_for(doc, transfer).at_css('title').text)
+        .to eq('F6 · removable · block ZK9 · wheelchair user, transfers to seat')
       expect(circle_for(doc, plain).at_css('title')).to be_nil
       expect(doc.css('#seatingmap title').map { |t| t.parent.name }.uniq).to eq(['circle'])
     end
@@ -288,17 +299,17 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(circle_for(doc, overflow).parent.element_children.map(&:name)).to eq(%w[circle path use])
     end
 
-    it 'adds the three staff legend entries' do
+    it 'adds the four staff legend entries' do
       expect(legend_labels(render_map(staff_view: true)))
         .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
-                'Wheelchair in use'])
+                'Wheelchair in use', 'Wheelchair user, transfers'])
     end
 
     it 'still keeps circles out of the legend on the staff view' do
       doc = render_map(staff_view: true)
 
       expect(doc.css('figcaption.seat-legend circle')).to be_empty
-      expect(doc.css('#seatingmap circle').size).to eq(5)
+      expect(doc.css('#seatingmap circle').size).to eq(7)
     end
   end
 
@@ -322,7 +333,7 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     it 'lists the staff legend entries' do
       expect(legend_labels(render_map(staff_view: true)))
         .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
-                'Wheelchair in use'])
+                'Wheelchair in use', 'Wheelchair user, transfers'])
     end
   end
 end

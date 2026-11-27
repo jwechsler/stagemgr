@@ -1,6 +1,6 @@
 <h2>A wheelchair request has been received</h2>
 <p>
-  Order #<%= @order.id %> (<%= @order.address.full_name %>) has requested a wheelchair conversion.
+  Order #<%= @order.id %> (<%= @order.address.full_name %>) has requested wheelchair seating.
   <%- if @reserved_seating %>
     Overflow seats in the wheelchair seat's block are held automatically.
     <%- if @overflow_conflicts.any? %>
@@ -17,7 +17,12 @@
   <%= @order.seat_assignments %>
 
   <%- if @reserved_seating %>
-    <br/>Wheelchair requested at: <%= @wheelchair_locations %>
+    <%- if @wheelchair_locations.present? %>
+      <br/>Remaining in wheelchair at: <%= @wheelchair_locations %>
+    <%- end %>
+    <%- if @transfer_locations.present? %>
+      <br/>Transferring from wheelchair at: <%= @transfer_locations %>
+    <%- end %>
     <%- if @held_locations.present? %>
       <br/>Held automatically: <%= @held_locations %>
     <%- end %>

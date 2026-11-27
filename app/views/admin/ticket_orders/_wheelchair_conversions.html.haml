@@ -1,19 +1,26 @@
 -#
-  "Wheelchair in use" switch for the order's wheelchair-capable seats, in the
-  Tickets box (Admin::TicketOrdersController#set_wheelchair). Staff often
-  learn of a wheelchair after the booking. Renders nothing when the order has
-  no such seat on it. Locals: ticket_order.
-- seats = ticket_order.seats.includes(:seat).select { |sa| sa.status == SeatAssignment::ASSIGNED }
-- seats = seats.select { |sa| sa.seat.accessible? }
+  "Wheelchair" switch for the order's featured seats (wheelchair,
+  removable or overflow), in the Tickets box
+  (Admin::TicketOrdersController#set_wheelchair). Each seat shows its state
+  in words (remains in wheelchair, transfers to seat, not in use) and a
+  button for each of the other two. Staff often learn of a wheelchair after
+  the booking. Renders nothing when the order has no such seat on it.
+  Locals: ticket_order.
+:ruby
+  seats = ticket_order.seats.includes(:seat).select { |sa| sa.status == SeatAssignment::ASSIGNED }
+  seats = seats.select { |sa| sa.seat.accessible? }
+  choices = { SeatAssignment::WHEELCHAIR => 'Remains in chair', SeatAssignment::TRANSFER => 'Transfers',
+              nil => 'Not in use' }
 - if seats.any?
   .grid-x.grid-padding-x.wheelchair-switch
     .cell.small-12
-      %span.wheelchair-switch__label Wheelchair in use:
+      %span.wheelchair-switch__label Wheelchair:
       - seats.sort_by { |sa| sa.seat.location.to_s }.each do |sa|
-        - in_use = sa.wheelchair?
+        - current = SeatAssignment.accessibility_value(sa.accessibility)
         %span.wheelchair-switch__seat
           = sa.seat.location
-          %strong.wheelchair-switch__state= in_use ? 'on' : 'off'
-          = button_to in_use ? 'Turn off' : 'Turn on', set_wheelchair_admin_ticket_order_path(ticket_order),
-                      method: :patch, params: { seat_assignment_id: sa.id, in_use: !in_use },
-                      class: 'button tiny wheelchair-switch__button', form_class: 'wheelchair-switch__form'
+          %strong.wheelchair-switch__state= SeatAssignment::ACCESSIBILITY_DESCRIPTIONS[current]
+          - choices.except(current).each do |value, label|
+            = button_to label, set_wheelchair_admin_ticket_order_path(ticket_order),
+                        method: :patch, params: { seat_assignment_id: sa.id, accessibility: value.to_s },
+                        class: 'button tiny wheelchair-switch__button', form_class: 'wheelchair-switch__form'

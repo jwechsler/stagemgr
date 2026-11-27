@@ -404,7 +404,7 @@ each configured name actually exists in the account and warns if it does not.
 | `addresses.flex_pass_notifications` | Flex pass activity |
 | `addresses.membership_notifications` | Membership activity |
 | `addresses.supervisor_notifications` | High-priority system notices, including the refunded-fulfilled-order alert (`NotificationMailer#refunded_fulfilled_item_alert`, queued as a `NotificationTask` by `Order#refund!`) |
-| `addresses.wheelchair_conversion_notifications` | Wheelchair requests: `NotificationMailer#wheelchair_conversion_alert`, queued when a ticket order with a wheelchair special request (general admission) or a seat booked with a wheelchair (reserved seating) is placed; the reserved-seating alert lists overflow seats held and any that need reseating (`OverflowHold`). Blank: no alert |
+| `addresses.wheelchair_conversion_notifications` | Wheelchair requests: `NotificationMailer#wheelchair_conversion_alert`, queued when a ticket order with a wheelchair special request (general admission) or a seat booked for a wheelchair user, remaining or transferring (reserved seating), is placed; the reserved-seating alert lists overflow seats held and any that need reseating (`OverflowHold`). Blank: no alert |
 | `addresses.software_address` | System/administrative mail; the last-resort sender |
 | `addresses.exception_notifications` | Crash reports from the exception notifier |
 

@@ -55,7 +55,7 @@ Each performance's available seats are calculated as:
 
 **Seats available = Capacity - Tickets sold - Tickets held**
 
-For reserved seating, tickets held includes any overflow seats [held automatically for a wheelchair](../setup/seat-maps.md#overflow-holds): they stay part of the capacity but cannot be sold while held.
+For reserved seating, tickets held includes any seats [held automatically for a wheelchair](../setup/seat-maps.md#overflow-holds): they stay part of the capacity but cannot be sold while held.
 
 This number appears in the performance list, the public-facing purchase page, and the house count display.
 
@@ -67,7 +67,7 @@ The house count for each performance uses the production capacity as its **total
 |--------|-------------|
 | Total seats | Production capacity |
 | Tickets sold | Count of processed ticket line items |
-| Tickets held | Count of held orders, plus overflow seats held for a wheelchair |
+| Tickets held | Count of held orders, plus seats held for a wheelchair |
 | Seats remaining | Total seats - Sold - Held |
 | Booking percentage | (Sold + Held) / Total seats |
 
@@ -109,7 +109,7 @@ If the capacity does not match what you expect for a reserved seating production
 1. Check the seat map in **Options > Venues > [Venue] > [Seat Map]**
 2. Count the seats -- the capacity equals the total seat count in the map
 3. Verify that all expected seats exist and none were accidentally deleted
-4. Remember that wheelchair, removable and overflow seats all count as seats for capacity purposes, including overflow seats while they are held for a wheelchair
+4. Remember that wheelchair, removable and overflow seats all count as seats for capacity purposes, including seats while they are held for a wheelchair
 
 ### Capacity Changed Unexpectedly
 

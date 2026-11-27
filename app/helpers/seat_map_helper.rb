@@ -1,7 +1,8 @@
 # Marks drawn over the seats of a live seat map (order pages and the admin
-# seat pickers): the wheelchair icon on wheelchair, removable and overflow seats and the cross shown on
-# a taken seat. Both are sized from the seat's radius, because the map SVG
-# scales by its viewBox and seat radii differ from map to map.
+# seat pickers): the wheelchair icon on wheelchair, removable and overflow
+# seats (Seat#accessible?) and the cross shown on a taken seat. Both are
+# sized from the seat's radius, because the map SVG scales by its viewBox
+# and seat radii differ from map to map.
 module SeatMapHelper
   # The editor's wheelchair artwork. Keep SEAT_GLYPH_BOX,
   # SEAT_GLYPH_STROKE_WIDTH and WHEELCHAIR_PATH in sync with
@@ -27,6 +28,10 @@ module SeatMapHelper
 
   STAFF_FEATURE_MODIFIERS = { Seat::REMOVABLE => 'seat--removable', Seat::OVERFLOW => 'seat--overflow' }.freeze
   WHEELCHAIR_IN_USE_MODIFIER = 'seat--wheelchair-in-use'.freeze
+  WHEELCHAIR_TRANSFER_MODIFIER = 'seat--wheelchair-transfer'.freeze
+  STAFF_ACCESSIBILITY_TITLES = {
+    SeatAssignment::WHEELCHAIR => 'wheelchair in use', SeatAssignment::TRANSFER => 'wheelchair user, transfers to seat'
+  }.freeze
   STAFF_TITLE_SEPARATOR = ' · '.freeze
 
   # The <symbol> the seats' icons <use>; emit once per page, in the map's <defs>.
@@ -56,24 +61,26 @@ module SeatMapHelper
 
   # Staff-only circle modifiers: the seat's feature where patrons cannot see
   # it (removable and overflow look like wheelchair to them), and
-  # a wheelchair in use on someone else's booking. Never for the public view:
-  # it would tell a patron about other patrons.
+  # a wheelchair user on someone else's booking (remaining in the chair, or
+  # transferring to the seat). Never for the public view: it would tell a
+  # patron about other patrons.
   def seat_staff_modifiers(seat_assignment, order_uuid)
     seat = seat_assignment.seat
-    [STAFF_FEATURE_MODIFIERS[seat.feature],
-     (WHEELCHAIR_IN_USE_MODIFIER if wheelchair_in_use_elsewhere?(seat_assignment, order_uuid))].compact
+    [STAFF_FEATURE_MODIFIERS[seat.feature], wheelchair_user_modifier(seat_assignment, order_uuid)].compact
   end
 
-  # Hover text (an SVG <title>) for a featured seat on the staff view, e.g.
+  # Hover text (an SVG <title>) on the staff view for a featured seat or a
+  # seat its block has given up (OverflowHold), e.g.
   # "A-09 · overflow · block W1 · held for a wheelchair in this block";
-  # nil for a seat with no feature.
+  # nil for any other seat.
   def seat_staff_title(seat_assignment)
     seat = seat_assignment.seat
-    return nil if seat.feature.blank?
+    held_for_block = seat.block_code.present? && seat_assignment.house_held?
+    return nil if seat.feature.blank? && !held_for_block
 
     [seat.location, seat.feature, ("block #{seat.block_code}" if seat.block_code.present?),
-     ('held for a wheelchair in this block' if seat.overflow? && seat_assignment.house_held?),
-     ('wheelchair in use' if seat.accessible? && seat_assignment.wheelchair?)].compact.join(STAFF_TITLE_SEPARATOR)
+     ('held for a wheelchair in this block' if held_for_block),
+     (STAFF_ACCESSIBILITY_TITLES[seat_assignment.accessibility] if seat.accessible?)].compact.join(STAFF_TITLE_SEPARATOR)
   end
 
   # A legend swatch: a 24-unit seat drawn with the map's classes. An ellipse,
@@ -107,9 +114,11 @@ module SeatMapHelper
 
   private
 
-  def wheelchair_in_use_elsewhere?(seat_assignment, order_uuid)
-    seat_assignment.seat.accessible? && seat_assignment.wheelchair? &&
-      (order_uuid.blank? || seat_assignment.order_uuid != order_uuid)
+  def wheelchair_user_modifier(seat_assignment, order_uuid)
+    return nil unless seat_assignment.seat.accessible? && seat_assignment.wheelchair_user?
+    return nil unless order_uuid.blank? || seat_assignment.order_uuid != order_uuid
+
+    seat_assignment.wheelchair? ? WHEELCHAIR_IN_USE_MODIFIER : WHEELCHAIR_TRANSFER_MODIFIER
   end
 
   def seat_classes(state, is_zoned)

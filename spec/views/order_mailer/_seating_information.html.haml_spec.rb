@@ -70,6 +70,41 @@ RSpec.describe 'order_mailer/_seating_information', type: :view do
       expect(text).to include('Wheelchair spaces are set for A-06, A-07.')
     end
 
+    it 'adds the singular transfer sentence for one seat booked with transfer' do
+      seats = [seat_assignment('A-05'), seat_assignment('A-07', feature: 'wheelchair', accessibility: 'transfer')]
+
+      text = render_seating(seats: seats)
+
+      expect(text).to include('We have noted that you will transfer from your wheelchair at A-07.')
+      expect(text).not_to include('wheelchair space')
+    end
+
+    it 'adds the plural transfer sentence, sorted, for two seats booked with transfer' do
+      seats = [seat_assignment('A-08', feature: 'removable', accessibility: 'transfer'),
+               seat_assignment('A-07', feature: 'wheelchair', accessibility: 'transfer')]
+
+      text = render_seating(seats: seats)
+
+      expect(text).to include('We have noted that you will transfer from your wheelchair at A-07, A-08.')
+    end
+
+    it 'adds both sentences for an order with a remain seat and a transfer seat' do
+      seats = [seat_assignment('A-07', feature: 'wheelchair', accessibility: 'transfer'),
+               seat_assignment('A-06', feature: 'wheelchair', accessibility: 'wheelchair')]
+
+      text = render_seating(seats: seats)
+
+      expect(text).to include('A wheelchair space is set for A-06.',
+                              'We have noted that you will transfer from your wheelchair at A-07.')
+    end
+
+    it 'adds no wheelchair sentence when no seat uses either state' do
+      text = render_seating(seats: [seat_assignment('A-06', feature: 'wheelchair'), seat_assignment('A-09', feature: 'overflow')])
+
+      expect(text).to include('Your seats are A-06, A-09.')
+      expect(text).not_to match(/wheelchair/i)
+    end
+
     it 'ignores the special request' do
       text = render_seating(seats: [seat_assignment('A-05')], special_request: 'an aisle seat')
 

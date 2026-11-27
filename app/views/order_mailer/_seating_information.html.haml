@@ -4,10 +4,8 @@
     = order.performance.production.treat_as_special_event? ? "seating for this performance." : "seats."
     - seat_locations = order.seats.map { |sa| sa.seat.location }.sort
     Your #{seat_locations.one? ? 'seat is' : 'seats are'} #{seat_locations.join(', ')}.
-    - wheelchair_locations = order.seats.select { |sa| sa.wheelchair? }.map { |sa| sa.seat.location }.sort
-    - if wheelchair_locations.any?
-      - wheelchair_subject = wheelchair_locations.one? ? 'A wheelchair space is' : 'Wheelchair spaces are'
-      #{wheelchair_subject} set for #{wheelchair_locations.join(', ')}.
+    - wheelchair_seating_sentences(order).each do |sentence|
+      = sentence
 - elsif order.special_request.present?
   %p
     You have requested #{order.special_request}.

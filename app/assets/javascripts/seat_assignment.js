@@ -92,8 +92,8 @@ function initialize_seating_assignment() {
         var accessible = $(this).data('accessible')
         // Show the wheelchair block only for a seat that can take a wheelchair.
         $("#accessible").toggleClass(WHEELCHAIR_OPTION_HIDDEN, !accessible)
-        // A tick must never carry over from the previous seat.
-        $("#convert-accessible").prop('checked', false)
+        // The choice never carries over from the previous seat.
+        $("#convert-accessible-none").prop('checked', true)
 
         $("#ticket-modal").data('assignment-id', $( this ).data('assignment-id'));
         filter_ticket_selector_by_zone(String($(this).data('zone') || ''));
@@ -180,7 +180,7 @@ function initialize_seating_assignment() {
     var $modal = $('#ticket-modal')
     var assignment_id = $modal.data('assignment-id')
     // Read before the modal closes; test the class, not :visible.
-    var accessible_setting = ($("#convert-accessible").is(":checked") && !$("#accessible").hasClass(WHEELCHAIR_OPTION_HIDDEN)) ? $("#convert-accessible").val() : ""
+    var accessible_setting = $("#accessible").hasClass(WHEELCHAIR_OPTION_HIDDEN) ? "" : ($("input[name='convert-accessible']:checked").val() || "")
     $modal.data('assignment-id', 'none')
     $modal.foundation('close');
     if (assignment_id == null || assignment_id === 'none' || is_seat_pending(assignment_id)) { return; }

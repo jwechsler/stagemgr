@@ -1,8 +1,8 @@
 require 'rails_helper'
 require Rails.root.join('spec/support/overflow_hold_fixtures')
 
-# The order page Tickets box's "Wheelchair in use" switch:
-# PATCH set_wheelchair with seat_assignment_id and in_use.
+# The order page Tickets box's "Wheelchair" switch: PATCH set_wheelchair
+# with seat_assignment_id and accessibility (blank, transfer or wheelchair).
 RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controller do
   include OverflowHoldFixtures
 
@@ -17,15 +17,15 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     seats[role].seat.location
   end
 
-  def switch(in_use, assignment: seats[:w1a], on: order)
-    patch :set_wheelchair, params: { id: on.id, seat_assignment_id: assignment.id, in_use: in_use.to_s }
+  def switch(accessibility, assignment: seats[:w1a], on: order)
+    patch :set_wheelchair, params: { id: on.id, seat_assignment_id: assignment.id, accessibility: accessibility.to_s }
   end
 
   describe 'as box office' do
     before { allow(controller).to receive(:current_user).and_return(box_office_user) }
 
     it 'turns the wheelchair on, names the held overflow seat and returns to the order' do
-      switch(true)
+      switch(SeatAssignment::WHEELCHAIR)
 
       expect(response).to redirect_to(admin_ticket_order_path(order))
       expect(flash[:notice]).to eq("Wheelchair space set for #{location(:w1a)}. " \
@@ -36,9 +36,9 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     end
 
     it 'turns the wheelchair off and puts the overflow seat back on sale' do
-      seats[:w1a].reload.set_wheelchair!(true)
+      seats[:w1a].reload.set_wheelchair!(SeatAssignment::WHEELCHAIR)
 
-      switch(false)
+      switch(nil)
 
       expect(response).to redirect_to(admin_ticket_order_path(order))
       expect(flash[:notice]).to eq("Wheelchair space removed from #{location(:w1a)}. " \
@@ -50,7 +50,7 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     it 'warns with the conflict line when the overflow seat is booked on another order' do
       other = seated_order(performance, seats[:o1])
 
-      switch(true)
+      switch(SeatAssignment::WHEELCHAIR)
 
       expect(flash[:notice]).to eq("Wheelchair space set for #{location(:w1a)}.")
       expect(flash[:warning])
@@ -58,10 +58,42 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
       expect(seats[:w1a].reload).to be_wheelchair
     end
 
+    it 'sets transfer, holds nothing and says so' do
+      switch(SeatAssignment::TRANSFER)
+
+      expect(response).to redirect_to(admin_ticket_order_path(order))
+      expect(flash[:notice]).to eq("#{location(:w1a)}: patron transfers from a wheelchair.")
+      expect(flash[:warning]).to be_nil
+      expect(flash[:error]).to be_nil
+      expect(seats[:w1a].reload).to be_transfer
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
+    end
+
+    it 'goes from remain to transfer, puts the overflow seat back on sale and says so' do
+      seats[:w1a].reload.set_wheelchair!(SeatAssignment::WHEELCHAIR)
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::BROKEN)
+
+      switch(SeatAssignment::TRANSFER)
+
+      expect(flash[:notice]).to eq("#{location(:w1a)}: patron transfers from a wheelchair. " \
+                                   "Overflow seat #{location(:o1)} is back on sale.")
+      expect(seats[:w1a].reload).to be_transfer
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
+    end
+
+    it 'shows the refusal for an unknown value and changes nothing' do
+      switch('carried')
+
+      expect(response).to redirect_to(admin_ticket_order_path(order))
+      expect(flash[:error]).to eq("That is not a wheelchair setting for seat #{location(:w1a)}.")
+      expect(flash[:notice]).to be_nil
+      expect(seats[:w1a].reload.accessibility).to be_nil
+    end
+
     it 'refuses a seat from another order and changes nothing' do
       other = seated_order(performance, seats[:r1])
 
-      switch(true, assignment: seats[:r1])
+      switch(SeatAssignment::WHEELCHAIR, assignment: seats[:r1])
 
       expect(response).to redirect_to(admin_ticket_order_path(order))
       expect(flash[:error]).to eq('That seat is not on this order.')
@@ -72,7 +104,7 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     end
 
     it 'shows the refusal for a plain seat on the order' do
-      switch(true, assignment: seats[:p1])
+      switch(SeatAssignment::WHEELCHAIR, assignment: seats[:p1])
 
       expect(response).to redirect_to(admin_ticket_order_path(order))
       expect(flash[:error]).to eq("Seat #{location(:p1)} is not a wheelchair space.")
@@ -83,7 +115,7 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
       allow(OverflowHold).to receive(:sync).and_raise(ActiveRecord::StatementInvalid, 'boom')
       allow(Rails.logger).to receive(:error)
 
-      switch(true)
+      switch(SeatAssignment::WHEELCHAIR)
 
       expect(flash[:error]).to eq("Could not change the wheelchair space for #{location(:w1a)}. Please try again.")
       expect(Rails.logger).to have_received(:error).with(/Wheelchair switch failed for TicketOrder ##{order.id}/)
@@ -91,11 +123,41 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     end
   end
 
+  describe 'as box office, for a patron in the overflow seat' do
+    let!(:order) { seated_order(performance, seats[:o1]) }
+
+    before do
+      allow(controller).to receive(:current_user).and_return(box_office_user)
+      label_block!(seats)
+    end
+
+    it 'turns the wheelchair on and names the neighbour held instead' do
+      switch(SeatAssignment::WHEELCHAIR, assignment: seats[:o1])
+
+      expect(response).to redirect_to(admin_ticket_order_path(order))
+      expect(flash[:notice]).to eq('Wheelchair space set for A-09. Seat A-08 is now held.')
+      expect(flash[:warning]).to be_nil
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+      expect(status_of(seats[:r1])).to eq(SeatAssignment::BROKEN)
+    end
+
+    it 'warns with the substitute conflict line when no seat in the block is free' do
+      other = seated_order(performance, seats[:w1a], seats[:w1b], seats[:r1])
+
+      switch(SeatAssignment::WHEELCHAIR, assignment: seats[:o1])
+
+      expect(flash[:notice]).to eq('Wheelchair space set for A-09.')
+      expect(flash[:warning]).to eq("Seat A-08 is already booked on order ##{other.id}. Reseat that patron.")
+      expect(seats[:o1].reload).to be_wheelchair
+      expect(status_of(seats[:r1])).to eq(SeatAssignment::ASSIGNED)
+    end
+  end
+
   describe 'signed out' do
     before { allow(controller).to receive(:current_user).and_return(nil) }
 
     it 'is sent to log in and nothing changes' do
-      switch(true)
+      switch(SeatAssignment::WHEELCHAIR)
 
       expect(response).to redirect_to(login_path)
       expect(seats[:w1a].reload).not_to be_wheelchair
@@ -111,7 +173,7 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
     end
 
     it 'is refused and nothing changes' do
-      switch(true)
+      switch(SeatAssignment::WHEELCHAIR)
 
       expect(response).to redirect_to(root_path)
       expect(seats[:w1a].reload).not_to be_wheelchair

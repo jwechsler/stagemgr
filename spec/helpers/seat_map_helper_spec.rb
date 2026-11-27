@@ -144,7 +144,26 @@ RSpec.describe SeatMapHelper do
       end
     end
 
+    describe '#seat_staff_modifiers for a transfer seat' do
+      it 'marks a transfer seat on another order but not on the viewing order' do
+        other = SeatAssignment.new(seat: seat('removable', 'A3'), status: SeatAssignment::ASSIGNED,
+                                   order_uuid: SecureRandom.uuid, accessibility: SeatAssignment::TRANSFER)
+        own = SeatAssignment.new(seat: seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED,
+                                 order_uuid: own_uuid, accessibility: SeatAssignment::TRANSFER)
+
+        expect(helper.seat_staff_modifiers(other, own_uuid)).to eq(%w[seat--removable seat--wheelchair-transfer])
+        expect(helper.seat_staff_modifiers(own, own_uuid)).to eq([])
+      end
+    end
+
     describe '#seat_staff_title' do
+      it 'adds the transfer wording to an accessible seat booked for a transfer' do
+        sa = SeatAssignment.new(seat: seat('overflow', 'A4'), status: SeatAssignment::ASSIGNED,
+                                order_uuid: SecureRandom.uuid, accessibility: SeatAssignment::TRANSFER)
+
+        expect(helper.seat_staff_title(sa)).to eq('A4 · overflow · block W1 · wheelchair user, transfers to seat')
+      end
+
       it 'is nil for a plain seat' do
         expect(helper.seat_staff_title(assignment(seat(nil, 'A1')))).to be_nil
       end

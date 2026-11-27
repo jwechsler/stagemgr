@@ -211,3 +211,44 @@ zoned sales maps. Selection keeps the zone fill and adds a thick outline; a
 zone key under the toolbar lists each zone's colour, code and seat count.
 Seats with tickets carry a lock badge in place of the old green fill. The
 sales maps still fill by zone only when the flag is on.
+
+## Wheelchair in an overflow seat, and editor decisions (added 2026-11-27)
+
+Decisions made with Jeremy on 2026-11-26 and 2026-11-27:
+
+1. **Overflow seats can be booked with a wheelchair.** All three features
+   offer the "remain in my wheelchair" checkbox; `Seat#accessible?` is true
+   for wheelchair, removable and overflow (`wheelchair_icon?` is gone).
+   `Seat::WHEELCHAIR_FEATURES` stays for the two dedicated positions, used
+   only by the seat map's "block with an overflow seat needs a wheelchair or
+   removable seat" check.
+2. **"Hold one other seat."** A block is in use while any featured seat in it
+   is booked with a wheelchair. Each overflow seat then gives up exactly one
+   seat: itself when Available or already N/A; a conflict when a patron has
+   it without a wheelchair; and when the wheelchair is in the overflow seat,
+   a substitute: a seat of the block already N/A first (so the hold never
+   moves between recomputes), else the Available seat nearest in label order
+   (tie to the lower label), else a conflict on the nearest seat a patron has
+   without a wheelchair. No seat counts twice. Example, block W1 = A-06, A-07
+   wheelchair, A-08 removable, A-09 overflow: a wheelchair at A-06 holds
+   A-09; a wheelchair at A-09 holds A-08. Every N/A seat the rule does not
+   call for is released. Rule in `OverflowHoldBlockPlan`.
+3. **Editor toolbar boxes** apply their edit when focus leaves the box, not
+   only on Enter.
+4. **Adding a seat:** Cmd-click (Ctrl-click off macOS) on empty map adds a
+   seat; the New Seat form is removed.
+5. **A new seat's label** follows the style of the nearest seat.
+6. **Overflow seats show the wheelchair icon** on sales maps, like wheelchair
+   and removable seats.
+7. **Remain or transfer, per seat** (product owner, 2026-11-27). On a
+   wheelchair, removable or overflow seat the dialog's checkbox becomes a
+   three-way choice: not using a wheelchair (default), "I use a wheelchair
+   and will transfer to the seat", "I will remain in my wheelchair".
+   `seat_assignments.accessibility` holds `wheelchair` (remain) or
+   `transfer`. Remain holds a seat in the block exactly as before
+   (`SeatAssignment#wheelchair?` means remain only); transfer holds nothing
+   and counts as an ordinary patron seat for the hold rule, but is recorded,
+   shown to staff (hover text, `seat--wheelchair-transfer` marker, order
+   page) and queues the box-office alert (`wheelchair_user?`). The order
+   page's switch is three-state; Change Seating carries either value onto
+   an accessible seat.

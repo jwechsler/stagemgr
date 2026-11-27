@@ -1,11 +1,14 @@
 # Steps for features/admin_wheelchair_in_use.feature: the order page's
-# "Wheelchair in use" switch (Admin::TicketOrdersController#set_wheelchair)
+# "Wheelchair" switch (Admin::TicketOrdersController#set_wheelchair)
 # and the staff-only markers on the Change Seating map. The wheelchair and
 # overflow seat steps come from overflow_hold_steps.rb, map_seat from
 # public_seating_steps.rb, Change Seating from change_seating_steps.rb.
 
 STAFF_MARKER_CLASSES = %w[seat--removable seat--overflow seat--wheelchair-in-use].freeze
 STAFF_LEGEND_LABELS = ['Removable', 'Overflow', 'Wheelchair in use'].freeze
+# Each state of the order page's switch and the button that selects it.
+WHEELCHAIR_SWITCH_BUTTONS = { 'remains in wheelchair' => 'Remains in chair', 'transfers to seat' => 'Transfers',
+                              'not in use' => 'Not in use' }.freeze
 
 def staff_circle(seat, modifier)
   "#change-seats #seatingmap circle.#{modifier}[data-location='#{seat.location}']"
@@ -41,23 +44,37 @@ do |number, production_name, perf_code|
 end
 
 Given(/^that order's wheelchair seat is in use$/) do
-  @order.performance.seat_assignments.find_by!(seat: @wheelchair_seat).set_wheelchair!(true)
+  @order.performance.seat_assignments.find_by!(seat: @wheelchair_seat).set_wheelchair!(SeatAssignment::WHEELCHAIR)
 end
 
-Then(/^the wheelchair switch shows the wheelchair seat "(on|off)"$/) do |state|
-  expect(page).to have_css('.wheelchair-switch__label', text: 'Wheelchair in use:')
+# The current state in words, and a button for each of the other two.
+Then(/^the wheelchair switch shows the wheelchair seat "(#{WHEELCHAIR_SWITCH_BUTTONS.keys.join('|')})"$/o) do |state|
+  expect(page).to have_css('.wheelchair-switch__label', exact_text: 'Wheelchair:')
   seat_line = find('.wheelchair-switch__seat', text: @wheelchair_seat.location)
   expect(seat_line).to have_css('.wheelchair-switch__state', exact_text: state)
-  expect(seat_line).to have_button(state == 'on' ? 'Turn off' : 'Turn on')
+  WHEELCHAIR_SWITCH_BUTTONS.each do |button_state, label|
+    if button_state == state
+      expect(seat_line).to have_no_button(label)
+    else
+      expect(seat_line).to have_button(label)
+    end
+  end
 end
 
-Then(/^the notice says the wheelchair space was (set|removed)(?: and the overflow seat (is now held|is back on sale))?$/) \
+Then(/^the notice says (the wheelchair space was set|the wheelchair space was removed|the patron transfers)(?: and the overflow seat (is now held|is back on sale))?$/) \
 do |change, outcome|
   location = @wheelchair_seat.location
-  message = { 'set' => "Wheelchair space set for #{location}.",
-              'removed' => "Wheelchair space removed from #{location}." }.fetch(change)
+  message = { 'the wheelchair space was set' => "Wheelchair space set for #{location}.",
+              'the wheelchair space was removed' => "Wheelchair space removed from #{location}.",
+              'the patron transfers' => "#{location}: patron transfers from a wheelchair." }.fetch(change)
   expect(page).to have_content(message)
-  expect(page).to have_content("Overflow seat #{@overflow_seat.location} #{outcome}.") if outcome
+  if outcome
+    expect(page).to have_content("Overflow seat #{@overflow_seat.location} #{outcome}.")
+  else
+    ['is now held', 'is back on sale'].each do |held_or_freed|
+      expect(page).to have_no_content("Overflow seat #{@overflow_seat.location} #{held_or_freed}.")
+    end
+  end
 end
 
 Then(/^the page warns that the overflow seat is already booked on the first order$/) do
@@ -68,9 +85,8 @@ end
 Then(/^the order page lists its seat but has no wheelchair switch$/) do
   location = SeatAssignment.find(@original_seat_ids.first).seat.location
   expect(page).to have_css('#seatinglist', text: location)
-  expect(page).to have_no_content('Wheelchair in use:')
   expect(page).to have_no_css('.wheelchair-switch')
-  expect(page).to have_no_button('Turn on')
+  WHEELCHAIR_SWITCH_BUTTONS.each_value { |label| expect(page).to have_no_button(label) }
 end
 
 Then(/^Change Seating marks the wheelchair in use, overflow and removable seats$/) do

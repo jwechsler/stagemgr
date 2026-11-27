@@ -125,19 +125,17 @@ RSpec.describe Seat do
       FactoryBot.build(:seat, seat_map: seat_map, feature: feature, block_code: 'W1')
     end
 
-    it 'is accessible for a wheelchair or removable seat' do
-      expect(seat_with('wheelchair')).to be_accessible
-      expect(seat_with('removable')).to be_accessible
+    it 'is accessible for every featured seat: wheelchair, removable and overflow' do
+      %w[wheelchair removable overflow].each { |feature| expect(seat_with(feature)).to be_accessible }
     end
 
-    it 'is not accessible for an overflow or featureless seat' do
-      expect(seat_with('overflow')).not_to be_accessible
+    it 'is not accessible for a featureless seat' do
       expect(seat_with(nil)).not_to be_accessible
+      expect(seat_with('')).not_to be_accessible
     end
 
-    it 'draws the wheelchair icon for any featured seat but not a plain one' do
-      %w[wheelchair removable overflow].each { |feature| expect(seat_with(feature)).to be_wheelchair_icon }
-      expect(seat_with(nil)).not_to be_wheelchair_icon
+    it 'no longer has a separate wheelchair icon predicate' do
+      expect(seat_with('overflow')).not_to respond_to(:wheelchair_icon?)
     end
 
     it 'is overflow only for an overflow seat' do

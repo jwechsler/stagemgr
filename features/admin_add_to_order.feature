@@ -36,8 +36,8 @@ Feature: Add to Order
     And I follow "Add to Order"
     Then the order's current seats show as taken on the seat map
     When I open the ticket dialog for seat 5 of the "Production One" map
-    Then the ticket dialog offers the wheelchair box, unticked
-    When I tick the wheelchair box
+    Then the ticket dialog offers the wheelchair choices, with "not using a wheelchair" selected
+    When I choose to remain in my wheelchair
     And I select "Adult" in the ticket dialog
     Then the picked seat is held with a wheelchair space
     When I select "Cash" from "Pay using"

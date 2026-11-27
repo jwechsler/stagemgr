@@ -259,15 +259,17 @@ class Admin::TicketOrdersController < Admin::OrdersController
     redirect_to action: 'show', id: @order.id
   end
 
-  # The Tickets box's "Wheelchair in use" switch for one of this order's
-  # seats (SeatAssignment#set_wheelchair!). Conflicts are worded as in the
-  # wheelchair alert email (OverflowHold.conflict_line).
+  # The Tickets box's "Wheelchair" switch for one of this order's seats
+  # (SeatAssignment#set_wheelchair!): params[:accessibility] is blank (not in
+  # use), 'transfer' or 'wheelchair'; any other value is refused by the
+  # model. Conflicts are worded as in the wheelchair alert email
+  # (OverflowHold.conflict_line).
   def set_wheelchair
     assignment = @ticket_order.seats.includes(:seat).find_by(id: params[:seat_assignment_id])
     if assignment.nil?
       flash[:error] = 'That seat is not on this order.'
     else
-      apply_wheelchair_switch(assignment, ActiveModel::Type::Boolean.new.cast(params[:in_use]) == true)
+      apply_wheelchair_switch(assignment, params[:accessibility].presence)
     end
     redirect_to admin_ticket_order_path(@ticket_order)
   end
@@ -371,10 +373,9 @@ class Admin::TicketOrdersController < Admin::OrdersController
 
   private
 
-  def apply_wheelchair_switch(assignment, in_use)
-    result = assignment.set_wheelchair!(in_use)
-    location = assignment.seat.location
-    flash[:notice] = [in_use ? "Wheelchair space set for #{location}." : "Wheelchair space removed from #{location}.",
+  def apply_wheelchair_switch(assignment, value)
+    result = assignment.set_wheelchair!(value)
+    flash[:notice] = [wheelchair_switch_sentence(assignment.seat.location, value),
                       overflow_sentence(result.held, 'now held'),
                       overflow_sentence(result.released, 'back on sale')].compact.join(' ')
     conflicts = result.conflicts.select { |sa| sa.seat.block_code == assignment.seat.block_code }
@@ -387,14 +388,28 @@ class Admin::TicketOrdersController < Admin::OrdersController
     flash[:error] = "Could not change the wheelchair space for #{assignment.seat.location}. Please try again."
   end
 
-  # "Overflow seat A-09 is now held." / "Overflow seats A-09, A-10 are back on sale."
+  def wheelchair_switch_sentence(location, value)
+    case value
+    when SeatAssignment::WHEELCHAIR then "Wheelchair space set for #{location}."
+    when SeatAssignment::TRANSFER then "#{location}: patron transfers from a wheelchair."
+    else "Wheelchair space removed from #{location}."
+    end
+  end
+
+  # "Overflow seat A-09 is now held." / "Seats A-07, A-08 are back on sale.":
+  # overflow seats and substitutes (OverflowHold) get a sentence each.
   def overflow_sentence(assignments, outcome)
+    overflow, others = assignments.partition { |sa| sa.seat.overflow? }
+    [held_seats_sentence('Overflow seat', overflow, outcome),
+     held_seats_sentence('Seat', others, outcome)].compact.join(' ').presence
+  end
+
+  def held_seats_sentence(noun, assignments, outcome)
     return nil if assignments.empty?
 
     locations = assignments.map { |sa| sa.seat.location }.sort
-    noun = locations.one? ? 'seat' : 'seats'
     verb = locations.one? ? 'is' : 'are'
-    "Overflow #{noun} #{locations.join(', ')} #{verb} #{outcome}."
+    "#{noun}#{'s' unless locations.one?} #{locations.join(', ')} #{verb} #{outcome}."
   end
 
   def ticket_order_params
