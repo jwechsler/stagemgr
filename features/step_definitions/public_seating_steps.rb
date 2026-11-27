@@ -66,3 +66,45 @@ Then(/^the page has one notice dialog, saying "([^"]*)"$/) do |message|
   expect(page.document).to have_css(RevealConfirmHelpers::REVEAL_ALERT_MODE_SELECTOR, visible: true, text: message)
   expect(page.document).to have_css(RevealConfirmHelpers::REVEAL_CONFIRM_SELECTOR, count: 1, visible: :all)
 end
+
+# Seat features and taken seats on the live map
+# (app/views/seat_assignments/_seat_map_svg.html.haml). The cross and icon are
+# shown or hidden by the stylesheet from the circle's state class, so these
+# check what a real browser displays, not just the markup.
+def map_seat(production_name, number)
+  Production.find_by!(name: production_name).seat_map.seats.order(:seat_number).to_a.fetch(number - 1)
+end
+
+def seat_link(seat)
+  find("#seatingmap circle[data-location='#{seat.location}']", visible: :all).find(:xpath, '..', visible: :all)
+end
+
+Given(/^seat (\d+) of the "(.*?)" map is a wheelchair seat$/) do |number, production_name|
+  @wheelchair_seat = map_seat(production_name, number.to_i)
+  @wheelchair_seat.update!(feature: Seat::WHEELCHAIR, block_code: 'W1')
+end
+
+Given(/^seat (\d+) of the "(.*?)" map is sold to another order for "(.*?)"$/) do |number, production_name, perf_code|
+  @sold_seat = map_seat(production_name, number.to_i)
+  Performance.find_by!(performance_code: perf_code).seat_assignments.find_by!(seat: @sold_seat)
+             .update!(status: SeatAssignment::ASSIGNED, order_uuid: SecureRandom.uuid)
+end
+
+Then(/^the wheelchair seat shows its wheelchair icon$/) do
+  expect(seat_link(@wheelchair_seat)).to have_css('use.seat-icon', visible: true)
+end
+
+Then(/^the sold seat shows its cross and seat (\d+) of the "(.*?)" map does not$/) do |number, production_name|
+  open_seat = map_seat(production_name, number.to_i)
+  expect(page).to have_css("#seatingmap circle.available[data-location='#{open_seat.location}']")
+  expect(seat_link(@sold_seat)).to have_css('path.seat-x', visible: true)
+  expect(seat_link(open_seat)).to have_css('path.seat-x', visible: false)
+  expect(seat_link(open_seat)).to have_no_css('path.seat-x', visible: true)
+end
+
+Then(/^the seat map legend lists "(.*?)" and "(.*?)"$/) do |first, second|
+  within('#seatingmap figcaption.seat-legend') do
+    expect(page).to have_css('.seat-legend__label', text: first, visible: true)
+    expect(page).to have_css('.seat-legend__label', text: second, visible: true)
+  end
+end

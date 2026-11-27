@@ -24,9 +24,11 @@ class SeatMapDecorator < ApplicationDecorator
                         style: "height: #{max_height}px; width: auto; max-width: 100%; display: block;") do
       image = h.tag.image(width: object.original_width, height: object.original_height,
                           'xlink:href': base_image_map_url)
+      is_zoned = object.present_as_zoned
       circles = object.seats.map do |seat|
-        h.tag.circle(class: 'seat available', cx: seat.origin_x, cy: seat.origin_y, r: seat.width,
-                     style: (object.present_as_zoned ? h.zone_stroke_style(seat.zone, object) : nil))
+        h.tag.circle(class: ['seat', 'available', ('seat--zoned' if is_zoned)].compact.join(' '),
+                     cx: seat.origin_x, cy: seat.origin_y, r: seat.width,
+                     style: (is_zoned ? h.zone_fill_style(seat.zone, object) : nil))
       end
       h.safe_join([image] + circles)
     end

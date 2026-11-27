@@ -1,0 +1,31 @@
+-#
+  The live seat map for one performance, shared by the public order page, the
+  admin Change Seating modal and admin order entry (re-fetched by AJAX from
+  SeatAssignmentsController#index). The scripts bind to the circles and flip
+  their state class in the browser, so the circle, its classes and its data
+  attributes are the contract; the cross and icon after it are siblings the
+  stylesheet shows or hides from the circle's class.
+  Locals: performance, order_uuid.
+:ruby
+  seat_map = performance.production.seat_map
+  is_zoned = seat_map.present_as_zoned
+  seat_assignments = SeatAssignment.available_seat_assignments(performance).to_a
+  has_accessible_seat = seat_assignments.any? { |sa| sa.seat.accessible? }
+  map_width = seat_map.original_width.to_s
+  map_height = seat_map.original_height.to_s
+%figure#seatingmap
+  %svg{ version: '1.1', xmlns: 'http://www.w3.org/2000/svg', 'xmlns:xlink': 'http://www.w3.org/1999/xlink',
+        viewBox: "0 0 #{map_width} #{map_height}", preserveAspectRatio: 'xMinYMin meet' }
+    - if has_accessible_seat
+      %defs= seat_wheelchair_symbol
+    %image{ width: map_width, height: map_height, 'xlink:href': seat_map.decorate.base_image_map_url.to_s }
+    - seat_assignments.each do |sa|
+      - seat = sa.seat
+      - state = assignment_keys(sa, order_uuid)
+      %a{ 'xlink:href': "#?id=#{seat.location}" }
+        %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned) }
+        = seat_x_mark(seat.origin_x, seat.origin_y, seat.width)
+        - if seat.accessible?
+          = seat_wheelchair_icon(seat.origin_x, seat.origin_y, seat.width)
+  = render partial: '/seat_assignments/seat_map_legend',
+           locals: { seat_map: seat_map, is_zoned: is_zoned, has_accessible_seat: has_accessible_seat }

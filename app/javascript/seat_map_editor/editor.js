@@ -99,6 +99,9 @@ export async function boot(root) {
   }
 
   // --- Seat rendering -------------------------------------------------------
+  // Zones are drawn as the outline here (the live maps fill available seats
+  // with the zone colour instead): the editor's fills mean selected,
+  // deletable or sold.
   function seatStyle(node, seat, selected) {
     node.setAttrs({
       stroke: zoneColor(seat.zone, ctx.zoneProgression),

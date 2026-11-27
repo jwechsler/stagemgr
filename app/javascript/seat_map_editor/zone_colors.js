@@ -1,7 +1,10 @@
-// Zone -> stroke color, mirroring ZoneHelper: colors are assigned by the
-// zone's position among the map's distinct zones (sorted), so a map never
-// repeats a color until it uses more zones than the palette holds. Keep the
-// palette and assignment rule in sync with app/helpers/zone_helper.rb.
+// Zone -> color, mirroring ZoneHelper: colors are assigned by the zone's
+// position among the map's distinct zones (sorted), so a map never repeats a
+// color until it uses more zones than the palette holds. Keep the palette and
+// assignment rule in sync with app/helpers/zone_helper.rb (ZONE_PALETTE,
+// zone_color). The live seat maps use the colour as the fill of available
+// seats; the editor draws it as the seat outline, because its fills already
+// mean selected, deletable or sold.
 export const PALETTE = [
   '#E8720C', '#8E44AD', '#00838F', '#E53935', '#283593',
   '#D81B60', '#795548', '#607D8B', '#EC407A', '#827717'

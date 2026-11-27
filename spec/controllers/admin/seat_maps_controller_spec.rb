@@ -116,6 +116,31 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
         expect(preview.scan('<circle').length).to eq(3)
       end
 
+      it 'fills the seats of a zoned map with their zone colour' do
+        seat_map.update!(base_image_map: uploaded_png(100, 60), present_as_zoned: true)
+
+        get :index, params: datatable_params, format: :json
+
+        preview = Nokogiri::HTML.fragment(row_for(seat_map)['preview'])
+        circles = preview.css('circle')
+        expect(circles.size).to eq(3)
+        circles.each do |circle|
+          expect(circle['class']).to eq('seat available seat--zoned')
+          expect(circle['style']).to eq("--zone-fill:#{ZoneHelper::ZONE_PALETTE[0]}")
+        end
+      end
+
+      it 'leaves the seats of an unzoned map unstyled' do
+        seat_map.update!(base_image_map: uploaded_png(100, 60))
+
+        get :index, params: datatable_params, format: :json
+
+        preview = row_for(seat_map)['preview']
+        expect(preview).not_to include('seat--zoned')
+        expect(preview).not_to include('--zone-fill')
+        expect(Nokogiri::HTML.fragment(preview).css('circle').pluck('class').uniq).to eq(['seat available'])
+      end
+
       it 'renders a blank preview when no base image is attached' do
         seat_map # create it, no attachment
 

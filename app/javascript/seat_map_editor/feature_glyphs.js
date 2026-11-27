@@ -1,7 +1,9 @@
 // Seat feature glyphs, drawn once here so the public seat maps can reuse the
 // same artwork (as an SVG <symbol viewBox="0 0 GLYPH_BOX GLYPH_BOX"> with
 // fill="none", stroke="currentColor", stroke-width=GLYPH_STROKE_WIDTH and
-// round caps and joins).
+// round caps and joins). Keep GLYPH_BOX, GLYPH_STROKE_WIDTH and
+// WHEELCHAIR_PATH in sync with app/helpers/seat_map_helper.rb, which draws
+// the live seat maps.
 //
 // Wheelchair: an original stroke-only drawing on a GLYPH_BOX-unit square:
 // head (a tiny circle the stroke fills in), back, arm, seat and leg, and a

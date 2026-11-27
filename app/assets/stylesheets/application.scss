@@ -221,45 +221,12 @@ form.lgl-resync {
   padding-right: 5px;
 }
 
-.seat.available {
-  fill:  #0000FF;
-  fill-opacity:  .5;
-}
-
-.seat {
-  stroke-opacity: .7;
-  stroke-width:  3;
-  stroke:  black;
-  fill:  grey;
-}
-
-.seat.available:hover,.seat.assigned:hover {
-  fill: yellow;
-  fill-opacity:  .3;
-}
-
-.seat.assigned {
-  fill:  #00ff00;
-  fill-opacity:  .8;
-}
-
-.seat.held {
-  fill:  #00ff00;
-  fill-opacity:  1;
-}
-
-.seat.held:hover {
-  fill-opacity:  0.5;
-}
-
-.seat.na {
-  fill:  #000;
-  fill-opacity:  .25;
-  stroke-opacity:  .25;
-}
+// Seat map rules shared with the public pages; the admin-only seat states
+// follow so they win over the shared ones.
+@import 'seat_map';
 
 /* Zoned pricing: available seats the order's ticket classes cannot move into
-   (reseating flow). Kept visually distinct from na/unavailable. */
+   (reseating flow). Kept visually distinct from unavailable (taken). */
 .seat.zone-blocked {
   fill-opacity: .15;
   stroke-opacity: .3;

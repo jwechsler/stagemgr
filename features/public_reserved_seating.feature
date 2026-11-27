@@ -37,3 +37,11 @@ Feature: A patron picks reserved seats on the public order page
     Then the page has one notice dialog, saying "Sorry, that seat is no longer available"
     And an alert said "Sorry, that seat is no longer available"
     And open seat 1 has no ticket rows
+
+  Scenario: Wheelchair seats carry an icon and taken seats a cross
+    Given seat 1 of the "Production One" map is a wheelchair seat
+    And seat 2 of the "Production One" map is sold to another order for "PROD01A"
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    Then the wheelchair seat shows its wheelchair icon
+    And the sold seat shows its cross and seat 3 of the "Production One" map does not
+    And the seat map legend lists "Wheelchair accessible" and "Taken"

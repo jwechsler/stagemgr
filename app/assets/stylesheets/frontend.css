@@ -1,5 +1,6 @@
 /*
  *= require _reveal_dialog
+ *= require _seat_map
  *= require_self
 */
 
@@ -381,43 +382,6 @@ del.diffmod, del.diffdel { color: #ff9999; }
 
 .ticket_class_annotation p {
   margin: 0;
-}
-
-.seat.available {
-  fill:  #0000FF;
-  fill-opacity:  .5;
-}
-
-.seat {
-  stroke-opacity: .7;
-  stroke-width:  3;
-  stroke:  black;
-  fill:  grey;
-}
-
-.seat.available:hover,.seat.assigned:hover {
-  fill: yellow;
-  fill-opacity:  .3;
-}
-
-.seat.assigned {
-  fill:  #00ff00;
-  fill-opacity:  .8;
-}
-
-.seat.held {
-  fill:  #00ff00;
-  fill-opacity:  1;
-}
-
-.seat.held:hover {
-  fill-opacity:  0.5;
-}
-
-.seat.na {
-  fill:  #000;
-  fill-opacity:  .25;
-  stroke-opacity:  .25;
 }
 
 /* Public order page seat map: keep the figure tight to the map image. */

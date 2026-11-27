@@ -187,3 +187,14 @@ Not zoned (`present_as_zoned` off): available seats keep today's blue fill.
   `present_as_zoned`, then walk the public flow, admin order entry, Change
   Seating and the order-page switch in Safari and Chrome; confirm the alert
   email in the Postmark sandbox and the house count after the hold.
+
+## Base images (added 2026-11-26)
+
+Five base images had wheelchair pictograms printed on them, with the
+wheelchair seats drawn as small circles underneath (maps 1, 3, 4, 5, 6). The
+pictograms are removed and those seats now take their map's standard radius,
+lined up with their rows. Applied on dev. Production needs the same at the
+deploy of this feature: on each seat map's edit page, upload the edited image
+and its geometry CSV from `~/dev/wit/seat-map-refresh/` (`edited/`,
+`geometry/`; originals in `original/`). Not earlier: the CSVs carry the `block`
+column and the `wheelchair` feature value.
