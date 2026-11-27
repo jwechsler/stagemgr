@@ -15,3 +15,11 @@ export const WHEELCHAIR_PATH =
   'M10 8v7h6l3 5' + // back, seat, lower leg
   'M10 11h5' + // arm
   'M5 11.5A6 6 0 1 0 14.2 19' // wheel
+
+// Lock (editor only: marks a seat with sold or held tickets, which cannot be
+// deleted): an original filled drawing on the same GLYPH_BOX square, a body
+// with a shackle band above it, meant to be filled and edged in a contrasting
+// colour. The live maps do not draw it.
+export const LOCK_PATH =
+  'M4 11h16v11H4z' + // body
+  'M7 11V8a5 5 0 0 1 10 0v3h-3V8a2 2 0 0 0-4 0v3z' // shackle

@@ -355,6 +355,36 @@ $seat-feature-ring-dash: 3 2;
   margin-bottom: 0.5rem;
 }
 
+// Zone key (seat_map_editor/zone_key.js): one swatch per zone, then the lock.
+.zone-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+  list-style: none;
+  font-size: 0.8rem;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  &__swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid #111;
+    border-radius: 50%;
+  }
+
+  &__swatch--lock {
+    border: 0;
+    border-radius: 0;
+  }
+}
+
 #new-seat-form {
   display: flex;
   align-items: flex-end;

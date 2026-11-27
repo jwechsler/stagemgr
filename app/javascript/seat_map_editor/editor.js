@@ -1,12 +1,14 @@
 // Seat map editor: Konva stage over the venue's base PNG. Geometry editing
 // (drag / marquee multi-select / group move / add / delete), zone painting,
 // seat features and blocks, wheel-zoom + space-drag pan, single-level undo,
-// explicit batch Save.
+// explicit batch Save. Seats are filled with their zone colour (always, not
+// only on maps presented as zoned) and a zone key under the toolbar reads it.
 
 import Konva from 'konva'
 import { loadEditorData, saveSeats } from './api'
 import * as SeatStore from './seats'
-import { zoneColor, zoneProgression } from './zone_colors'
+import { withAlpha, zoneColor, zoneProgression } from './zone_colors'
+import { initZoneKey } from './zone_key'
 import { initSelection } from './selection'
 import { initZonePanel } from './zone_panel'
 import { featureOptions, initFeaturePanel } from './feature_panel'
@@ -21,6 +23,16 @@ import { initNumberPanel } from './number_panel'
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4
 const ZOOM_STEP = 1.08
+
+// Seat look (see seatStyle). FILL_ALPHA is close to the zoned sales map's
+// fill-opacity (.8 in _seat_map.scss).
+const FILL_ALPHA = 0.8
+const SELECTED_FILL_ALPHA = 1
+const OUTLINE_COLOR = '#111'
+const OUTLINE_WIDTH = 1
+const SELECTED_OUTLINE_WIDTH = 4
+const HALO_COLOR = 'white'
+const HALO_BLUR = 6
 
 export async function boot(root) {
   const config = root.dataset
@@ -63,6 +75,7 @@ export async function boot(root) {
     setStatus,
     onMutated: refreshDirtyState
   }
+  const zoneKey = initZoneKey(document.getElementById('zone-key'))
 
   // --- UI elements ----------------------------------------------------------
   const ui = {
@@ -99,17 +112,22 @@ export async function boot(root) {
   }
 
   // --- Seat rendering -------------------------------------------------------
-  // Zones are drawn as the outline here (the live maps fill available seats
-  // with the zone colour instead): the editor's fills mean selected,
-  // deletable or sold.
+  // Every seat is filled with its zone's colour, whether or not the map is
+  // presented as zoned (zones price seats either way). The outline is neutral;
+  // a selected seat keeps its zone fill (opaque) and gets a thick dark ring
+  // with a white glow, which stands out on every palette colour and on the
+  // base image. Seats with sold or held tickets carry a lock badge on the
+  // decoration layer.
   function seatStyle(node, seat, selected) {
+    const color = zoneColor(seat.zone, ctx.zoneProgression)
     node.setAttrs({
-      stroke: zoneColor(seat.zone, ctx.zoneProgression),
-      strokeWidth: selected ? 4 : 2,
-      fill: selected ? 'rgba(0, 161, 255, 0.6)' : seat.deletable ? 'rgba(0, 0, 255, 0.35)' : 'rgba(0, 200, 0, 0.45)',
-      shadowColor: 'black',
-      shadowBlur: selected ? 6 : 0,
-      shadowOpacity: 0.4
+      fill: withAlpha(color, selected ? SELECTED_FILL_ALPHA : FILL_ALPHA),
+      stroke: OUTLINE_COLOR,
+      strokeWidth: selected ? SELECTED_OUTLINE_WIDTH : OUTLINE_WIDTH,
+      shadowEnabled: selected,
+      shadowColor: HALO_COLOR,
+      shadowBlur: HALO_BLUR,
+      shadowOpacity: 1
     })
   }
 
@@ -142,6 +160,7 @@ export async function boot(root) {
     })
     seatLayer.batchDraw()
     decorationLayer.batchDraw()
+    zoneKey.update(ctx.store.seats, ctx.zoneProgression)
     notifySelectionChanged()
   }
 

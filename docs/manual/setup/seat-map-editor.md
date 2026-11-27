@@ -76,7 +76,7 @@ Each property box follows the same pattern: type a value and press **Enter** or 
     Changing a seat's **Row** or **Number** does not change its **Label**, and relabeling a seat does not change its row or number. When you renumber or move a seat to another row, update the label as well so the three stay in step (e.g., row `C`, number `7`, label `C7`).
 
 !!! tip "Sold seats can still be edited"
-    Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be **deleted**.
+    Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be **deleted**; a small padlock at the upper right of the seat marks them.
 
 ## Seat Features and Blocks
 
@@ -153,7 +153,9 @@ Zones connect the seat map to [ticket class](../productions/ticket-classes.md) p
 
 The rule is enforced everywhere -- the public seat selector, the box office, and reseating -- with no override. To price a section differently, give its seats a zone in the editor, then create ticket classes with that Zone ID. Legacy maps and classes keep working untouched: all seats default to zone `A` and all classes default to `*`.
 
-**To paint a zone:** select the seats (a marquee drag grabs a whole section), type the zone into the **Zone** box, and press **Enter**. In the editor, each seat's border color reflects its zone so you can see the zone layout at a glance.
+**To paint a zone:** select the seats (a marquee drag grabs a whole section), type the zone into the **Zone** box, and press **Enter**. In the editor, every seat is filled with its zone's color -- whether or not the map is presented as zoned -- so you can check the zone layout at a glance. Selected seats keep their zone color and get a thick dark outline with a white glow.
+
+The **zone key** under the toolbar lists each zone on the map in order, with its color and the number of seats in it, and keeps up as you paint zones, add or delete seats, and undo. Its last entry explains the **lock** badge: a small dark padlock at the upper right of a seat marks a seat with sold or held tickets, which cannot be deleted.
 
 ### Presenting Zones to Patrons and Staff
 
@@ -161,4 +163,4 @@ By default, seating displays outside the editor draw every available seat in the
 
 ![The seat map preview with orange borders on zone A seats and purple borders on the zone B row](../assets/images/screenshots/setup-seat-map-zoned-display.png)
 
-Each zone on a map gets a distinct color (up to ten), the same color the editor uses for that zone's seat borders. The flag is purely visual -- zone matching rules apply whether or not it is enabled. Only available seats take the zone color: your selected seats and taken seats look the same in every zone.
+Each zone on a map gets a distinct color (up to ten), the same color the editor fills that zone's seats with. The flag is purely visual -- zone matching rules apply whether or not it is enabled. Only available seats take the zone color: your selected seats and taken seats look the same in every zone.

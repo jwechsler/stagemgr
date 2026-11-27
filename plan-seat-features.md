@@ -201,3 +201,13 @@ deploy of this feature: on each seat map's edit page, upload the edited image
 and its geometry CSV from `~/dev/wit/seat-map-refresh/` (`edited/`,
 `geometry/`; originals in `original/`). Not earlier: the CSVs carry the `block`
 column and the `wheelchair` feature value.
+
+## Editor zone fills (added 2026-11-26)
+
+The seat map editor always fills unselected seats with their zone's colour,
+whatever "Present as zoned" is set to: zones affect pricing even when the
+public presentation is off (Jeremy, 2026-11-26). Same palette and order as the
+zoned sales maps. Selection keeps the zone fill and adds a thick outline; a
+zone key under the toolbar lists each zone's colour, code and seat count.
+Seats with tickets carry a lock badge in place of the old green fill. The
+sales maps still fill by zone only when the flag is on.
