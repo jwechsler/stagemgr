@@ -12,6 +12,14 @@ require 'csv'
 # A file that cannot be parsed, is empty or lacks a required column imports
 # nothing. Otherwise each row is saved on its own, and rows whose seat fails
 # validation are reported in Result#skipped_rows rather than stopping the run.
+# The import is therefore not all-or-nothing once the file itself is readable.
+#
+# feature is matched case-insensitively against Seat::FEATURES (the seat
+# normalises it); any other value fails Seat's validation, so the row is
+# skipped and reported. After the rows are saved, wheelchair blocks are checked
+# across the whole map: a block with an overflow seat but no wheelchair or
+# removable seat is reported in Result#unbacked_overflow_blocks. The rows stay
+# imported, as with skipped rows; the report is a warning to fix the map.
 #
 # The number columns are integer database columns, which would silently turn
 # "abc" into 0 and "12.7" into 12, so each row's raw sequence, origin-x,
@@ -23,7 +31,10 @@ class SeatGeometryImport
   # When the zone column is absent, existing seat zones are left untouched.
   # When present and blank, the seat resets to the default zone
   # (Seat#normalize_zone).
-  OPTIONAL_HEADERS = %w[zone].freeze
+  # The block column (Seat#block_code) works the same way: absent leaves block
+  # codes untouched, present and blank clears the seat's block code.
+  OPTIONAL_COLUMN_ATTRIBUTES = { 'zone' => :zone, 'block' => :block_code }.freeze
+  OPTIONAL_HEADERS = OPTIONAL_COLUMN_ATTRIBUTES.keys.freeze
 
   COLUMN_ATTRIBUTES = {
     'row' => :row,
@@ -64,7 +75,7 @@ class SeatGeometryImport
   end
 
   Result = Struct.new(:filename, :read_error, :missing_headers, :imported_count, :skipped_rows,
-                      keyword_init: true) do
+                      :unbacked_overflow_blocks, keyword_init: true) do
     # True when the file was read and has every required column.
     def importable?
       read_error.nil? && missing_headers.empty?
@@ -92,6 +103,21 @@ class SeatGeometryImport
       listed << "and #{remaining} more" if remaining.positive?
       "#{skipped_rows.size} #{skipped_rows.size == 1 ? 'row was' : 'rows were'} skipped: #{listed.join('; ')}"
     end
+
+    # Plain-text warning naming blocks whose overflow seats no wheelchair seat
+    # can hold, or nil when every block is backed.
+    def unbacked_overflow_blocks_message
+      return if unbacked_overflow_blocks.blank?
+
+      label = unbacked_overflow_blocks.size == 1 ? 'Block' : 'Blocks'
+      "#{label} #{unbacked_overflow_blocks.join(', ')} #{unbacked_overflow_blocks.size == 1 ? 'has' : 'have'} " \
+        'an overflow seat but no wheelchair or removable seat. Tag one in the seat map editor.'
+    end
+
+    # Every non-fatal problem (skipped rows, unbacked blocks), or nil.
+    def warning_message
+      [skipped_message, unbacked_overflow_blocks_message].compact.join(' ').presence
+    end
   end
 
   def initialize(seat_map, source)
@@ -115,7 +141,8 @@ class SeatGeometryImport
 
     imported, skipped = import_rows
     @seat_map.seats.reset
-    build_result(imported_count: imported.size, skipped_rows: skipped)
+    build_result(imported_count: imported.size, skipped_rows: skipped,
+                 unbacked_overflow_blocks: @seat_map.overflow_blocks_without_wheelchair_seat)
   end
 
   private
@@ -155,9 +182,11 @@ class SeatGeometryImport
     build_result(read_error: 'The geometry file is empty. Nothing was imported.')
   end
 
-  def build_result(read_error: nil, missing_headers: [], imported_count: 0, skipped_rows: [])
+  def build_result(read_error: nil, missing_headers: [], imported_count: 0, skipped_rows: [],
+                   unbacked_overflow_blocks: [])
     Result.new(filename: filename, read_error: read_error, missing_headers: missing_headers,
-               imported_count: imported_count, skipped_rows: skipped_rows)
+               imported_count: imported_count, skipped_rows: skipped_rows,
+               unbacked_overflow_blocks: unbacked_overflow_blocks)
   end
 
   # Returns the locations saved and the rows skipped.
@@ -204,7 +233,9 @@ class SeatGeometryImport
     seat = seats_by_location[location] || Seat.new(seat_map_id: @seat_map.id, location: location)
     seats_by_location[location] = seat if location.present?
     seat.assign_attributes(COLUMN_ATTRIBUTES.to_h { |column, attribute| [attribute, row[column]] })
-    seat.zone = row['zone'] if @headers.include?('zone')
+    OPTIONAL_COLUMN_ATTRIBUTES.each do |column, attribute|
+      seat.public_send("#{attribute}=", row[column]) if @headers.include?(column)
+    end
     seat
   end
 end

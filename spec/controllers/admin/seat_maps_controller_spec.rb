@@ -214,6 +214,22 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
           expect(flash[:warning]).to include('line 3 (location AA2)')
           expect(flash[:warning]).to include('origin-x')
         end
+
+        it 'imports the seats and warns about an overflow block with no wheelchair seat' do
+          file = uploaded_geometry(<<~CSV)
+            #{geometry_header},block
+            AA1,AA,1,10,10,5,5,overflow,W1
+            AA2,AA,2,20,10,5,5,,
+          CSV
+
+          expect { create_with(file) }.to change(Seat, :count).by(2)
+
+          expect(response).to redirect_to(admin_venue_path(venue))
+          expect(flash[:notice]).to include('Imported 2 seats')
+          expect(flash[:warning]).to eq(
+            'Block W1 has an overflow seat but no wheelchair or removable seat. Tag one in the seat map editor.'
+          )
+        end
       end
     end
 
@@ -293,6 +309,17 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
           expect(by_id[seat.id]['deletable']).to be true
           expect(by_id[seat.id]['zone']).to eq('A')
         end
+      end
+
+      it 'includes each seat block code' do
+        blocked, unblocked = seat_map.seats.order(:id).first(2)
+        blocked.update!(feature: 'wheelchair', block_code: 'W1')
+
+        get :editor_data, params: { venue_id: venue.id, id: seat_map.id }, format: :json
+        by_id = response.parsed_body['seats'].index_by { |s| s['id'] }
+
+        expect(by_id[blocked.id]).to include('block_code' => 'W1', 'feature' => 'wheelchair')
+        expect(by_id[unblocked.id]).to include('block_code' => nil)
       end
     end
 

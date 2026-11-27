@@ -1,13 +1,13 @@
 - if order.performance.production.has_reserved_seating?
   %p
-    You have reserved 
+    You have reserved
     = order.performance.production.treat_as_special_event? ? "seating for this performance." : "seats."
-    - seat_list = order.seats.map {|sa| sa.seat.location}.sort.join(', ')
-    - features = order.seats.map {|sa| sa.seat.feature}.uniq.sort.join(', ')
-    = "Your #{(order.seats.size == 1 ? 'seat is' : 'seats are')} #{seat_list}#{features.blank? ? '.' : ' ('+features+').'}"
-- else
-  - unless order.special_request.blank?
-    %p
-      = "You have requested #{order.special_request}."
-
-
+    - seat_locations = order.seats.map { |sa| sa.seat.location }.sort
+    Your #{seat_locations.one? ? 'seat is' : 'seats are'} #{seat_locations.join(', ')}.
+    - wheelchair_locations = order.seats.select { |sa| sa.accessibility.present? }.map { |sa| sa.seat.location }.sort
+    - if wheelchair_locations.any?
+      - wheelchair_subject = wheelchair_locations.one? ? 'A wheelchair space is' : 'Wheelchair spaces are'
+      #{wheelchair_subject} set for #{wheelchair_locations.join(', ')}.
+- elsif order.special_request.present?
+  %p
+    You have requested #{order.special_request}.

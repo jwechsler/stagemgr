@@ -103,6 +103,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
           height: seat.height,
           zone: seat.zone,
           feature: seat.feature,
+          block_code: seat.block_code,
           deletable: undeletable_seat_ids.exclude?(seat.id)
         }
       end
@@ -181,7 +182,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
   # Flash messages are plain text; the layout escapes them.
   def report_import(result)
     flash[:notice] = [flash[:notice], result.summary_message].compact.join(' ')
-    flash[:warning] = result.skipped_message if result.skipped_rows.any?
+    flash[:warning] = result.warning_message if result.warning_message
   end
 
   # Materializes SeatAssignment inventory for every performance of every

@@ -65,6 +65,16 @@ class SeatMap < ApplicationRecord
     seats.count
   end
 
+  # Block codes (sorted) with an overflow seat but no wheelchair or removable
+  # seat, so nothing could ever put their overflow seats on hold.
+  def overflow_blocks_without_wheelchair_seat
+    features_by_block = seats.where.not(block_code: nil).distinct.pluck(:block_code, :feature)
+                             .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+    features_by_block.select do |_block, features|
+      features.include?(Seat::OVERFLOW) && !features.intersect?(Seat::WHEELCHAIR_FEATURES)
+    end.keys.sort
+  end
+
   def create_inventory_for_performance(performance)
     if productions.map do |p|
       p.id
