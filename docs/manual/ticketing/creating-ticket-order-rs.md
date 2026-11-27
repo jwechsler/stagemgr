@@ -78,7 +78,7 @@ For reserved seating, accessibility needs are handled differently than general a
 | System assigns accessible seating | Staff chooses specific wheelchair or accessible locations |
 
 !!! warning "Accessibility"
-    Accessible seats are marked on the seat map. When a patron requires wheelchair seating, select the designated wheelchair locations rather than using the special request dropdown. The seat map visually identifies accessible positions.
+    Wheelchair positions carry a wheelchair icon on the seat map. When a patron will remain in their wheelchair, click a wheelchair seat and tick the wheelchair checkbox in the ticket type popup rather than using the special request dropdown. This records a wheelchair space on the seat and holds any overflow seats in its block once the order is completed. See [Wheelchair Seating](seat-selection.md#wheelchair-seating).
 
 ### Step 5: Apply Special Offer (Optional)
 
@@ -142,7 +142,7 @@ The patron calls wanting specific seats. Open the seat map, find the requested s
 The patron has no seat preference. Select the best available seats based on house conventions (center first, then fill outward). Complete the order as normal.
 
 ### Wheelchair Seating
-Identify the designated wheelchair positions on the seat map. Select those seats. Assign the appropriate ticket class.
+Find the seats with the wheelchair icon on the seat map. Click one, tick the box saying the patron will remain in their wheelchair, and select the ticket class. Seat any companions next to it as usual. If the patron mentions the wheelchair only after the order is placed, use **Wheelchair in use** on the order page instead; see [Wheelchair Seating](seat-selection.md#wheelchair-in-use-on-an-existing-order).
 
 ### Season Ticket Holder
 For patrons with season subscriptions, their preferred seats may already be on hold. Convert the hold to a sale by processing payment. See [Hold Orders](hold-orders.md).

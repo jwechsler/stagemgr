@@ -12,8 +12,9 @@ The seat map editor is a graphical tool for editing a seat map directly on top o
 - **Move** seats by dragging them, individually or as a group (e.g., nudge a whole row)
 - **Add** new seats by clicking their position on the map
 - **Delete** seats that have no sold or held tickets
-- **Edit** a seat's row, number, label, zone, circle size, and exact X/Y coordinates
+- **Edit** a seat's row, number, label, zone, feature, block, circle size, and exact X/Y coordinates
 - **Paint zones** across many seats at once for [zoned pricing](#seat-zones-and-zoned-pricing)
+- **Mark** wheelchair, removable and overflow seats and group them into [blocks](#seat-features-and-blocks)
 
 ![The seat map editor showing the toolbar, hints, and the seat map canvas](../assets/images/screenshots/setup-seat-map-editor-overview.png)
 
@@ -30,6 +31,8 @@ The seat map editor is a graphical tool for editing a seat map directly on top o
 | **Number** | Shows/edits the seat number within its row -- editable only when exactly **one** seat is selected |
 | **Label** | Shows/edits the seat location label -- editable only when exactly **one** seat is selected |
 | **Zone** | Shows/edits the zone for the selected seats |
+| **Feature** | Shows/sets the feature for the selected seats: none, `wheelchair`, `removable` or `overflow` |
+| **Block** | Shows/edits the wheelchair block code for the selected seats |
 | **Radius** | Shows/edits the circle radius (in pixels) for the selected seats |
 | **X** / **Y** | Show/set the coordinates of the selected seats -- ideal for aligning a row |
 | **Undo** | Reverts the most recent change (also **Ctrl+Z**) |
@@ -56,7 +59,7 @@ For precise alignment, use the **X** and **Y** boxes: select a group of seats, t
 
 ## Editing Seat Properties
 
-Each property box follows the same pattern: type a value and press **Enter** or **Tab** to apply it to the selection; press **Escape** to revert the box without changing anything.
+Each property box follows the same pattern: type a value and press **Enter** or **Tab** to apply it to the selection; press **Escape** to revert the box without changing anything. The **Feature** select is the exception: picking a choice applies it to the selection at once.
 
 | Property | Rules |
 |----------|-------|
@@ -64,6 +67,8 @@ Each property box follows the same pattern: type a value and press **Enter** or 
 | **Number** | One seat at a time; whole number of 1 or more |
 | **Label** | One seat at a time; must be unique within the seat map |
 | **Zone** | 1--2 characters, letters and digits only (e.g., `A`, `B2`) |
+| **Feature** | none, `wheelchair`, `removable` or `overflow`. A seat must have a block before it can be marked `overflow`. |
+| **Block** | 1--4 characters, letters and digits only (e.g., `W1`). Clear the box and press **Enter** to remove the block; an overflow seat cannot lose its block. |
 | **Radius** | Whole number of pixels, 2--99 |
 | **X / Y** | Whole number of pixels, 0--9999 |
 
@@ -72,6 +77,30 @@ Each property box follows the same pattern: type a value and press **Enter** or 
 
 !!! tip "Sold seats can still be edited"
     Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be **deleted**.
+
+## Seat Features and Blocks
+
+Features and blocks mark the wheelchair positions on the map and the overflow seats held for them. What each feature means, and how overflow holds work, is explained in [Wheelchair Seats, Blocks and Overflow](seat-maps.md#wheelchair-seats-blocks-and-overflow).
+
+**To set up a wheelchair block:**
+
+1. Select the wheelchair, removable and overflow seats that belong together, type a block code (e.g., `W1`) into the **Block** box, and press **Enter**.
+2. Select the wheelchair positions and pick `wheelchair` in the **Feature** select.
+3. Select any seats that can be taken out for a wheelchair and pick `removable`.
+4. Select the seats to hold while a wheelchair is booked and pick `overflow`.
+5. Click **Save**.
+
+Set the block before marking a seat `overflow`; the editor refuses an overflow seat without one. Save also refuses a map with a block that has an overflow seat but no wheelchair or removable seat, and the message names the block.
+
+On the canvas, each marked seat shows its feature, and its block code appears in small text under the circle:
+
+| Feature | Marking on the seat |
+|---------|---------------------|
+| `wheelchair` | Wheelchair symbol |
+| `removable` | Wheelchair symbol inside a dashed ring |
+| `overflow` | A bold **O** |
+
+Saving recomputes the overflow holds for every performance from today on, so the change takes effect at once on seats already on sale.
 
 ## Zoom and Pan
 
@@ -95,8 +124,10 @@ The form is pre-filled with suggestions derived from the seat **nearest to where
 | **Number** | The highest seat number in that row, plus one |
 | **Location** | Row + number (e.g., `A` + `17` = `A17`) |
 | **Zone** | The nearest seat's zone |
+| **Feature** | none |
+| **Block** | Blank |
 
-The new seat also copies the nearest seat's circle size so it matches its neighbors visually. Every suggestion can be edited before you confirm; the location must be unique within the map.
+The new seat also copies the nearest seat's circle size so it matches its neighbors visually. Every suggestion can be edited before you confirm; the location must be unique within the map, and a seat added as `overflow` needs a block.
 
 !!! info "Performance inventory is created automatically"
     When you Save, newly added seats get a seat assignment record in **every existing performance** of productions using this map -- exactly as the CSV geometry import does. The new seat becomes sellable immediately, and the production's capacity (which equals the seat count) rises by one.
@@ -126,8 +157,8 @@ The rule is enforced everywhere -- the public seat selector, the box office, and
 
 ### Presenting Zones to Patrons and Staff
 
-By default, seating displays outside the editor draw all seats with plain borders. Enable **Present as zoned** on the [seat map form](seat-maps.md) to color seat borders by zone on the public seat selector, the box office seat picker, and the seat map preview:
+By default, seating displays outside the editor draw every available seat in the same color. Enable **Present as zoned** on the [seat map form](seat-maps.md) to fill available seats with their zone's color on the public seat selector, the box office seat picker, and the seat map preview, with one legend entry per zone under the live seat maps:
 
 ![The seat map preview with orange borders on zone A seats and purple borders on the zone B row](../assets/images/screenshots/setup-seat-map-zoned-display.png)
 
-Each zone on a map gets a distinct border color (up to ten). The flag is purely visual -- zone matching rules apply whether or not it is enabled. Border colors never interfere with the fill colors that show availability (available, selected, unavailable).
+Each zone on a map gets a distinct color (up to ten), the same color the editor uses for that zone's seat borders. The flag is purely visual -- zone matching rules apply whether or not it is enabled. Only available seats take the zone color: your selected seats and taken seats look the same in every zone.

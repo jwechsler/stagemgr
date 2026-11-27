@@ -15,14 +15,24 @@ The seat map interface provides a visual representation of the venue layout. It 
 
 ### Seat Status Colors
 
-| Color/Indicator | Meaning |
-|-----------------|---------|
-| **Available** | Seat is open and can be selected |
-| **Selected** | Seat has been selected for the current order (highlighted) |
-| **Occupied** | Seat is sold or assigned to another order |
-| **Held** | Seat is on hold for another order or reservation |
-| **Wheelchair** | Designated wheelchair-accessible position |
-| **Unavailable** | Seat is blocked or out of service |
+A legend under the seat map explains the markings it uses.
+
+| Legend entry | Looks like | Meaning |
+|--------------|------------|---------|
+| **Available**, or one **Zone** entry per zone | Solid blue; on a map set to **Present as zoned**, the zone's color | Seat is open and can be selected |
+| **Your seats** | Green | Seat is selected for the current order |
+| **Taken** | Pale grey with a small cross | Seat is sold, on hold, in someone else's cart, or [held for a wheelchair](../setup/seat-maps.md#overflow-holds) |
+| **Wheelchair accessible** | Wheelchair icon on the seat | A wheelchair position; shown only on maps that have one |
+
+Staff seat maps -- admin order entry and **Update seating** (Change Seating) -- add markers that patrons never see:
+
+| Legend entry | Looks like | Meaning |
+|--------------|------------|---------|
+| **Removable** | Wheelchair icon with a dashed ring | A seat that can be taken out for a wheelchair |
+| **Overflow** | Dashed ring, no icon | An overflow seat, held automatically while a wheelchair is booked in its block |
+| **Wheelchair in use** | Wheelchair icon on a dark fill | A taken wheelchair or removable seat booked with a wheelchair space on another order |
+
+On a staff map, hovering over a wheelchair, removable or overflow seat shows its label, feature and block, for example "A-09 · overflow · block W1 · held for a wheelchair in this block".
 
 ### Navigating the Map
 
@@ -101,22 +111,36 @@ The total quantity and order total update immediately.
 !!! note "Seats on Paid Orders"
     Once an order has been paid, its seats cannot be released or new priced seats added from the seat map outside of the order's own workflows. To move a paid order's seats use **Update seating** (Change Seating) or an [Exchange](exchanges.md); to add seats use [Add to Order](add-to-order.md), where new seats are only held until the addition is paid.
 
-## Wheelchair and Accessible Seating
+## Wheelchair Seating
 
-### Wheelchair Positions
+Wheelchair and removable seats carry the wheelchair icon on the seat map. Either kind can be sold to any patron; a **wheelchair space** is recorded only when the patron will stay in their wheelchair. How wheelchair seats, blocks and overflow holds are set up is explained in [Wheelchair Seats, Blocks and Overflow](../setup/seat-maps.md#wheelchair-seats-blocks-and-overflow).
 
-Wheelchair-accessible seats are marked on the seat map with a distinct indicator. These positions are designed for patrons who use wheelchairs.
+### Booking a Wheelchair Space
 
-1. Locate the wheelchair-designated positions on the map
-2. Select the wheelchair seat(s) as needed
-3. Companion seats adjacent to wheelchair positions can be selected for the patron's companions
+1. Click a wheelchair or removable seat. The ticket type dialog opens with the note *This seat can be utilized by guests with or without a wheelchair* and a checkbox: *If you utilize a wheelchair and would like to remain in it during the performance, check here*.
+2. Tick the box if the patron will remain in their wheelchair.
+3. Click **Select** for the ticket type.
 
-### Wheelchair Conversion
+The checkbox appears on the public order pages and in admin order entry, and only for wheelchair and removable seats. Companions can take any neighboring seat in the usual way.
 
-Some venues allow standard seats to be temporarily converted to wheelchair-accessible positions when needed. This is managed through the seat map configuration and is not typically done during order creation.
+When the order is completed:
+
+- The patron's confirmation email says *A wheelchair space is set for A-06.* (or lists every such seat).
+- The overflow seats in the seat's block are [held automatically](../setup/seat-maps.md#overflow-holds).
+- If a wheelchair notification address is configured (see [Email Configuration](../setup/email-configuration.md#system-email-addresses)), the box office receives a wheelchair alert email naming the order, the wheelchair seats and the overflow seats held. Any overflow seat that was already sold or in a cart is listed under **Needs action** with that patron's order number: reseat that patron with **Update seating**.
+
+### Wheelchair in Use on an Existing Order
+
+Patrons often mention a wheelchair after booking. On the order page, the **Tickets** box has a **Wheelchair in use** line listing each wheelchair or removable seat on the order, with its state (**on** or **off**) and a **Turn on** or **Turn off** button. Theater users, box office staff and administrators can use it. The line appears only when the order has such a seat.
+
+- **Turn on** records a wheelchair space on that seat and holds the free overflow seats in its block. The notice confirms it, for example *Wheelchair space set for A-06. Overflow seat A-09 is now held.*
+- **Turn off** removes the wheelchair space. If no other wheelchair space is left in the block, its overflow seats go back on sale, and the notice says so.
+- If an overflow seat in the block is already sold or in a cart, the switch still works and a warning names the seat and the order holding it, so you can reseat that patron.
+
+Each change is recorded in the order history, for example *Wheelchair in use turned on for A-06*. The switch does not send the wheelchair alert email.
 
 !!! tip "Know Your Venue"
-    Familiarize yourself with the location of all wheelchair-accessible positions in your venue. Patrons requiring accessible seating should be directed to these designated areas.
+    Familiarize yourself with the location of all wheelchair positions in your venue. Patrons requiring accessible seating should be directed to these designated areas.
 
 ## Releasing Held Seats
 
