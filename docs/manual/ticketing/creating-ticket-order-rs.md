@@ -66,7 +66,7 @@ When a ticket class is configured as a **Donation** type, the popup shows a **pr
 
 After selecting seats, the Selected Seats list updates live with the per-seat prices and a running total:
 
-![Selected Seats panel showing three seats with different ticket classes and prices, and the seat map highlighting them](../assets/images/screenshots/ticketing-admin-rs-populated.png)
+![Selected Seats panel listing three seats with their ticket class, price and total, and the seat map highlighting them, one in the wheelchair row](../assets/images/screenshots/ticketing-admin-rs-populated.png)
 
 ### Step 4: Special Requests vs. Seat Selection
 
