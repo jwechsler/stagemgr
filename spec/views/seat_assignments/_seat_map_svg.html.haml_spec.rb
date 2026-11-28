@@ -267,14 +267,14 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       staff_only.each { |text| expect(html).not_to include(text), "public map leaks #{text.inspect}" }
     end
 
-    it 'adds the feature and in-use modifiers on the staff view' do
+    it 'adds the feature modifiers on the staff view and shows other orders\' wheelchair seats as plain taken' do
       doc = render_map(staff_view: true)
 
       expect(circle_for(doc, removable)['class']).to eq('seat available seat--removable')
       expect(circle_for(doc, overflow)['class']).to eq('seat unavailable seat--overflow')
-      expect(circle_for(doc, in_use)['class']).to eq('seat unavailable seat--wheelchair-in-use')
+      expect(circle_for(doc, in_use)['class']).to eq('seat unavailable')
       expect(circle_for(doc, own_wheelchair)['class']).to eq('seat assigned')
-      expect(circle_for(doc, transfer)['class']).to eq('seat unavailable seat--removable seat--wheelchair-transfer')
+      expect(circle_for(doc, transfer)['class']).to eq('seat unavailable seat--removable')
       expect(circle_for(doc, own_transfer)['class']).to eq('seat assigned')
       expect(circle_for(doc, plain)['class']).to eq('seat available')
     end
@@ -299,10 +299,17 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
       expect(circle_for(doc, overflow).parent.element_children.map(&:name)).to eq(%w[circle path use])
     end
 
-    it 'adds the four staff legend entries' do
+    it 'adds the two staff legend entries' do
       expect(legend_labels(render_map(staff_view: true)))
-        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
-                'Wheelchair in use', 'Wheelchair user, transfers'])
+        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow'])
+    end
+
+    it 'carries no wheelchair-in-use or transfer marker or legend label on the staff view' do
+      render_map(staff_view: true)
+      html = rendered.to_s
+
+      ['seat--wheelchair-in-use', 'seat--wheelchair-transfer', 'Wheelchair in use', 'Wheelchair user, transfers']
+        .each { |text| expect(html).not_to include(text), "staff map still shows #{text.inspect}" }
     end
 
     it 'still keeps circles out of the legend on the staff view' do
@@ -332,8 +339,7 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
 
     it 'lists the staff legend entries' do
       expect(legend_labels(render_map(staff_view: true)))
-        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow',
-                'Wheelchair in use', 'Wheelchair user, transfers'])
+        .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow'])
     end
   end
 end

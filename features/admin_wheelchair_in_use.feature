@@ -74,7 +74,7 @@ Feature: Staff set the wheelchair on a booked seat
     And a processed order for seat 4 of the "Production One" map at "PROD01A" paid in cash
     When I visit the admin page for that order
     And I open Change Seating
-    Then Change Seating marks the wheelchair in use, overflow and removable seats
-    And the Change Seating legend lists "Removable", "Overflow" and "Wheelchair in use"
+    Then Change Seating shows the wheelchair in use as a taken seat and marks the overflow and removable seats
+    And the Change Seating legend lists "Removable" and "Overflow" only
     When I go to new web order for production "Production One" and performance "PROD01A"
     Then the public seat map has no staff markers

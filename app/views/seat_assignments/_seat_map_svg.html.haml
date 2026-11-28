@@ -6,8 +6,9 @@
   attributes are the contract; the cross and icon after it are siblings the
   stylesheet shows or hides from the circle's class.
   Locals: performance, order_uuid, staff_view (default false).
-  staff_view adds staff-only markers (feature and wheelchair-in-use modifier
-  classes, a hover <title> inside the circle, extra legend entries). Off, the
+  staff_view adds staff-only markers (removable and overflow modifier
+  classes, a hover <title> inside the circle, extra legend entries); a taken
+  seat still looks like any other taken seat. Off, the
   markup carries none of them: patrons must learn nothing about other
   patrons, nor which seats are removable (patrons see the icon on removable and
   overflow seats alike).
@@ -31,7 +32,7 @@
       %a{ 'xlink:href': "#?id=#{seat.location}" }
         - if staff_view
           - staff_title = seat_staff_title(sa)
-          - staff_modifiers = seat_staff_modifiers(sa, order_uuid)
+          - staff_modifiers = seat_staff_modifiers(sa)
           %circle{ seat_circle_attributes(sa, state, seat_map, is_zoned, staff_modifiers: staff_modifiers) }
             - if staff_title
               %title= staff_title

@@ -28,12 +28,10 @@ Staff seat maps -- admin order entry and **Update seating** (Change Seating) -- 
 
 | Legend entry | Looks like | Meaning |
 |--------------|------------|---------|
-| **Removable** | Wheelchair icon with a dashed ring | A seat that can be taken out for a wheelchair |
-| **Overflow** | Wheelchair icon with a dotted ring | An overflow seat: while a wheelchair is booked in its block, the block gives up a seat for it |
-| **Wheelchair in use** | Wheelchair icon on a dark fill | A taken wheelchair, removable or overflow seat booked with a wheelchair space on another order |
-| **Wheelchair user, transfers** | Wheelchair icon on the pale taken fill | A taken wheelchair, removable or overflow seat on another order whose patron uses a wheelchair and transfers to the seat |
+| **Removable** | Wheelchair icon with a dashed ring (open seats only) | A seat that can be taken out for a wheelchair |
+| **Overflow** | Wheelchair icon with a dotted ring (open seats only) | An overflow seat: while a wheelchair is booked in its block, the block gives up a seat for it |
 
-On a staff map, hovering over a wheelchair, removable or overflow seat shows its label, feature and block, for example "A-09 · overflow · block W1 · held for a wheelchair in this block". A seat booked with a wheelchair space adds "wheelchair in use", a seat whose patron transfers from a wheelchair adds "wheelchair user, transfers to seat", and any seat its block has given up for a wheelchair adds "held for a wheelchair in this block".
+On a staff map, hovering over a wheelchair, removable or overflow seat shows its label, feature and block, for example "A-09 · overflow · block W1 · held for a wheelchair in this block". The rings show on open seats only: a taken or house-held seat looks like any other taken seat, whatever its feature, and hovering over it still names the feature. A seat booked with a wheelchair space adds "wheelchair in use", a seat whose patron transfers from a wheelchair adds "wheelchair user, transfers to seat", and any seat its block has given up for a wheelchair adds "held for a wheelchair in this block".
 
 ### Navigating the Map
 

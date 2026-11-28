@@ -37,7 +37,7 @@ Seats around a wheelchair position can now be marked as **overflow**, grouped wi
 
 If an overflow seat was already sold, that patron keeps it and the nearest free seat in the block is held instead. Only when the block has no free seat left does the alert email list one under **Needs action** so you can reseat that patron.
 
-There's also a **removable** marking for seats that come out to make room for a wheelchair. Patrons see them as wheelchair seats; on our maps they have a dashed ring.
+There's also a **removable** marking for seats that come out to make room for a wheelchair. Patrons see them as wheelchair seats; on our maps they have a dashed ring while they're still open.
 
 [JEREMY: example from our own rooms -- which blocks you set up]
 
@@ -47,7 +47,7 @@ There's also a **removable** marking for seats that come out to make room for a 
 
 [JEREMY: who asks for this -- the patron who calls after booking]
 
-On a reserved-seating order's page, the Tickets box has a **Wheelchair in use** line for each wheelchair or removable seat on the order, with **Turn on** / **Turn off**. It holds or releases the overflow seats the same way and goes into the order history. Our own seat maps (box office order entry and Change Seating) also show which seats are removable or overflow, and which wheelchair seats are in use; patrons never see any of that.
+On a reserved-seating order's page, the Tickets box has a **Wheelchair in use** line for each wheelchair or removable seat on the order, with **Turn on** / **Turn off**. It holds or releases the overflow seats the same way and goes into the order history. Our own seat maps (box office order entry and Change Seating) also show which seats are removable or overflow; patrons never see that. A taken seat looks the same on our maps as on theirs, whoever has it.
 
 ————————
 

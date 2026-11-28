@@ -240,48 +240,23 @@ form.lgl-resync {
 }
 
 // Staff-only seat markers (SeatMapHelper#seat_staff_modifiers, staff_view
-// maps only). Admin only: the public pages never get these classes.
-$seat-wheelchair-in-use-fill: #333;
+// maps only). Admin only: the public pages never get these classes. A taken
+// seat keeps the shared taken look (_seat_map.scss: cross shown, icon hidden)
+// whatever its feature or whoever holds it.
 $seat-removable-ring-dash: 3 2;
 $seat-overflow-ring-dash: 1 3;
 
 // Removable seats: a dashed ring. Overflow seats: a dotted ring, so the two
-// stay apart even though both draw the wheelchair icon. A held overflow seat
-// keeps its cross as well.
-.seat.seat--removable {
+// stay apart even though both draw the wheelchair icon. The rings mark seats
+// that are still open; a taken seat (.unavailable: sold, in a cart or held)
+// keeps the classes but looks like any other taken seat.
+.seat.seat--removable:not(.unavailable) {
   stroke-dasharray: $seat-removable-ring-dash;
 }
 
-.seat.seat--overflow {
+.seat.seat--overflow:not(.unavailable) {
   stroke-dasharray: $seat-overflow-ring-dash;
   stroke-linecap: round;
-}
-
-// A taken seat whose patron stays in their wheelchair: the icon on a dark
-// fill instead of the cross.
-.seat.unavailable.seat--wheelchair-in-use {
-  fill: $seat-wheelchair-in-use-fill;
-  fill-opacity: 1;
-}
-
-.seat.unavailable.seat--wheelchair-in-use ~ .seat-x {
-  display: none;
-}
-
-.seat.unavailable.seat--wheelchair-in-use ~ .seat-icon {
-  display: inline;
-}
-
-// A taken seat whose patron uses a wheelchair but transfers into the seat:
-// the icon on the normal pale taken fill instead of the cross (the dark
-// fill stays for a patron who remains in their wheelchair).
-.seat.unavailable.seat--wheelchair-transfer ~ .seat-x {
-  display: none;
-}
-
-.seat.unavailable.seat--wheelchair-transfer ~ .seat-icon {
-  display: inline;
-  color: $seat-taken-ink;
 }
 
 // Order page Tickets box: "Wheelchair" switch, a button per other state.

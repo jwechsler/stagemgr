@@ -27,8 +27,6 @@ module SeatMapHelper
   SEAT_ICON_SIZE = 1.4
 
   STAFF_FEATURE_MODIFIERS = { Seat::REMOVABLE => 'seat--removable', Seat::OVERFLOW => 'seat--overflow' }.freeze
-  WHEELCHAIR_IN_USE_MODIFIER = 'seat--wheelchair-in-use'.freeze
-  WHEELCHAIR_TRANSFER_MODIFIER = 'seat--wheelchair-transfer'.freeze
   STAFF_ACCESSIBILITY_TITLES = {
     SeatAssignment::WHEELCHAIR => 'wheelchair in use', SeatAssignment::TRANSFER => 'wheelchair user, transfers to seat'
   }.freeze
@@ -60,13 +58,11 @@ module SeatMapHelper
   end
 
   # Staff-only circle modifiers: the seat's feature where patrons cannot see
-  # it (removable and overflow look like wheelchair to them), and
-  # a wheelchair user on someone else's booking (remaining in the chair, or
-  # transferring to the seat). Never for the public view: it would tell a
-  # patron about other patrons.
-  def seat_staff_modifiers(seat_assignment, order_uuid)
-    seat = seat_assignment.seat
-    [STAFF_FEATURE_MODIFIERS[seat.feature], wheelchair_user_modifier(seat_assignment, order_uuid)].compact
+  # it (removable and overflow look like wheelchair to them). Never for the
+  # public view. A taken seat, whoever holds it and however, otherwise looks
+  # like any other taken seat.
+  def seat_staff_modifiers(seat_assignment)
+    [STAFF_FEATURE_MODIFIERS[seat_assignment.seat.feature]].compact
   end
 
   # Hover text (an SVG <title>) on the staff view for a featured seat or a
@@ -113,13 +109,6 @@ module SeatMapHelper
   end
 
   private
-
-  def wheelchair_user_modifier(seat_assignment, order_uuid)
-    return nil unless seat_assignment.seat.accessible? && seat_assignment.wheelchair_user?
-    return nil unless order_uuid.blank? || seat_assignment.order_uuid != order_uuid
-
-    seat_assignment.wheelchair? ? WHEELCHAIR_IN_USE_MODIFIER : WHEELCHAIR_TRANSFER_MODIFIER
-  end
 
   def seat_classes(state, is_zoned)
     ['seat', state, ('seat--zoned' if is_zoned)].compact.join(' ')

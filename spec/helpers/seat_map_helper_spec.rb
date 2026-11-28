@@ -64,9 +64,9 @@ RSpec.describe SeatMapHelper do
     it 'appends staff modifiers to the class and leaves the other attributes alone' do
       plain = helper.seat_circle_attributes(assignment(plain_seat, 42), 'available', seat_map, false)
       staff = helper.seat_circle_attributes(assignment(plain_seat, 42), 'available', seat_map, false,
-                                            staff_modifiers: %w[seat--overflow seat--wheelchair-in-use])
+                                            staff_modifiers: %w[seat--overflow seat--removable])
 
-      expect(staff[:class]).to eq('seat available seat--overflow seat--wheelchair-in-use')
+      expect(staff[:class]).to eq('seat available seat--overflow seat--removable')
       expect(staff.except(:class)).to eq(plain.except(:class))
     end
 
@@ -95,64 +95,49 @@ RSpec.describe SeatMapHelper do
 
     describe '#seat_staff_modifiers' do
       it 'marks a removable seat' do
-        expect(helper.seat_staff_modifiers(assignment(seat('removable', 'A3')), own_uuid)).to eq(['seat--removable'])
+        expect(helper.seat_staff_modifiers(assignment(seat('removable', 'A3')))).to eq(['seat--removable'])
       end
 
       it 'marks an overflow seat' do
-        expect(helper.seat_staff_modifiers(assignment(seat('overflow', 'A4')), own_uuid)).to eq(['seat--overflow'])
+        expect(helper.seat_staff_modifiers(assignment(seat('overflow', 'A4')))).to eq(['seat--overflow'])
       end
 
       it 'gives a free wheelchair seat and a plain seat nothing' do
-        expect(helper.seat_staff_modifiers(assignment(seat('wheelchair', 'A2')), own_uuid)).to eq([])
-        expect(helper.seat_staff_modifiers(assignment(seat(nil, 'A1')), own_uuid)).to eq([])
+        expect(helper.seat_staff_modifiers(assignment(seat('wheelchair', 'A2')))).to eq([])
+        expect(helper.seat_staff_modifiers(assignment(seat(nil, 'A1')))).to eq([])
       end
 
-      it 'marks a wheelchair in use on another order' do
+      it 'gives a wheelchair seat taken by another order with a wheelchair no modifier' do
         sa = assignment(seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED, wheelchair: true,
                                                   order_uuid: SecureRandom.uuid)
 
-        expect(helper.seat_staff_modifiers(sa, own_uuid)).to eq(['seat--wheelchair-in-use'])
+        expect(helper.seat_staff_modifiers(sa)).to eq([])
       end
 
-      it 'marks a wheelchair in use on any order when the map is for no order' do
-        sa = assignment(seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED, wheelchair: true,
-                                                  order_uuid: SecureRandom.uuid)
-
-        expect(helper.seat_staff_modifiers(sa, nil)).to eq(['seat--wheelchair-in-use'])
-        expect(helper.seat_staff_modifiers(sa, '')).to eq(['seat--wheelchair-in-use'])
-      end
-
-      it 'keeps both the feature and the in-use marker on a removable seat in use elsewhere' do
+      it 'keeps only the feature marker on a removable seat taken elsewhere with a wheelchair' do
         sa = assignment(seat('removable', 'A3'), status: SeatAssignment::ASSIGNED, wheelchair: true,
                                                  order_uuid: SecureRandom.uuid)
 
-        expect(helper.seat_staff_modifiers(sa, own_uuid)).to eq(%w[seat--removable seat--wheelchair-in-use])
+        expect(helper.seat_staff_modifiers(sa)).to eq(['seat--removable'])
       end
 
-      it "does not mark the viewing order's own wheelchair seat" do
-        sa = assignment(seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED, wheelchair: true,
-                                                  order_uuid: own_uuid)
+      it 'keeps only the feature marker on an overflow seat taken elsewhere with a wheelchair' do
+        sa = assignment(seat('overflow', 'A4'), status: SeatAssignment::ASSIGNED, wheelchair: true,
+                                                order_uuid: SecureRandom.uuid)
 
-        expect(helper.seat_staff_modifiers(sa, own_uuid)).to eq([])
-      end
-
-      it 'does not mark a wheelchair flag on a seat that is not accessible' do
-        sa = assignment(seat(nil, 'A1'), status: SeatAssignment::ASSIGNED, wheelchair: true,
-                                         order_uuid: SecureRandom.uuid)
-
-        expect(helper.seat_staff_modifiers(sa, own_uuid)).to eq([])
+        expect(helper.seat_staff_modifiers(sa)).to eq(['seat--overflow'])
       end
     end
 
     describe '#seat_staff_modifiers for a transfer seat' do
-      it 'marks a transfer seat on another order but not on the viewing order' do
-        other = SeatAssignment.new(seat: seat('removable', 'A3'), status: SeatAssignment::ASSIGNED,
-                                   order_uuid: SecureRandom.uuid, accessibility: SeatAssignment::TRANSFER)
-        own = SeatAssignment.new(seat: seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED,
-                                 order_uuid: own_uuid, accessibility: SeatAssignment::TRANSFER)
+      it 'gives a transfer seat on another order only its feature marker' do
+        removable = SeatAssignment.new(seat: seat('removable', 'A3'), status: SeatAssignment::ASSIGNED,
+                                       order_uuid: SecureRandom.uuid, accessibility: SeatAssignment::TRANSFER)
+        wheelchair = SeatAssignment.new(seat: seat('wheelchair', 'A2'), status: SeatAssignment::ASSIGNED,
+                                        order_uuid: SecureRandom.uuid, accessibility: SeatAssignment::TRANSFER)
 
-        expect(helper.seat_staff_modifiers(other, own_uuid)).to eq(%w[seat--removable seat--wheelchair-transfer])
-        expect(helper.seat_staff_modifiers(own, own_uuid)).to eq([])
+        expect(helper.seat_staff_modifiers(removable)).to eq(['seat--removable'])
+        expect(helper.seat_staff_modifiers(wheelchair)).to eq([])
       end
     end
 

@@ -4,8 +4,12 @@
 # overflow seat steps come from overflow_hold_steps.rb, map_seat from
 # public_seating_steps.rb, Change Seating from change_seating_steps.rb.
 
-STAFF_MARKER_CLASSES = %w[seat--removable seat--overflow seat--wheelchair-in-use].freeze
-STAFF_LEGEND_LABELS = ['Removable', 'Overflow', 'Wheelchair in use'].freeze
+STAFF_MARKER_CLASSES = %w[seat--removable seat--overflow].freeze
+STAFF_LEGEND_LABELS = %w[Removable Overflow].freeze
+# Retired staff markers: a seat another order holds with a wheelchair now looks
+# like any other taken seat, on the staff map as on the public one.
+RETIRED_WHEELCHAIR_MARKER_CLASSES = %w[seat--wheelchair-in-use seat--wheelchair-transfer].freeze
+RETIRED_WHEELCHAIR_LEGEND_LABELS = ['Wheelchair in use', 'Wheelchair user, transfers'].freeze
 # Each state of the order page's switch and the button that selects it.
 WHEELCHAIR_SWITCH_BUTTONS = { 'remains in wheelchair' => 'Remains in chair', 'transfers to seat' => 'Transfers',
                               'not in use' => 'Not in use' }.freeze
@@ -94,8 +98,11 @@ Then(/^the order page lists its seat but has no wheelchair switch$/) do
   WHEELCHAIR_SWITCH_BUTTONS.each_value { |label| expect(page).to have_no_button(label) }
 end
 
-Then(/^Change Seating marks the wheelchair in use, overflow and removable seats$/) do
-  expect(page).to have_css(staff_circle(@wheelchair_seat, 'seat--wheelchair-in-use'))
+Then(/^Change Seating shows the wheelchair in use as a taken seat and marks the overflow and removable seats$/) do
+  expect(page).to have_css(staff_circle(@wheelchair_seat, 'unavailable'))
+  RETIRED_WHEELCHAIR_MARKER_CLASSES.each do |modifier|
+    expect(page).to have_no_css("#change-seats #seatingmap circle.#{modifier}", visible: :all)
+  end
   expect(page).to have_css(staff_circle(@overflow_seat, 'seat--overflow'))
   expect(page).to have_css(staff_circle(@removable_seat, 'seat--removable'))
   [@wheelchair_seat, @overflow_seat, @removable_seat].each do |seat|
@@ -104,20 +111,23 @@ Then(/^Change Seating marks the wheelchair in use, overflow and removable seats$
   end
 end
 
-Then(/^the Change Seating legend lists "Removable", "Overflow" and "Wheelchair in use"$/) do
+Then(/^the Change Seating legend lists "Removable" and "Overflow" only$/) do
   STAFF_LEGEND_LABELS.each do |label|
     expect(page).to have_css('#change-seats .seat-legend__label', exact_text: label)
+  end
+  RETIRED_WHEELCHAIR_LEGEND_LABELS.each do |label|
+    expect(page).to have_no_css('#change-seats .seat-legend__label', exact_text: label, visible: :all)
   end
 end
 
 Then(/^the public seat map has no staff markers$/) do
   expect(page).to have_css("#seatingmap circle[data-location='#{@removable_seat.location}']", visible: :all)
   expect(page).to have_css('.seat-legend__label', text: 'Wheelchair accessible')
-  STAFF_MARKER_CLASSES.each do |modifier|
+  (STAFF_MARKER_CLASSES + RETIRED_WHEELCHAIR_MARKER_CLASSES).each do |modifier|
     expect(page).to have_no_css("#seatingmap circle.#{modifier}", visible: :all)
   end
   expect(page).to have_no_css('#seatingmap title', visible: :all)
-  STAFF_LEGEND_LABELS.each do |label|
+  (STAFF_LEGEND_LABELS + RETIRED_WHEELCHAIR_LEGEND_LABELS).each do |label|
     expect(page).to have_no_css('.seat-legend__label', exact_text: label, visible: :all)
   end
 end

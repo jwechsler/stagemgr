@@ -85,7 +85,7 @@ ADMIN, same moment
  (█)  (×)  (●)  (█)  [♿]  (♿)  (♿┄) (×┄)
                       │          │     └ dashed ring = overflow, held
                       │          └ dashed ring = removable
-                      └ sold with wheelchair in use: icon on dark fill
+                      └ sold with wheelchair in use: plain taken seat (decision 9)
  hover: "A-09 · overflow · block W1 · held for wheelchair at A-06"
 
 ADMIN ORDER PAGE, Tickets box
@@ -141,7 +141,7 @@ Not zoned (`present_as_zoned` off): available seats keep today's blue fill.
 - New `.seat.unavailable` rule (pale fill, thin grey ring); dead `.held` / `.na`
   rules removed. Rules go in both `application.scss` and `frontend.css`; the
   staff-only markers (`seat--removable`, `seat--overflow`,
-  `seat--wheelchair-in-use`, hover `<title>`) are styled in `application.scss`
+  hover `<title>`) are styled in `application.scss`
   only, so the public page never shows them.
 - `SeatMapDecorator#preview` uses the same fill. Heatmap and the unlinked PNG
   quickview are left alone.
@@ -250,8 +250,8 @@ Decisions made with Jeremy on 2026-11-26 and 2026-11-27:
    `transfer`. Remain holds a seat in the block exactly as before
    (`SeatAssignment#wheelchair?` means remain only); transfer holds nothing
    and counts as an ordinary patron seat for the hold rule, but is recorded,
-   shown to staff (hover text, `seat--wheelchair-transfer` marker, order
-   page) and queues the box-office alert (`wheelchair_user?`). The order
+   shown to staff (hover text, order page; no map marker since decision 9)
+   and queues the box-office alert (`wheelchair_user?`). The order
    page's switch is three-state; Change Seating carries either value onto
    an accessible seat.
 8. **Whoever holds the overflow seat** (product owner, 2026-11-27). Each
@@ -264,3 +264,10 @@ Decisions made with Jeremy on 2026-11-26 and 2026-11-27:
    or their order refunded, the next recompute holds the overflow seat
    itself and releases the substitute. An overflow seat in a cart with the
    wheelchair flag still gives up nothing until its order completes.
+9. **Taken wheelchair seats look taken** (product owner, 2026-11-27). On
+   staff maps a wheelchair, removable or overflow seat taken by another
+   order shows as an ordinary taken seat (pale disc, small cross); the
+   `seat--wheelchair-in-use` and `seat--wheelchair-transfer` markers and
+   their legend entries are gone. Removable and overflow rings show on
+   open seats only (CSS `:not(.unavailable)`); a taken or house-held seat
+   looks like any taken seat, and the hover text still names the feature.

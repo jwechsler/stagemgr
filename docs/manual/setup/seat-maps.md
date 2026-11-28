@@ -121,10 +121,10 @@ Each seat has at most one **feature**, set in the [Seat Map Editor](seat-map-edi
 |---------|---------|------------------|----------------|
 | *(none)* | An ordinary seat | An ordinary seat | An ordinary seat |
 | `wheelchair` | A wheelchair position | The wheelchair icon | The wheelchair icon |
-| `removable` | A seat that can be taken out to make room for a wheelchair | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dashed ring |
-| `overflow` | A seat that makes room in its block for one more wheelchair: while a wheelchair is booked in the block, the block [gives up one seat](#overflow-holds) for it | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dotted ring |
+| `removable` | A seat that can be taken out to make room for a wheelchair | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dashed ring while the seat is open |
+| `overflow` | A seat that makes room in its block for one more wheelchair: while a wheelchair is booked in the block, the block [gives up one seat](#overflow-holds) for it | The wheelchair icon, exactly as for `wheelchair` | The wheelchair icon with a dotted ring while the seat is open |
 
-Wheelchair, removable and overflow seats can all be booked with a wheelchair, and all three offer the wheelchair choice. Any of them can also be sold to a patron who does not use one.
+A taken or held seat has no ring: it looks like any other taken seat, and hovering over it still names the feature. Wheelchair, removable and overflow seats can all be booked with a wheelchair, and all three offer the wheelchair choice. Any of them can also be sold to a patron who does not use one.
 
 ### Blocks
 
