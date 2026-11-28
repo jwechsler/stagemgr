@@ -54,18 +54,70 @@ RSpec.describe OverflowHoldBlockPlan do
       expect(result.conflicts).to be_empty
     end
 
-    it 'reports an overflow seat a patron has without a wheelchair as the conflict (case 3)' do
+    it 'holds the nearest Available seat when a patron has the overflow seat without a wheelchair (case 3)' do
       result = plan('A-06' => wc, 'A-09' => patron)
+
+      expect(labels(result.to_hold)).to eq(['A-08'])
+      expect(result.conflicts).to be_empty
+    end
+
+    it 'holds a substitute when the overflow seat is in a cart without the wheelchair flag (case 3)' do
+      result = plan('A-08' => wc, 'A-09' => cart)
+
+      expect(labels(result.to_hold)).to eq(['A-07'])
+      expect(result.conflicts).to be_empty
+    end
+
+    it 'holds a substitute when the overflow seat is Releasing without the wheelchair flag (case 3)' do
+      result = plan('A-06' => wc, 'A-09' => [SeatAssignment::RELEASING, nil])
+
+      expect(labels(result.to_hold)).to eq(['A-08'])
+      expect(result.conflicts).to be_empty
+    end
+
+    it 'holds a substitute when a transfer patron has the overflow seat (case 3)' do
+      result = plan('A-06' => wc, 'A-09' => transfer_seat)
+
+      expect(labels(result.to_hold)).to eq(['A-08'])
+      expect(result.conflicts).to be_empty
+    end
+
+    it 'keeps a seat of the block already N/A as the substitute in case 3, so a recompute never moves it' do
+      result = plan('A-07' => wc, 'A-09' => patron, 'A-06' => na)
+
+      expect(labels(result.to_hold)).to eq(['A-06'])
+      expect(result.conflicts).to be_empty
+    end
+
+    it 'reports the overflow seat itself as the conflict when the block has no free seat (case 3)' do
+      result = plan('A-06' => wc, 'A-07' => patron, 'A-08' => patron, 'A-09' => patron)
 
       expect(result.to_hold).to be_empty
       expect(labels(result.conflicts)).to eq(['A-09'])
     end
 
-    it 'reports an overflow seat in a cart as the conflict (case 3)' do
-      result = plan('A-08' => wc, 'A-09' => cart)
+    it 'reports an overflow seat in a cart as the conflict when the block has no free seat (case 3)' do
+      result = plan('A-06' => wc, 'A-07' => wc, 'A-08' => patron, 'A-09' => cart)
 
       expect(result.to_hold).to be_empty
       expect(labels(result.conflicts)).to eq(['A-09'])
+    end
+
+    it 'gives up nothing for an overflow seat in a cart with the wheelchair flag' do
+      result = plan('A-06' => wc, 'A-09' => [SeatAssignment::TEMPORARY, SeatAssignment::WHEELCHAIR])
+
+      expect(result.to_hold + result.conflicts).to be_empty
+    end
+
+    # The product owner's case: E03, E04, E05 (wheelchair), E06 (overflow);
+    # one order has E05 remaining in the wheelchair and E06 without one.
+    it 'holds E04 when one order has E05 in a wheelchair and the overflow seat E06 without one' do
+      layout = { 'E03' => nil, 'E04' => nil, 'E05' => Seat::WHEELCHAIR, 'E06' => Seat::OVERFLOW }
+
+      result = plan_of(layout, { 'E05' => wc, 'E06' => patron })
+
+      expect(labels(result.to_hold)).to eq(['E04'])
+      expect(result.conflicts).to be_empty
     end
 
     it 'puts the block in use for a Releasing wheelchair seat' do
@@ -137,8 +189,15 @@ RSpec.describe OverflowHoldBlockPlan do
       all = result.to_hold + result.conflicts
 
       expect(all.map(&:id).uniq.size).to eq(all.size)
-      expect(labels(result.conflicts)).to eq(['A-09'])
       expect(labels(result.to_hold)).to eq(['A-08'])
+      expect(labels(result.conflicts)).to eq(['A-07'])
+    end
+
+    it 'gives a patron-held overflow seat and a wheelchair overflow seat a substitute each' do
+      result = plan_of(two_overflow, 'A-10' => wc, 'A-09' => patron)
+
+      expect(labels(result.to_hold)).to contain_exactly('A-08', 'A-07')
+      expect(result.conflicts).to be_empty
     end
   end
 

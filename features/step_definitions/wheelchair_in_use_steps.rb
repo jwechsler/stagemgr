@@ -82,6 +82,11 @@ Then(/^the page warns that the overflow seat is already booked on the first orde
                                "##{@first_order.id}. Reseat that patron.")
 end
 
+Then(/^the notice says the removable seat is now held and nothing needs reseating$/) do
+  expect(page).to have_content("Seat #{@removable_seat.location} is now held.")
+  expect(page).to have_no_content('Reseat that patron')
+end
+
 Then(/^the order page lists its seat but has no wheelchair switch$/) do
   location = SeatAssignment.find(@original_seat_ids.first).seat.location
   expect(page).to have_css('#seatinglist', text: location)

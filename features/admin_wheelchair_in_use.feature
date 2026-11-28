@@ -44,6 +44,18 @@ Feature: Staff set the wheelchair on a booked seat
     When I visit the admin page for that order
     Then the order page lists its seat but has no wheelchair switch
 
+  Scenario: Remains in chair while the overflow seat is booked holds another seat of the block
+    Given seat 3 of the "Production One" map is a removable seat in block "W1"
+    And a processed order for seat 2 of the "Production One" map at "PROD01A" paid in cash
+    And a processed order for seat 1 of the "Production One" map at "PROD01A" paid in cash
+    When I visit the admin page for that order
+    And I press "Remains in chair"
+    Then the notice says the wheelchair space was set
+    And the notice says the removable seat is now held and nothing needs reseating
+    And the overflow seat is still sold for "PROD01A"
+    And the removable seat is held by the house for "PROD01A"
+
+  # Block W1 here has no other seat to give up.
   Scenario: Remains in chair while the overflow seat is booked warns staff
     Given a processed order for seat 2 of the "Production One" map at "PROD01A" paid in cash
     And a processed order for seat 1 of the "Production One" map at "PROD01A" paid in cash

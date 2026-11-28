@@ -5,7 +5,8 @@ class NotificationMailer < ActionMailer::Base
 
   # Reserved seating also lists the seats OverflowHold has held in the blocks
   # of the order's wheelchair spaces (overflow seats or substitutes) and the
-  # ones it could not (a patron already has them); general admission has no
+  # patron seats it would have needed (the block had no free seat to give
+  # up); general admission has no
   # seats and keeps the plain request.
   def wheelchair_conversion_alert(order, recipient)
     @order = order

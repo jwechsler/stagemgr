@@ -37,6 +37,8 @@ Found while exploring, and fixed here:
    is **completed** (Processed or Hold), not while it is in a cart.
 5. If the overflow seat is already sold or in a cart, the wheelchair booking
    still goes through and the box-office alert names the seat to reseat.
+   (Superseded 2026-11-27, decision 8 below: another seat of the block is
+   held instead; the alert only when the block has no free seat.)
 6. The wheelchair checkbox at booking is fixed and kept.
 7. Staff can switch "wheelchair in use" on or off per seat on an existing order.
 8. The switch is for theater users, box office and admin: everyone who can
@@ -224,12 +226,12 @@ Decisions made with Jeremy on 2026-11-26 and 2026-11-27:
    removable seat" check.
 2. **"Hold one other seat."** A block is in use while any featured seat in it
    is booked with a wheelchair. Each overflow seat then gives up exactly one
-   seat: itself when Available or already N/A; a conflict when a patron has
-   it without a wheelchair; and when the wheelchair is in the overflow seat,
-   a substitute: a seat of the block already N/A first (so the hold never
+   seat: itself when Available or already N/A; and when a patron has it
+   (the wheelchair, or, since decision 8, anyone else), a substitute: a seat of the block already N/A first (so the hold never
    moves between recomputes), else the Available seat nearest in label order
    (tie to the lower label), else a conflict on the nearest seat a patron has
-   without a wheelchair. No seat counts twice. Example, block W1 = A-06, A-07
+   without a wheelchair (the overflow seat itself when its patron is not in
+   a wheelchair). No seat counts twice. Example, block W1 = A-06, A-07
    wheelchair, A-08 removable, A-09 overflow: a wheelchair at A-06 holds
    A-09; a wheelchair at A-09 holds A-08. Every N/A seat the rule does not
    call for is released. Rule in `OverflowHoldBlockPlan`.
@@ -252,3 +254,13 @@ Decisions made with Jeremy on 2026-11-26 and 2026-11-27:
    page) and queues the box-office alert (`wheelchair_user?`). The order
    page's switch is three-state; Change Seating carries either value onto
    an accessible seat.
+8. **Whoever holds the overflow seat** (product owner, 2026-11-27). Each
+   block gives up one seat per overflow seat when a wheelchair is in it,
+   whoever holds the overflow seat. An overflow seat a patron without a
+   wheelchair has (sold, in a cart, or a transfer patron) is no longer a
+   conflict: its patron keeps it and a substitute is held, chosen as in
+   decision 2. The box-office alert names a seat to reseat only when the
+   block has no free seat to give up. When that patron's cart is released
+   or their order refunded, the next recompute holds the overflow seat
+   itself and releases the substitute. An overflow seat in a cart with the
+   wheelchair flag still gives up nothing until its order completes.

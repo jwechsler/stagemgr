@@ -136,7 +136,7 @@ The choice is made per seat. It appears on the public order pages and in admin o
 When the order is completed:
 
 - The patron's confirmation email says *A wheelchair space is set for A-06.* for each seat where they remain in their wheelchair, and *We have noted that you will transfer from your wheelchair at A-07.* for each seat they transfer to (several seats are listed together).
-- For a wheelchair space, the seat's block gives up one seat for each overflow seat in it, [held automatically](../setup/seat-maps.md#overflow-holds): the overflow seat itself, or its nearest free neighbor when the wheelchair is in the overflow seat. A transferring patron's seat holds nothing, and is treated like any other patron's seat.
+- For a wheelchair space, the seat's block gives up one seat for each overflow seat in it, [held automatically](../setup/seat-maps.md#overflow-holds): the overflow seat itself, or its nearest free neighbor when a patron (the wheelchair user or anyone else) already has the overflow seat. A transferring patron's seat holds nothing, and is treated like any other patron's seat.
 - If a wheelchair notification address is configured (see [Email Configuration](../setup/email-configuration.md#system-email-addresses)), the box office receives a wheelchair alert email for either choice. It lists *Remaining in wheelchair at* and *Transferring from wheelchair at* (each only when there is such a seat) and the seats held. Any seat to be held that was already sold or in a cart is listed under **Needs action** with that patron's order number: reseat that patron with **Update seating**.
 
 ### Wheelchair on an Existing Order

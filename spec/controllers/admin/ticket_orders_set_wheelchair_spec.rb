@@ -47,8 +47,20 @@ RSpec.describe Admin::TicketOrdersController, 'set_wheelchair', type: :controlle
       expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
     end
 
-    it 'warns with the conflict line when the overflow seat is booked on another order' do
-      other = seated_order(performance, seats[:o1])
+    it 'holds the nearest seat instead, without a warning, when the overflow seat is booked on another order' do
+      label_block!(seats)
+      seated_order(performance, seats[:o1])
+
+      switch(SeatAssignment::WHEELCHAIR)
+
+      expect(flash[:notice]).to eq('Wheelchair space set for A-06. Seat A-08 is now held.')
+      expect(flash[:warning]).to be_nil
+      expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+      expect(status_of(seats[:r1])).to eq(SeatAssignment::BROKEN)
+    end
+
+    it 'warns with the conflict line when the overflow seat is booked on another order and the block is full' do
+      other = seated_order(performance, seats[:o1], seats[:w1b], seats[:r1])
 
       switch(SeatAssignment::WHEELCHAIR)
 

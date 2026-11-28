@@ -3,9 +3,10 @@
 # wheelchair (OverflowHold). Seat lookup (map_seat, seat_link) and the ticket
 # dialog steps come from public_seating_steps.rb.
 
-# The block seat a step names: "overflow" or "wheelchair".
+# The block seat a step names: "overflow", "wheelchair" or "removable"
+# (the removable seat step is in wheelchair_in_use_steps.rb).
 def block_seat(kind)
-  { 'overflow' => @overflow_seat, 'wheelchair' => @wheelchair_seat }.fetch(kind)
+  { 'overflow' => @overflow_seat, 'wheelchair' => @wheelchair_seat, 'removable' => @removable_seat }.fetch(kind)
 end
 
 def overflow_assignment(perf_code, kind = 'overflow')
@@ -48,9 +49,9 @@ Given(/^a cash-paid order for the wheelchair seat on "(.*?)" is completed with a
   expect(assignment.reload.status).to eq(SeatAssignment::ASSIGNED)
 end
 
-# The wheelchair seat is held as the substitute when the wheelchair is in the
-# overflow seat itself.
-Then(/^the (overflow|wheelchair) seat is (held by the house|available|still sold) for "(.*?)"$/) \
+# The wheelchair or removable seat is held as the substitute when the
+# overflow seat is taken (by the wheelchair itself or by another patron).
+Then(/^the (overflow|wheelchair|removable) seat is (held by the house|available|still sold) for "(.*?)"$/) \
 do |kind, state, perf_code|
   expected = { 'held by the house' => SeatAssignment::BROKEN, 'available' => SeatAssignment::AVAILABLE,
                'still sold' => SeatAssignment::ASSIGNED }.fetch(state)

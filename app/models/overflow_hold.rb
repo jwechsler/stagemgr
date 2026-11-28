@@ -15,22 +15,30 @@
 # 1. overflow seat Available: it is held;
 # 2. overflow seat already N/A: it stays held;
 # 3. overflow seat a patron has without the wheelchair flag (Assigned, Held
-#    in a cart or Releasing): a CONFLICT. The wheelchair booking still
-#    stands, the seat is left alone and reported, and the box office reseats
-#    that patron (NotificationMailer#wheelchair_conversion_alert names it);
-# 4. the wheelchair is in the overflow seat itself: another seat of the
-#    block is held instead (a SUBSTITUTE). A seat of the block already N/A
-#    and not otherwise accounted for comes first, so a substitute stays put;
-#    otherwise the Available seat nearest the overflow seat in label order
-#    (a tie goes to the lower label). With no Available seat left, the
-#    nearest seat a patron has without a wheelchair is the conflict; if
-#    every other seat is a wheelchair booking there is nothing to report.
+#    in a cart or Releasing): the patron keeps it and another seat of the
+#    block is held instead (a SUBSTITUTE, chosen as in case 4). With no
+#    seat to substitute, the overflow seat is a CONFLICT: the wheelchair
+#    booking still stands, the seat is left alone and reported, and the box
+#    office reseats that patron (NotificationMailer#wheelchair_conversion_alert
+#    names it). When that patron's cart is released, the overflow seat is
+#    Available again, so it is held itself and the substitute goes back on sale;
+# 4. the wheelchair is in the overflow seat itself: a SUBSTITUTE is held. A
+#    seat of the block already N/A and not otherwise accounted for comes
+#    first, so a substitute stays put; otherwise the Available seat nearest
+#    the overflow seat in label order (a tie goes to the lower label). With
+#    no Available seat left, the nearest seat a patron has without a
+#    wheelchair is the conflict; if every other seat is a wheelchair booking
+#    there is nothing to report.
+#
+# An overflow seat in a cart with the wheelchair flag gives up nothing until
+# its order completes (then case 4).
 #
 # No seat is counted twice: with several overflow seats in a block, each
 # gives up its own seat. So "N slots, one fewer with a wheelchair" holds
 # wherever the wheelchair sits. Example, block W1 = A-06, A-07 wheelchair,
 # A-08 removable, A-09 overflow: a wheelchair booked at A-06 holds A-09; a
-# wheelchair booked at A-09 holds A-08, its neighbour.
+# wheelchair booked at A-09 holds A-08, its neighbour; so does a wheelchair
+# booked at A-06 while another patron has A-09.
 #
 # Every N/A seat the rule does not call for goes back to Available: in a
 # block no longer in use, a substitute no longer needed, a seat whose
@@ -72,7 +80,8 @@ class OverflowHold
   # putting the held seat on sale for the length of the reseat.
   IN_USE_STATUSES = [SeatAssignment::ASSIGNED, SeatAssignment::RELEASING].freeze
 
-  # A seat a patron has: never taken from them, reported instead.
+  # A seat a patron has: never taken from them. Another seat of the block is
+  # held instead, or, with none free, the seat is reported.
   PATRON_STATUSES = [SeatAssignment::ASSIGNED, SeatAssignment::TEMPORARY, SeatAssignment::RELEASING].freeze
 
   # performance_ids: one id or an enumerable of ids; nils are ignored.

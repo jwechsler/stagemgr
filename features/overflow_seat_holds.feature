@@ -109,9 +109,40 @@ Feature: Overflow seats are held while a patron remains in a wheelchair in their
     When I go to new web order for production "Production One" and performance "PROD01A"
     Then the overflow seat is open on the map
 
+  # Block W1 here has no other seat to give up, so the overflow seat is
+  # reported for the box office to reseat and nothing is held.
   Scenario: An overflow seat a patron already has stays theirs
     Given the overflow seat is sold to another order for "PROD01A"
     And a cash-paid order for the wheelchair seat on "PROD01A" is completed with a wheelchair space
     Then the overflow seat is still sold for "PROD01A"
     When I go to new web order for production "Production One" and performance "PROD01A"
     Then the overflow seat shows as taken on the map and seat 3 of the "Production One" map is open
+
+  # With seat 3 in the block too, the block gives up seat 3 instead.
+  Scenario: An overflow seat another patron has stays theirs and a neighbouring seat is held
+    Given seat 3 of the "Production One" map is a removable seat in block "W1"
+    And the overflow seat is sold to another order for "PROD01A"
+    And a cash-paid order for the wheelchair seat on "PROD01A" is completed with a wheelchair space
+    Then the overflow seat is still sold for "PROD01A"
+    And the removable seat is held by the house for "PROD01A"
+
+  # One order has the wheelchair seat (remaining in the chair) and the
+  # overflow seat (no wheelchair): the overflow seat is the patron's, so the
+  # block gives up its other seat, seat 3.
+  Scenario: Buying the wheelchair seat and the overflow seat together holds a neighbouring seat
+    Given seat 3 of the "Production One" map is a removable seat in block "W1"
+    When I go to new web order for production "Production One" and performance "PROD01A"
+    And I open the ticket dialog for seat 1 of the "Production One" map
+    And I choose to remain in my wheelchair
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held with a wheelchair space
+    When I open the ticket dialog for seat 2 of the "Production One" map
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held without a wheelchair space
+    When I enter my contact information
+    And I enter a valid credit card as payment
+    And I press "Review Order"
+    And I press "Order Tickets"
+    Then I should see "Your ticket reservation has been made"
+    And the overflow seat is still sold for "PROD01A"
+    And the removable seat is held by the house for "PROD01A"

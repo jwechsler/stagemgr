@@ -35,7 +35,7 @@ Hi all,
 
 Seats around a wheelchair position can now be marked as **overflow**, grouped with the wheelchair seat in a **block**. When a wheelchair booking in that block is completed, the overflow seats are held automatically: they show as taken and can't be sold. When the wheelchair booking is refunded, cancelled, moved somewhere else with Change Seating, or switched off, they go back on sale.
 
-If an overflow seat was already sold, the wheelchair booking still goes through and the alert email lists it under **Needs action** so you can reseat that patron.
+If an overflow seat was already sold, that patron keeps it and the nearest free seat in the block is held instead. Only when the block has no free seat left does the alert email list one under **Needs action** so you can reseat that patron.
 
 There's also a **removable** marking for seats that come out to make room for a wheelchair. Patrons see them as wheelchair seats; on our maps they have a dashed ring.
 

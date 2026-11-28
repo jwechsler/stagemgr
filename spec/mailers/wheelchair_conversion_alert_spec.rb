@@ -59,8 +59,22 @@ RSpec.describe NotificationMailer, type: :mailer do
         expect(body).not_to include(location(:o2))
       end
 
-      it 'asks staff to reseat the patron booked on the overflow seat' do
-        other = seated_order(performance, seats[:o1])
+      it 'names the neighbour held instead when a patron is booked on the overflow seat' do
+        label_block!(seats)
+        seated_order(performance, seats[:o1])
+        order = seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
+        OverflowHold.sync(performance.id)
+
+        body = body_of(order)
+
+        expect(body).to include("Each overflow seat in the wheelchair seat's block gives up a seat, held",
+                                'or a nearby seat when a patron has it.',
+                                'Held automatically: A-08', 'No overflow seat needs reseating.')
+        expect(body).not_to include('Needs action', 'already booked')
+      end
+
+      it 'asks staff to reseat the patron booked on the overflow seat when the block has no free seat' do
+        other = seated_order(performance, seats[:o1], seats[:w1b], seats[:r1])
         order = seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
         OverflowHold.sync(performance.id)
 
@@ -84,8 +98,22 @@ RSpec.describe NotificationMailer, type: :mailer do
         expect(body).not_to include('Needs action')
       end
 
-      it 'says when the overflow seat is in another patron cart' do
+      it 'holds a neighbour, with nothing to reseat, while the overflow seat is in another patron cart' do
+        label_block!(seats)
         book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false)
+        order = seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
+        OverflowHold.sync(performance.id)
+
+        body = body_of(order)
+
+        expect(body).to include('Held automatically: A-08', 'No overflow seat needs reseating.')
+        expect(body).not_to include('Needs action', "another patron's cart")
+      end
+
+      it 'says when the overflow seat is in another patron cart and the block has no free seat' do
+        book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false)
+        book!(seats[:w1b], wheelchair: false)
+        book!(seats[:r1], wheelchair: false)
         order = seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
         OverflowHold.sync(performance.id)
 
@@ -94,9 +122,11 @@ RSpec.describe NotificationMailer, type: :mailer do
         expect(body).to include('Needs action', "Overflow seat #{location(:o1)} is in another patron's cart")
       end
 
-      it 'says the overflow seat is being picked when a saved order holds it as Held' do
+      it 'says the overflow seat is being picked when a saved order holds it as Held and the block has no free seat' do
         picking = bare_order(performance)
         book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false, order: picking)
+        book!(seats[:w1b], wheelchair: false)
+        book!(seats[:r1], wheelchair: false)
         order = seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
         OverflowHold.sync(performance.id)
 

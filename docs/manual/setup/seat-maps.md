@@ -144,8 +144,8 @@ A block is **in use** for a performance while any of its seats has a wheelchair 
 
 While a block is in use, each overflow seat in it gives up exactly one seat of the block:
 
-- If the wheelchair is in another seat, the overflow seat itself is held.
-- If the wheelchair is in the overflow seat, another seat of the block is held instead: the free seat nearest to it in label order (on a tie, the lower label). Once a seat is held this way it stays held for as long as it is needed.
+- If the overflow seat is free, it is held itself.
+- If a patron already has the overflow seat (the wheelchair is in it, or another patron bought it or has it in their cart), that patron keeps it and another seat of the block is held instead: the free seat nearest to it in label order (on a tie, the lower label). Once a seat is held this way it stays held for as long as it is needed. If the overflow seat comes free again (its patron is refunded, reseated or lets their cart lapse), the overflow seat is held itself and the other seat goes back on sale.
 
 So a block always seats one wheelchair fewer than it has wheelchair-capable seats, wherever the wheelchair sits. For example, block `W1` has A-06 and A-07 (`wheelchair`), A-08 (`removable`) and A-09 (`overflow`):
 
@@ -153,6 +153,7 @@ So a block always seats one wheelchair fewer than it has wheelchair-capable seat
 |----------------------|------|
 | A-06, A-07 or A-08 | A-09, the overflow seat |
 | A-09 | A-08, its neighbor |
+| A-06, with A-09 already sold to another patron | A-08, the free seat nearest A-09 |
 
 A held seat:
 
@@ -168,10 +169,10 @@ The hold is released, and the seat goes back on sale, when the block no longer n
 
 **Change Seating** keeps the wheelchair setting (wheelchair space or transfer) when the patron moves to another wheelchair, removable or overflow seat, and drops it when they move to any other seat. Either way the holds follow: a wheelchair space moved into another block holds a seat of that block instead.
 
-!!! warning "When the seat to hold is already taken"
-    If the overflow seat is already sold, or is in someone's cart, when the wheelchair order is completed, the wheelchair booking still goes through. The overflow seat is left with the patron who has it, and the [wheelchair alert email](../ticketing/seat-selection.md#wheelchair-seating) lists it under **Needs action** with that patron's order number. Reseat that patron with Change Seating. Once they are moved, the overflow seat is held.
+!!! warning "When the block has no free seat to give up"
+    If a patron has the overflow seat and every other seat of the block is taken too, the wheelchair booking still goes through, and the [wheelchair alert email](../ticketing/seat-selection.md#wheelchair-seating) lists a seat under **Needs action** with that patron's order number. Reseat that patron with Change Seating; once they are moved, the seat they leave is held.
 
-    The same applies when the wheelchair is in the overflow seat and no other seat of the block is free: the alert names the nearest seat of the block whose patron is not in a wheelchair. If every other seat of the block is booked with a wheelchair, there is nothing to reseat.
+    The seat listed is the overflow seat itself when a patron not in a wheelchair has it. When the wheelchair is in the overflow seat, it is the nearest seat of the block whose patron is not in a wheelchair; if every other seat of the block is booked with a wheelchair, there is nothing to reseat.
 
 Saving the Seat Map Editor or importing a geometry file recomputes the holds for every performance from today on, so a seat whose feature or block changes is held or released to match.
 

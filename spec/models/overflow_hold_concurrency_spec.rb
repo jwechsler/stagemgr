@@ -3,9 +3,9 @@ require Rails.root.join('spec/support/overflow_hold_fixtures')
 
 # OverflowHold under concurrent writers on block W1 (two wheelchair seats, a
 # removable seat and overflow seat o1). Sync locks every block seat in id
-# order, so whichever writer arrives first, the overflow seat ends N/A exactly
-# when the block is in use, or is reported as a conflict when a patron got it
-# first; never on sale while the block is in use.
+# order, so whichever writer arrives first, the block gives up exactly one seat
+# while it is in use: the overflow seat, or a substitute when a patron got the
+# overflow seat first; never neither, never both.
 #
 # Rounds cycle through three arrivals: both threads released together by a
 # barrier, then each thread in turn given a head start (a latch the leader
@@ -136,7 +136,9 @@ RSpec.describe OverflowHold, 'under concurrent orders', :concurrent_db do
     report_deadlocks
   end
 
-  it 'either holds the overflow seat or leaves it to the patron who grabbed it, never both' do
+  # Block W1 labelled A-06..A-09, so A-08 (r1) is the substitute.
+  it 'either holds the overflow seat or leaves it to the patron who grabbed it and holds a substitute' do
+    label_block!(seats)
     wheelchair = bare_order(performance)
     cart = bare_order(performance)
     outcomes = []
@@ -150,11 +152,14 @@ RSpec.describe OverflowHold, 'under concurrent orders', :concurrent_db do
       expect([:ok, false]).to include(grabbed), "round #{round}: #{grabbed.inspect}"
       expect(status_of(seats[:w1a])).to eq(SeatAssignment::ASSIGNED)
       overflow = seats[:o1].reload
+      held = SeatAssignment.where(performance_id: performance.id, status: SeatAssignment::BROKEN).pluck(:id)
       if grabbed == :ok
         expect(overflow).to have_attributes(status: SeatAssignment::TEMPORARY, order_uuid: cart.uuid)
-        expect(described_class.sync(performance.id).conflicts.map(&:id)).to eq([overflow.id]), "round #{round}"
+        expect(held).to eq([seats[:r1].id]), "round #{round}"
+        expect(described_class.sync(performance.id).conflicts).to be_empty, "round #{round}"
       else
         expect(overflow).to have_attributes(status: SeatAssignment::BROKEN, order_uuid: nil), "round #{round}"
+        expect(held).to eq([overflow.id]), "round #{round}"
       end
       outcomes << grabbed
     end

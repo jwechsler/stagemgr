@@ -2,7 +2,8 @@
 <p>
   Order #<%= @order.id %> (<%= @order.address.full_name %>) has requested wheelchair seating.
   <%- if @reserved_seating %>
-    Overflow seats in the wheelchair seat's block are held automatically.
+    Each overflow seat in the wheelchair seat's block gives up a seat, held
+    automatically: the overflow seat itself, or a nearby seat when a patron has it.
     <%- if @overflow_conflicts.any? %>
       Only the seats listed under "Needs action" below need staff attention.
     <%- else %>

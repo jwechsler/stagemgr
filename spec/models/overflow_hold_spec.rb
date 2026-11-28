@@ -4,7 +4,8 @@ require Rails.root.join('spec/support/overflow_hold_fixtures')
 # Seats sharing a block code form a block. While a wheelchair or removable seat
 # in a block is booked with a wheelchair (Assigned or Releasing, never a cart),
 # the block's Available overflow seats are held by the house (N/A); otherwise
-# they are Available. An overflow seat a patron already has is a conflict.
+# they are Available. An overflow seat a patron already has stays theirs and
+# another seat of the block is held instead; with none free, it is a conflict.
 RSpec.describe OverflowHold do
   include OverflowHoldFixtures
 
@@ -107,9 +108,25 @@ RSpec.describe OverflowHold do
       'Held in a cart' => SeatAssignment::TEMPORARY,
       'Releasing' => SeatAssignment::RELEASING
     }.each do |label, status|
-      it "leaves an overflow seat #{label} alone and reports it as a conflict" do
+      it "leaves an overflow seat #{label} alone and holds the nearest seat of the block instead" do
+        label_block!(seats)
         uuid = SecureRandom.uuid
         book!(seats[:o1], status: status, wheelchair: false, uuid: uuid)
+        book!(seats[:w1a])
+
+        result = described_class.sync(performance.id)
+
+        expect(result.held.map(&:id)).to eq([seats[:r1].id])
+        expect(result.conflicts).to be_empty
+        expect(seats[:o1].reload).to have_attributes(status: status, order_uuid: uuid)
+        expect(statuses).to eq(available_except(w1a: SeatAssignment::ASSIGNED, o1: status, r1: SeatAssignment::BROKEN))
+      end
+
+      it "leaves an overflow seat #{label} alone and reports it as the conflict when the block has no free seat" do
+        uuid = SecureRandom.uuid
+        book!(seats[:o1], status: status, wheelchair: false, uuid: uuid)
+        book!(seats[:w1b], wheelchair: false)
+        book!(seats[:r1], wheelchair: false)
         book!(seats[:w1a])
 
         result = described_class.sync(performance.id)
@@ -196,6 +213,9 @@ RSpec.describe OverflowHold do
     it 'return only the overflow seats in the blocks of the order wheelchair seats, sorted by location' do
       seats[:p1].seat.update!(feature: Seat::OVERFLOW, block_code: 'W1')
       book!(seats[:p1], wheelchair: false)
+      # Block W1 has no free seat to substitute for p1, so p1 is the conflict.
+      book!(seats[:w1b], wheelchair: false)
+      book!(seats[:r1], wheelchair: false)
       book!(seats[:o2], wheelchair: false)
       book!(seats[:w2])
       order = wheelchair_on(performance, seats[:w1a])
@@ -522,13 +542,28 @@ RSpec.describe SeatAssignment, '#set_wheelchair!' do
     expect(status_of(seats[:o1])).to eq(SeatAssignment::AVAILABLE)
   end
 
-  it 'reports an overflow seat booked on another order as a conflict and keeps the flag' do
+  it 'holds the nearest seat instead of an overflow seat booked on another order and keeps the flag' do
+    label_block!(seats)
     seated_order(performance, seats[:w1a])
     seated_order(performance, seats[:o1])
 
     result = seats[:w1a].reload.set_wheelchair!(SeatAssignment::WHEELCHAIR)
 
     expect(seats[:w1a].reload).to be_wheelchair
+    expect(result.held.map(&:id)).to eq([seats[:r1].id])
+    expect(result.conflicts).to be_empty
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+    expect(status_of(seats[:r1])).to eq(SeatAssignment::BROKEN)
+  end
+
+  it 'reports an overflow seat booked on another order as a conflict and keeps the flag when the block is full' do
+    seated_order(performance, seats[:w1a])
+    seated_order(performance, seats[:o1], seats[:w1b], seats[:r1])
+
+    result = seats[:w1a].reload.set_wheelchair!(SeatAssignment::WHEELCHAIR)
+
+    expect(seats[:w1a].reload).to be_wheelchair
+    expect(result.held).to be_empty
     expect(result.conflicts.map(&:id)).to eq([seats[:o1].id])
     expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
   end
@@ -829,5 +864,132 @@ RSpec.describe OverflowHold, 'with the wheelchair in the overflow seat' do
 
       expect(performance.number_of_seats_left).to eq(left - 1)
     end
+  end
+end
+
+# Case 3 of the rule: a patron without the wheelchair flag has the overflow
+# seat, so the patron keeps it and another seat of the block (a substitute)
+# is held instead. Block W1 is labelled A-06 (w1a), A-07 (w1b), A-08 (r1),
+# A-09 (o1); A-08 is the overflow seat's nearest neighbour.
+RSpec.describe OverflowHold, 'with a patron in the overflow seat' do
+  include OverflowHoldFixtures
+
+  before do
+    allow(Resque).to receive(:enqueue)
+    label_block!(seats)
+  end
+
+  let(:performance) { block_performance }
+  let(:seats) { block_seats(performance) }
+
+  def broken_ids
+    SeatAssignment.where(performance_id: performance.id, status: SeatAssignment::BROKEN).pluck(:id)
+  end
+
+  def wheelchair_order
+    seated_order(performance, seats[:w1a], wheelchair: [seats[:w1a]])
+  end
+
+  it 'holds the neighbour when one order has a wheelchair seat and the overflow seat without one' do
+    order = seated_order(performance, seats[:w1b], seats[:o1], wheelchair: [seats[:w1b]])
+
+    result = described_class.sync(performance.id)
+
+    expect(result.held.map(&:id)).to eq([seats[:r1].id])
+    expect(result.conflicts).to be_empty
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+    expect(described_class.held_for(order).map(&:id)).to eq([seats[:r1].id])
+    expect(described_class.conflicts_for(order)).to be_empty
+  end
+
+  it 'holds a substitute when a transfer patron has the overflow seat' do
+    seated_order(performance, seats[:o1], transfer: [seats[:o1]])
+    wheelchair_order
+
+    result = described_class.sync(performance.id)
+
+    expect(result.held.map(&:id)).to eq([seats[:r1].id])
+    expect(result.conflicts).to be_empty
+    expect(seats[:o1].reload).to have_attributes(status: SeatAssignment::ASSIGNED,
+                                                 accessibility: SeatAssignment::TRANSFER)
+  end
+
+  it 'holds a substitute while the overflow seat is in a cart, and moves the hold back when the cart lets it go' do
+    uuid = SecureRandom.uuid
+    book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false, uuid: uuid)
+    wheelchair_order
+    described_class.sync(performance.id)
+    expect(broken_ids).to eq([seats[:r1].id])
+
+    seats[:o1].reload.unassign_from_order(uuid)
+
+    expect(seats[:o1].reload).to have_attributes(status: SeatAssignment::BROKEN, order_uuid: nil)
+    expect(status_of(seats[:r1])).to eq(SeatAssignment::AVAILABLE)
+    expect(broken_ids).to eq([seats[:o1].id])
+  end
+
+  it 'moves the hold back to the overflow seat when its cart expires' do
+    book!(seats[:o1], status: SeatAssignment::TEMPORARY, wheelchair: false)
+    wheelchair_order
+    described_class.sync(performance.id)
+    expect(broken_ids).to eq([seats[:r1].id])
+    seats[:o1].update_columns(updated_at: 1.day.ago)
+
+    SeatAssignment.release_expired_temporary_holds
+
+    expect(broken_ids).to eq([seats[:o1].id])
+    expect(status_of(seats[:r1])).to eq(SeatAssignment::AVAILABLE)
+  end
+
+  it 'reports the overflow seat as the conflict and holds nothing when the block has no free seat' do
+    other = seated_order(performance, seats[:o1], seats[:w1b], seats[:r1])
+    order = wheelchair_order
+
+    result = described_class.sync(performance.id)
+
+    expect(result).not_to be_changed
+    expect(result.conflicts.map(&:id)).to eq([seats[:o1].id])
+    expect(broken_ids).to be_empty
+    expect(described_class.conflicts_for(order).map(&:id)).to eq([seats[:o1].id])
+    expect(described_class.conflict_line(seats[:o1].reload))
+      .to eq("Overflow seat A-09 is already booked on order ##{other.id}. Reseat that patron.")
+  end
+
+  it 'puts the substitute back on sale when the wheelchair order is refunded' do
+    seated_order(performance, seats[:o1])
+    order = wheelchair_order
+    described_class.sync(performance.id)
+    expect(broken_ids).to eq([seats[:r1].id])
+
+    SeatRelease.new(order).apply!
+
+    expect(status_of(seats[:w1a])).to eq(SeatAssignment::AVAILABLE)
+    expect(status_of(seats[:o1])).to eq(SeatAssignment::ASSIGNED)
+    expect(broken_ids).to be_empty
+  end
+
+  it 'does not move the substitute on a second sync' do
+    seated_order(performance, seats[:o1])
+    wheelchair_order
+    described_class.sync(performance.id)
+
+    result = described_class.sync(performance.id)
+
+    expect(result).not_to be_changed
+    expect(result.conflicts).to be_empty
+    expect(broken_ids).to eq([seats[:r1].id])
+  end
+
+  it 'does not move the substitute when a nearer seat is later freed' do
+    neighbour = seated_order(performance, seats[:r1])
+    seated_order(performance, seats[:o1])
+    wheelchair_order
+    described_class.sync(performance.id)
+    expect(broken_ids).to eq([seats[:w1b].id])
+
+    SeatRelease.new(neighbour).apply!
+
+    expect(status_of(seats[:r1])).to eq(SeatAssignment::AVAILABLE)
+    expect(broken_ids).to eq([seats[:w1b].id])
   end
 end
