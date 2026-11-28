@@ -11,7 +11,7 @@ The seat map interface provides a visual representation of the venue layout. It 
 
 ## Seat Map Display
 
-![Seat map display showing the stage and color-coded seats with wheelchair-accessible positions](../assets/images/screenshots/setup-seat-map-display.png)
+![Seat map display showing the stage, available and taken seats, a front row of wheelchair-accessible seats, and the legend underneath](../assets/images/screenshots/setup-seat-map-display.png)
 
 ### Seat Status Colors
 
@@ -22,7 +22,7 @@ A legend under the seat map explains the markings it uses.
 | **Available**, or one **Zone** entry per zone | Solid blue; on a map set to **Present as zoned**, the zone's color | Seat is open and can be selected |
 | **Your seats** | Green | Seat is selected for the current order |
 | **Taken** | Pale grey with a small cross | Seat is sold, on hold, in someone else's cart, or [held for a wheelchair](../setup/seat-maps.md#overflow-holds) |
-| **Wheelchair accessible** | Wheelchair icon on the seat | A wheelchair, removable or overflow seat; shown only on maps that have one |
+| **Wheelchair accessible** | The wheelchair icon on its own, with no circle behind it | A wheelchair, removable or overflow seat; shown only on maps that have one |
 
 Staff seat maps -- admin order entry and **Update seating** (Change Seating) -- add markers that patrons never see:
 
@@ -43,7 +43,7 @@ The seat map displays the venue from the audience perspective (stage at the top)
 
 1. Locate the desired seat on the map
 2. Click the seat to select it
-3. The seat changes to the **Selected** indicator
+3. The seat turns green, the **Your seats** marking in the legend
 4. The seat is temporarily held for your order while you complete the form
 
 You can select multiple seats by clicking each one individually.
@@ -123,28 +123,32 @@ Wheelchair, removable and overflow seats carry the wheelchair icon on the seat m
 2. Pick the choice that fits the patron.
 3. Click **Select** for the ticket type.
 
+![Ticket type dialog for seat A-09 with the note "This seat can be used with or without a wheelchair." and three choices: not using a wheelchair (selected), transfer to the seat, and remain in the wheelchair](../assets/images/screenshots/ticketing-seat-wheelchair-choice.png)
+
 The choice is made per seat. It appears on the public order pages and in admin order entry, and only for wheelchair, removable and overflow seats. Companions can take any neighboring seat in the usual way.
 
 | Choice | What it does |
 |---|---|
 | Not using a wheelchair | Nothing is recorded; the seat is an ordinary booking. |
-| Transfer to the seat | Recorded on the seat, shown to staff on the order page and the staff seat map, and named in both emails. Holds no other seat. |
+| Transfer to the seat | Recorded on the seat, shown to staff on the order page and in the staff seat map's hover text, and named in both emails. Holds no other seat. |
 | Remain in the wheelchair | Records a **wheelchair space**: once the order is completed, the seat's block gives up a seat for it. |
 
 When the order is completed:
 
 - The patron's confirmation email says *A wheelchair space is set for A-06.* for each seat where they remain in their wheelchair, and *We have noted that you will transfer from your wheelchair at A-07.* for each seat they transfer to (several seats are listed together).
 - For a wheelchair space, the seat's block gives up one seat for each overflow seat in it, [held automatically](../setup/seat-maps.md#overflow-holds): the overflow seat itself, or its nearest free neighbor when a patron (the wheelchair user or anyone else) already has the overflow seat. A transferring patron's seat holds nothing, and is treated like any other patron's seat.
-- If a wheelchair notification address is configured (see [Email Configuration](../setup/email-configuration.md#system-email-addresses)), the box office receives a wheelchair alert email for either choice. It lists *Remaining in wheelchair at* and *Transferring from wheelchair at* (each only when there is such a seat) and the seats held. Any seat to be held that was already sold or in a cart is listed under **Needs action** with that patron's order number: reseat that patron with **Update seating**.
+- If a wheelchair notification address is configured (see [Email Configuration](../setup/email-configuration.md#system-email-addresses)), the box office receives a wheelchair alert email for either choice. It lists *Remaining in wheelchair at* and *Transferring from wheelchair at* (each only when there is such a seat) and the seats held. Only when the block has no free seat left to give up is a seat listed under **Needs action**, with that patron's order number: reseat that patron with **Update seating**.
 
 ### Wheelchair on an Existing Order
 
 Patrons often mention a wheelchair after booking. On the order page, the **Tickets** box has a **Wheelchair:** line listing each wheelchair, removable or overflow seat on the order, with its state in words (**remains in wheelchair**, **transfers to seat** or **not in use**) and a button for each of the other two states: **Remains in chair**, **Transfers** and **Not in use**. Theater users, box office staff and administrators can use it. The line appears only when the order has such a seat.
 
+![Order page Tickets box showing Reserved Seating A-05,A-06, the Update seating button, and a Wheelchair line with each seat marked not in use and its Remains in chair and Transfers buttons](../assets/images/screenshots/ticketing-admin-order-wheelchair-control.png)
+
 - **Remains in chair** records a wheelchair space on that seat and holds the seats its block gives up. The notice confirms it, for example *Wheelchair space set for A-06. Overflow seat A-09 is now held.*, or *Wheelchair space set for A-09. Seat A-08 is now held.* when the wheelchair is in the overflow seat.
 - **Transfers** records that the patron transfers from a wheelchair into the seat, for example *A-06: patron transfers from a wheelchair.* It holds nothing; if the seat had a wheelchair space, seats the block no longer needs to give up go back on sale, and the notice says so.
 - **Not in use** clears the seat, for example *Wheelchair space removed from A-06.* Seats the block no longer needs to give up go back on sale, and the notice says so.
-- If a seat the block must give up is already sold or in a cart, the switch still works and a warning names the seat and the order holding it, so you can reseat that patron.
+- If a patron already has the overflow seat, another free seat of the block is held instead, as at booking. Only when the block has no free seat left does the switch show a warning naming a seat and the order holding it, so you can reseat that patron; the switch still takes effect.
 
 Each change is recorded in the order history, for example *Wheelchair for A-06 set to: transfers to seat*. The switch does not send the wheelchair alert email.
 
@@ -155,7 +159,7 @@ Each change is recorded in the order history, for example *Wheelchair for A-06 s
 
 If seats are currently on hold (from a hold order or another process), they can be released back to available inventory:
 
-1. Held seats appear with the **Held** indicator on the map
+1. Held seats appear as **Taken** on the map
 2. If you have permission, you can release a held seat by selecting the appropriate action
 3. Released seats immediately become available for selection
 
@@ -178,7 +182,7 @@ When patrons have no seat preference, follow these guidelines for selecting seat
 If two staff members attempt to select the same seat simultaneously:
 
 1. The first selection creates a temporary hold
-2. The second staff member will see the seat as **Held** or **Occupied**
+2. The second staff member will see the seat as **Taken**
 3. The second staff member should select a different seat
 4. Temporary holds resolve automatically if the first order is not completed
 

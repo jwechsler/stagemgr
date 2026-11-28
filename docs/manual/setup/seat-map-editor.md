@@ -10,7 +10,7 @@
 The seat map editor is a graphical tool for editing a seat map directly on top of its base image -- an alternative to re-importing a [geometry CSV file](seat-maps.md#seat-geometry-csv-format). With it you can:
 
 - **Move** seats by dragging them, individually or as a group (e.g., nudge a whole row)
-- **Add** new seats by Cmd-clicking (Ctrl-clicking on Windows) their position on the map
+- **Add** new seats by Cmd-clicking (Ctrl-clicking on Windows or Linux) their position on the map
 - **Delete** seats that have no sold or held tickets
 - **Edit** a seat's row, number, label, zone, feature, block, circle size, and exact X/Y coordinates
 - **Paint zones** across many seats at once for [zoned pricing](#seat-zones-and-zoned-pricing)
@@ -48,7 +48,7 @@ A red **● unsaved changes** indicator appears whenever the working copy differ
 
 When multiple seats are selected, each property box shows the value they share, or **mult.** when the values differ. The Number and Label boxes are the exceptions -- they are set one seat at a time, so they read **mult.** and lock whenever more than one seat is selected.
 
-![A full row selected with the marquee; the toolbar shows Row H, Zone A, Radius 20 and Y 1045 shared by the selection, with Number, Label and X reading "mult."](../assets/images/screenshots/setup-seat-map-editor-selection.png)
+![One wheelchair seat selected on the map, drawn with a thick dark outline; the toolbar shows its Row, Number, Label, Zone, Feature (wheelchair), Block (W2), Radius, X and Y](../assets/images/screenshots/setup-seat-map-editor-selection.png)
 
 ## Moving and Aligning Seats
 
@@ -109,7 +109,7 @@ Saving recomputes the overflow holds for every performance from today on, so the
 
 ## Adding a Seat
 
-**Cmd-click** (**Ctrl-click** on Windows) the spot on the map where the seat belongs. The seat appears there at once, centered on the click, and becomes the selection; the status line names it (e.g., "Added seat A17. Edit its details in the toolbar."). Change anything that is not right in the toolbar boxes, as for any selected seat.
+**Cmd-click** (**Ctrl-click** on Windows or Linux) the spot on the map where the seat belongs. The seat appears there at once, centered on the click, and becomes the selection; the status line names it (e.g., "Added seat A17. Edit its details in the toolbar."). Change anything that is not right in the toolbar boxes, as for any selected seat.
 
 The new seat starts with values taken from the seat **nearest to where you clicked**:
 
@@ -151,12 +151,12 @@ The rule is enforced everywhere -- the public seat selector, the box office, and
 
 **To paint a zone:** select the seats (a marquee drag grabs a whole section), type the zone into the **Zone** box, and press **Enter** (or click away). In the editor, every seat is filled with its zone's color -- whether or not the map is presented as zoned -- so you can check the zone layout at a glance. Selected seats keep their zone color and get a thick dark outline with a white glow.
 
-The **zone key** under the toolbar lists each zone on the map in order, with its color and the number of seats in it, and keeps up as you paint zones, add or delete seats, and undo. Its last entry explains the **lock** badge: a small dark padlock at the upper right of a seat marks a seat with sold or held tickets, which cannot be deleted.
+The **zone key** under the toolbar lists each zone on the map in order, with its color and the number of seats in it, and keeps up as you paint zones, add or delete seats, and undo. Its last entry explains the **lock**: a padlock marks a seat with sold or held tickets, which cannot be deleted. It is drawn in the middle of the seat when the seat has no feature mark, and as a small dark badge at the upper right when it does.
 
 ### Presenting Zones to Patrons and Staff
 
 By default, seating displays outside the editor draw every available seat in the same color. Enable **Present as zoned** on the [seat map form](seat-maps.md) to fill available seats with their zone's color on the public seat selector, the box office seat picker, and the seat map preview, with one legend entry per zone under the live seat maps:
 
-![The seat map preview with orange borders on zone A seats and purple borders on the zone B row](../assets/images/screenshots/setup-seat-map-zoned-display.png)
+![The public seat selector for a zoned map: available seats filled orange (zone A), purple (zone B), teal (zone C) and red (zone OB), taken seats grey with an X, and a legend with one entry per zone](../assets/images/screenshots/setup-seat-map-zoned-display.png)
 
 Each zone on a map gets a distinct color (up to ten), the same color the editor fills that zone's seats with. The flag is purely visual -- zone matching rules apply whether or not it is enabled. Only available seats take the zone color: your selected seats and taken seats look the same in every zone.

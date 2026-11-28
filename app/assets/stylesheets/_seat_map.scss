@@ -120,6 +120,13 @@ $seat-icon-color: #fff;
   pointer-events: none;
 }
 
+// The legend's wheelchair entry has no circle, so its icon takes the legend
+// text colour instead of the map's white. Only this swatch; the Removable and
+// Overflow swatches keep their circles and the white icon.
+.seat-legend .seat-legend__swatch--icon-only .seat-icon {
+  color: inherit;
+}
+
 // Hides the wheelchair block in the ticket-class dialog. Deliberately not
 // Foundation's .hide: the public pages do not always load it, and it is
 // !important, which jQuery's show() cannot override.

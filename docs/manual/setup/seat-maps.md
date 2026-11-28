@@ -101,7 +101,7 @@ Fix the listed rows in your file and upload it again from the seat map's edit fo
 
 ## How Seat Maps Work
 
-![A seat map showing the stage and seating geometry with wheelchair-accessible positions](../assets/images/screenshots/setup-seat-map-display.png)
+![The public seat selector: the stage, rows of available seats in one color, taken seats grey with an X, a front row of wheelchair-accessible seats, and a legend for Available, Your seats, Taken and Wheelchair accessible](../assets/images/screenshots/setup-seat-map-display.png)
 
 ### Capacity
 

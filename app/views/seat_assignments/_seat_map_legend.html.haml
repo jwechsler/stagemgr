@@ -25,10 +25,9 @@
       %span.seat-legend__label Taken
     - if has_wheelchair_icon
       %li.seat-legend__item
-        %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
-          -# On the first available swatch's colour, as it appears on the map.
-          = seat_legend_swatch('available', zone: available_entries.first.last, seat_map: seat_map)
-          = seat_wheelchair_icon(12, 12, 9)
+        -# The icon alone, in the label's ink: no circle behind it, so the map's white icon would vanish.
+        %svg.seat-legend__swatch.seat-legend__swatch--icon-only{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_wheelchair_icon(12, 12, 14)
         %span.seat-legend__label Wheelchair accessible
     -#
       Staff only. A block's overflow seat needs a wheelchair seat in it, so

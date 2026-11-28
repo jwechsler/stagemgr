@@ -33,6 +33,8 @@ Found while exploring, and fixed here:
 3. Overflow is automatic. Seats sharing a **block code** on a map form a block.
    While any wheelchair/removable seat in a block is booked with a wheelchair,
    every overflow seat in that block is held.
+   (Superseded 2026-11-27, decision 2 below: each overflow seat gives up
+   one seat of the block; only "remain in my wheelchair" puts it in use.)
 4. Overflow seats start on sale. The hold is applied when the wheelchair order
    is **completed** (Processed or Hold), not while it is in a cart.
 5. If the overflow seat is already sold or in a cart, the wheelchair booking
@@ -40,7 +42,10 @@ Found while exploring, and fixed here:
    (Superseded 2026-11-27, decision 8 below: another seat of the block is
    held instead; the alert only when the block has no free seat.)
 6. The wheelchair checkbox at booking is fixed and kept.
+   (Superseded 2026-11-27, decision 7 below: a three-way choice.)
 7. Staff can switch "wheelchair in use" on or off per seat on an existing order.
+   (Superseded 2026-11-27, decision 7 below: three states, Remains in
+   chair / Transfers / Not in use.)
 8. The switch is for theater users, box office and admin: everyone who can
    update a ticket order (confirmed 2026-11-26). It is not limited by theater,
    as Update seating is not.
@@ -59,6 +64,7 @@ Found while exploring, and fixed here:
 - **Known gap:** an overflow seat sitting in someone's cart when the wheelchair
   order completes, and then bought, produces a conflict that the alert email
   (already sent) does not name. Staff see it on the admin map. Accepted for now.
+  (Superseded 2026-11-27, decision 8 below: a substitute seat is held.)
 - **Order vs `plan-seat-label-format.md`:** this goes first. That plan then adds
   Section beside the new Feature and Block controls and reworks the same import
   and `bulk_update_seats` code.

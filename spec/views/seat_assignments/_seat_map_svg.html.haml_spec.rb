@@ -53,6 +53,11 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     doc.css('figcaption.seat-legend .seat-legend__label').map(&:text)
   end
 
+  def legend_item(doc, label)
+    doc.css('figcaption.seat-legend li.seat-legend__item')
+       .find { |item| item.at_css('.seat-legend__label')&.text == label }
+  end
+
   context 'with plain, wheelchair, removable and overflow seats' do
     let!(:plain) { add_seat('A1', origin_x: 20) }
     let!(:wheelchair) { add_seat('A2', feature: 'wheelchair', block_code: 'W1', origin_x: 50) }
@@ -126,7 +131,8 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
 
       expect(doc.css('#seatingmap circle').size).to eq(seats.size)
       expect(doc.css('figcaption.seat-legend circle')).to be_empty
-      expect(doc.css('figcaption.seat-legend ellipse').size).to eq(4)
+      # Available, Your seats and Taken; the wheelchair entry is the icon alone.
+      expect(doc.css('figcaption.seat-legend ellipse').size).to eq(3)
     end
   end
 
@@ -340,6 +346,84 @@ RSpec.describe 'seat_assignments/_seat_map_svg', type: :view do
     it 'lists the staff legend entries' do
       expect(legend_labels(render_map(staff_view: true)))
         .to eq(['Available', 'Your seats', 'Taken', 'Wheelchair accessible', 'Removable', 'Overflow'])
+    end
+  end
+
+  # The legend's wheelchair entry is the icon alone, in the label's ink; the
+  # staff-only Removable and Overflow entries keep their circle behind the icon.
+  context 'with the wheelchair legend entry' do
+    before do
+      add_seat('J1', zone: 'A', origin_x: 20)
+      add_seat('J2', zone: 'B', feature: 'wheelchair', block_code: 'W1', origin_x: 50)
+      add_seat('J3', zone: 'B', feature: 'removable', block_code: 'W1', origin_x: 80)
+      add_seat('J4', zone: 'B', feature: 'overflow', block_code: 'W1', origin_x: 110)
+    end
+
+    shared_examples 'an icon-only wheelchair legend entry' do
+      it 'draws the wheelchair icon with no swatch behind it' do
+        item = legend_item(render_map(**locals), 'Wheelchair accessible')
+
+        expect(item).not_to be_nil
+        expect(item.css('use.seat-icon').size).to eq(1)
+        expect(item.css('ellipse')).to be_empty
+        expect(item.css('circle')).to be_empty
+      end
+
+      it 'marks the entry\'s svg icon-only' do
+        svg = legend_item(render_map(**locals), 'Wheelchair accessible').at_css('svg')
+
+        expect(svg['class'].split).to contain_exactly('seat-legend__swatch', 'seat-legend__swatch--icon-only')
+      end
+
+      it 'marks no other legend entry icon-only' do
+        doc = render_map(**locals)
+
+        expect(doc.css('figcaption.seat-legend .seat-legend__swatch--icon-only').size).to eq(1)
+      end
+    end
+
+    shared_examples 'staff entries that keep their swatch' do
+      it 'draws an ellipse swatch and the icon in the Removable and Overflow entries' do
+        doc = render_map(**locals)
+
+        %w[Removable Overflow].each do |label|
+          item = legend_item(doc, label)
+          expect(item).not_to be_nil, "no #{label} legend entry"
+          expect(item.css('ellipse').size).to eq(1), "#{label} entry lost its swatch"
+          expect(item.css('use.seat-icon').size).to eq(1), "#{label} entry lost its icon"
+          expect(item.at_css('svg')['class'].split).to eq(['seat-legend__swatch'])
+        end
+      end
+    end
+
+    context 'on the public view of an unzoned map' do
+      let(:locals) { {} }
+
+      it_behaves_like 'an icon-only wheelchair legend entry'
+    end
+
+    context 'on the staff view of an unzoned map' do
+      let(:locals) { { staff_view: true } }
+
+      it_behaves_like 'an icon-only wheelchair legend entry'
+      it_behaves_like 'staff entries that keep their swatch'
+    end
+
+    context 'on a zoned map' do
+      before { seat_map.update!(present_as_zoned: true) }
+
+      context 'on the public view' do
+        let(:locals) { {} }
+
+        it_behaves_like 'an icon-only wheelchair legend entry'
+      end
+
+      context 'on the staff view' do
+        let(:locals) { { staff_view: true } }
+
+        it_behaves_like 'an icon-only wheelchair legend entry'
+        it_behaves_like 'staff entries that keep their swatch'
+      end
     end
   end
 end
