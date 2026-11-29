@@ -145,12 +145,6 @@ background-dark {
   clear: both;
 }
 
-#show_detail_column {
-
-  padding: 0px 25px 0px 0px;
-}
-
-
 .performance_calendar td, .performance_calendar th {
   border-right: 1px solid #A2ADBC;
   border-bottom: 1px solid #A2ADBC;
