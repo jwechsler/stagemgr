@@ -15,7 +15,7 @@ A house count record exists for each performance and tracks the following metric
 |--------|-------------|
 | Total Seats | The full capacity of the venue for this production (from seat map or manual capacity setting) |
 | Sold | Number of seat-holding tickets on paid orders (Processed, Fulfilled, or Unclaimed status). Add-ons whose ticket class does not hold a seat -- a captioning tablet, a dinner -- are not counted. |
-| Held | Number of tickets on Hold orders (reserved but not yet paid) |
+| Held | Number of tickets on Hold orders (reserved but not yet paid), plus any seats [held for a wheelchair](../setup/seat-maps.md#overflow-holds) |
 | Remaining | Seats still available for sale (Total Seats minus Sold minus Held) |
 | Percentage Booked | The proportion of capacity that is sold or held, shown as a percentage |
 | Expected | For upcoming performances, the paid count expected at curtain if the performance sells the way this house usually does. It already includes the tickets sold so far; held tickets and comps are not part of it. See [Advance Sales](../analysis/advance-sales.md#expected-sales-on-house-counts). |

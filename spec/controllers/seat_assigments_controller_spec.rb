@@ -296,4 +296,153 @@ RSpec.describe SeatAssignmentsController, type: :controller do
       expect(paid_seat.order_uuid).to eq(@settled.uuid)
     end
   end
+
+  # The ticket-class dialog's wheelchair radios post accessible=wheelchair
+  # (remains in the chair) or accessible=transfer; only a featured seat
+  # (wheelchair, removable or overflow) may store either.
+  describe 'wheelchair accessibility on reserve' do
+    before(:each) do
+      @performance = @ticket_order.performance
+      @seat_class_id = @ticket_order.ticket_line_items.first.ticket_class_id
+      @sa = SeatAssignment.where(performance_id: @performance.id,
+                                 status: SeatAssignment::AVAILABLE).first
+    end
+
+    def give_seat(feature, block_code: nil)
+      @sa.seat.update!(feature: feature, block_code: block_code)
+    end
+
+    def reserve(extra = {})
+      post :reserve,
+           params: { performance_id: @performance.id, id: @sa.id, order_uuid: @ticket_order.uuid,
+                     ticket_class_id: @seat_class_id }.merge(extra), format: :json
+      expect(response).to be_successful
+      expect(@sa.reload.status).to eq(SeatAssignment::TEMPORARY)
+    end
+
+    it 'stores wheelchair on a wheelchair seat when the patron asks for it' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+      expect(@sa).to be_wheelchair
+    end
+
+    it 'stores wheelchair on a removable seat when the patron asks for it' do
+      give_seat(Seat::REMOVABLE)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+    end
+
+    it 'stores nothing on an ordinary seat even when asked' do
+      give_seat(nil)
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores wheelchair on an overflow seat when the patron asks for it' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'wheelchair')
+      expect(@sa.accessibility).to eq(SeatAssignment::WHEELCHAIR)
+    end
+
+    it 'stores transfer on a wheelchair seat' do
+      give_seat(Seat::WHEELCHAIR, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+      expect(@sa).to be_transfer
+      expect(@sa).not_to be_wheelchair
+    end
+
+    it 'stores transfer on a removable seat' do
+      give_seat(Seat::REMOVABLE, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+    end
+
+    it 'stores transfer on an overflow seat' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to eq(SeatAssignment::TRANSFER)
+    end
+
+    it 'stores nothing on an ordinary seat when transfer is asked' do
+      give_seat(nil)
+      reserve(accessible: 'transfer')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on an overflow seat for an unknown value' do
+      give_seat(Seat::OVERFLOW, block_code: 'W1')
+      reserve(accessible: 'carried')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat when the box is unticked (blank param)' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: '')
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat when the param is missing' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve
+      expect(@sa.accessibility).to be_nil
+    end
+
+    it 'stores nothing on a wheelchair seat for any other value' do
+      give_seat(Seat::WHEELCHAIR)
+      reserve(accessible: 'yes')
+      expect(@sa.accessibility).to be_nil
+    end
+  end
+
+  # An overflow seat held by the house (N/A, OverflowHold) is never for sale.
+  describe 'reserve on a house-held seat' do
+    it 'does not put the seat in the cart' do
+      performance = @ticket_order.performance
+      sa = SeatAssignment.where(performance_id: performance.id, status: SeatAssignment::AVAILABLE).first
+      sa.update_columns(status: SeatAssignment::BROKEN)
+
+      post :reserve,
+           params: { performance_id: performance.id, id: sa.id, order_uuid: @ticket_order.uuid,
+                     ticket_class_id: @ticket_order.ticket_line_items.first.ticket_class_id }, format: :json
+
+      expect(sa.reload).to have_attributes(status: SeatAssignment::BROKEN, order_uuid: nil)
+      expect(response.parsed_body['status']).not_to eq('assigned')
+    end
+  end
+  # The HTML map is publicly routed: staff markers follow the signed-in
+  # user's ability, never a param.
+  describe 'GET index (HTML) staff markers' do
+    render_views
+
+    before(:each) do
+      @performance = @ticket_order.performance
+      @sa = SeatAssignment.where(performance_id: @performance.id, status: SeatAssignment::AVAILABLE).first
+      @sa.seat.update!(feature: Seat::REMOVABLE, block_code: 'QX7')
+    end
+
+    def get_map(extra = {})
+      get :index, params: { performance_id: @performance.id, ticket_order_uuid: SecureRandom.uuid }.merge(extra)
+      expect(response).to be_successful
+      response.body
+    end
+
+    it 'shows no staff markers to a signed-out visitor, even when asked by param' do
+      allow(controller).to receive(:current_user).and_return(nil)
+
+      body = get_map(staff_view: 'true')
+
+      expect(body).to include('seatingmap')
+      ['seat--removable', '<title', 'Removable', 'QX7'].each { |text| expect(body).not_to include(text) }
+    end
+
+    it 'shows the staff markers to a user who may see backend classes' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      body = get_map
+
+      expect(body).to include('seat--removable', 'Removable', "#{@sa.seat.location} · removable · block QX7")
+    end
+  end
 end

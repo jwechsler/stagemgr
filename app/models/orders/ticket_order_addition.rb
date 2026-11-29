@@ -66,9 +66,12 @@ class TicketOrderAddition
   # After a failed attempt the transaction is gone, but the seat map's
   # TEMPORARY holds were made outside it; free them.
   def self.release_holds(addition)
-    SeatAssignment.where(order_uuid: addition.uuid, status: SeatAssignment::TEMPORARY)
-                  .update_all(order_uuid: nil, order_id: nil, status: SeatAssignment::AVAILABLE,
-                              accessibility: nil, updated_at: Time.current)
+    holds = SeatAssignment.where(order_uuid: addition.uuid, status: SeatAssignment::TEMPORARY)
+    performance_ids = holds.distinct.pluck(:performance_id)
+    holds.update_all(order_uuid: nil, order_id: nil, status: SeatAssignment::AVAILABLE,
+                     accessibility: nil, updated_at: Time.current)
+    # A freed overflow seat in a block in use is held, not put back on sale.
+    OverflowHold.sync(performance_ids)
   end
 
   # Run once the merge has committed (TicketOrderMergeable#finish_merge). The
@@ -138,6 +141,10 @@ class TicketOrderAddition
   # Rows are re-pointed, not copied (compare TicketOrder#split, which copies
   # and so must clear seat_assignment_id first): a moved line item keeps its
   # seat_assignment_id, so the unique index on it is never tripped.
+  # The seats are already Assigned (the addition's PROCESSED save ran
+  # SeatAssignment.assign_seats_to_saved_order, which synced OverflowHold);
+  # only their order changes here, not status or wheelchair flag, so the
+  # overflow holds need no recompute.
   def move_rows!
     LineItem.where(order_id: addition.id).update_all(order_id: target.id)
     Payment.unscoped.where(order_id: addition.id).update_all(order_id: target.id)

@@ -309,6 +309,7 @@ Rails.application.routes.draw do
         get :resend_confirmation
         get :add_to
         post :update_notes
+        patch :set_wheelchair
       end
       resources :exchange_ticket_orders, only: %i[new create]
       resources :refund_orders, only: %i[new create]

@@ -1,4 +1,10 @@
 class Admin::SeatMapsController < Admin::ApplicationController
+  # Attributes an omitted or null key must leave alone (they are never blank).
+  KEPT_WHEN_NULL_SEAT_ATTRS = %i[location row seat_number origin_x origin_y width height zone].freeze
+  # Attributes the editor clears by sending the key with a null or blank value;
+  # an omitted key still leaves the stored value alone.
+  CLEARABLE_SEAT_ATTRS = %i[feature block_code].freeze
+
   prepend_before_action :find_venue
   load_and_authorize_resource
 
@@ -103,6 +109,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
           height: seat.height,
           zone: seat.zone,
           feature: seat.feature,
+          block_code: seat.block_code,
           deletable: undeletable_seat_ids.exclude?(seat.id)
         }
       end
@@ -116,7 +123,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
     id_map = {}
     ActiveRecord::Base.transaction do
       params.permit(seats: %i[id op client_id location row seat_number
-                              origin_x origin_y width height zone feature])
+                              origin_x origin_y width height zone feature block_code])
             .fetch(:seats, []).each do |seat_params|
         case seat_params[:op]
         when 'delete'
@@ -134,6 +141,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
           seat.update!(seat_attrs(seat_params))
         end
       end
+      verify_overflow_blocks_backed!
     end
 
     rebuild_inventory_for_seat_map
@@ -147,8 +155,16 @@ class Admin::SeatMapsController < Admin::ApplicationController
   class BulkSeatError < StandardError; end
 
   def seat_attrs(seat_params)
-    seat_params.slice(:location, :row, :seat_number, :origin_x, :origin_y,
-                      :width, :height, :zone, :feature).to_h.compact
+    seat_params.slice(*KEPT_WHEN_NULL_SEAT_ATTRS).to_h.compact
+               .merge(seat_params.slice(*CLEARABLE_SEAT_ATTRS).to_h)
+  end
+
+  # Runs inside the bulk save transaction after every op, so the raise rolls
+  # the whole batch back: an overflow seat is only held while a wheelchair seat
+  # in its block is in use, so a block without one could never hold it.
+  def verify_overflow_blocks_backed!
+    message = SeatMap.unbacked_overflow_blocks_message(@seat_map.overflow_blocks_without_wheelchair_seat)
+    raise BulkSeatError, message if message
   end
 
   # A seat is in use once any assignment ties it to an order (sold) or holds
@@ -181,7 +197,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
   # Flash messages are plain text; the layout escapes them.
   def report_import(result)
     flash[:notice] = [flash[:notice], result.summary_message].compact.join(' ')
-    flash[:warning] = result.skipped_message if result.skipped_rows.any?
+    flash[:warning] = result.warning_message if result.warning_message
   end
 
   # Materializes SeatAssignment inventory for every performance of every
@@ -189,11 +205,16 @@ class Admin::SeatMapsController < Admin::ApplicationController
   # skips seats that already have an assignment, so this only inserts rows for
   # newly added seats. Shared by the CSV geometry import and the seat map
   # editor bulk save.
+  #
+  # The save may have changed features or block codes, so overflow holds are
+  # recomputed too (OverflowHold), for performances from today on only: a
+  # past performance's holds no longer matter, and a long-used map has many.
   def rebuild_inventory_for_seat_map
     productions = Production.where(seat_map_id: @seat_map.id)
     productions.each do |prod|
       prod.performances.each do |perf|
         @seat_map.create_inventory_for_performance(perf)
+        OverflowHold.sync(perf.id) if perf.performance_date >= Date.current
       end
     end
   end

@@ -46,4 +46,103 @@ RSpec.describe Seat do
       expect(legacy_class.sellable_for_zone?(seat.zone)).to be true
     end
   end
+
+  describe 'feature normalization and validation' do
+    def seat_with(**attributes)
+      FactoryBot.build(:seat, seat_map: seat_map, block_code: 'W1', **attributes)
+    end
+
+    %w[wheelchair removable overflow].each do |feature|
+      it "accepts the feature #{feature}" do
+        expect(seat_with(feature: feature)).to be_valid
+      end
+    end
+
+    it 'downcases and strips a mixed-case, padded feature' do
+      seat = seat_with(feature: '  WheelChair ')
+      seat.validate
+
+      expect(seat).to be_valid
+      expect(seat.feature).to eq('wheelchair')
+    end
+
+    it 'stores a blank feature as nil' do
+      seat = FactoryBot.create(:seat, seat_map: seat_map, feature: '   ')
+      expect(seat.feature).to be_nil
+    end
+
+    it 'rejects an unknown feature with the allowed list in the message' do
+      seat = seat_with(feature: 'Wheelchair accessible')
+
+      expect(seat).not_to be_valid
+      expect(seat.errors[:feature]).to eq(['must be one of wheelchair, removable, overflow (or blank)'])
+    end
+  end
+
+  describe 'block code normalization and validation' do
+    it 'upcases and strips the block code' do
+      seat = FactoryBot.create(:seat, seat_map: seat_map, block_code: ' w1 ')
+      expect(seat.block_code).to eq('W1')
+    end
+
+    it 'stores a blank block code as nil' do
+      seat = FactoryBot.create(:seat, seat_map: seat_map, block_code: '  ')
+      expect(seat.block_code).to be_nil
+    end
+
+    it 'accepts block codes of 1 to 4 letters or digits' do
+      expect(FactoryBot.build(:seat, seat_map: seat_map, block_code: 'A')).to be_valid
+      expect(FactoryBot.build(:seat, seat_map: seat_map, block_code: 'AB12')).to be_valid
+    end
+
+    it 'rejects a block code of 5 characters' do
+      seat = FactoryBot.build(:seat, seat_map: seat_map, block_code: 'ABCDE')
+
+      expect(seat).not_to be_valid
+      expect(seat.errors[:block_code]).to eq(['must be 1-4 characters A-Z or 0-9'])
+    end
+
+    it 'rejects a block code with punctuation' do
+      expect(FactoryBot.build(:seat, seat_map: seat_map, block_code: 'W-1')).not_to be_valid
+    end
+
+    it 'requires a block code on an overflow seat' do
+      seat = FactoryBot.build(:seat, seat_map: seat_map, feature: 'overflow', block_code: ' ')
+
+      expect(seat).not_to be_valid
+      expect(seat.errors[:block_code]).to eq(['is required on an overflow seat'])
+    end
+
+    it 'does not require a block code on a wheelchair, removable or featureless seat' do
+      [nil, 'wheelchair', 'removable'].each do |feature|
+        expect(FactoryBot.build(:seat, seat_map: seat_map, feature: feature)).to be_valid
+      end
+    end
+  end
+
+  describe '#accessible? and #overflow?' do
+    def seat_with(feature)
+      FactoryBot.build(:seat, seat_map: seat_map, feature: feature, block_code: 'W1')
+    end
+
+    it 'is accessible for every featured seat: wheelchair, removable and overflow' do
+      %w[wheelchair removable overflow].each { |feature| expect(seat_with(feature)).to be_accessible }
+    end
+
+    it 'is not accessible for a featureless seat' do
+      expect(seat_with(nil)).not_to be_accessible
+      expect(seat_with('')).not_to be_accessible
+    end
+
+    it 'no longer has a separate wheelchair icon predicate' do
+      expect(seat_with('overflow')).not_to respond_to(:wheelchair_icon?)
+    end
+
+    it 'is overflow only for an overflow seat' do
+      expect(seat_with('overflow')).to be_overflow
+      [nil, 'wheelchair', 'removable'].each do |feature|
+        expect(seat_with(feature)).not_to be_overflow
+      end
+    end
+  end
 end

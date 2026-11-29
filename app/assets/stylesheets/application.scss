@@ -221,45 +221,12 @@ form.lgl-resync {
   padding-right: 5px;
 }
 
-.seat.available {
-  fill:  #0000FF;
-  fill-opacity:  .5;
-}
-
-.seat {
-  stroke-opacity: .7;
-  stroke-width:  3;
-  stroke:  black;
-  fill:  grey;
-}
-
-.seat.available:hover,.seat.assigned:hover {
-  fill: yellow;
-  fill-opacity:  .3;
-}
-
-.seat.assigned {
-  fill:  #00ff00;
-  fill-opacity:  .8;
-}
-
-.seat.held {
-  fill:  #00ff00;
-  fill-opacity:  1;
-}
-
-.seat.held:hover {
-  fill-opacity:  0.5;
-}
-
-.seat.na {
-  fill:  #000;
-  fill-opacity:  .25;
-  stroke-opacity:  .25;
-}
+// Seat map rules shared with the public pages; the admin-only seat states
+// follow so they win over the shared ones.
+@import 'seat_map';
 
 /* Zoned pricing: available seats the order's ticket classes cannot move into
-   (reseating flow). Kept visually distinct from na/unavailable. */
+   (reseating flow). Kept visually distinct from unavailable (taken). */
 .seat.zone-blocked {
   fill-opacity: .15;
   stroke-opacity: .3;
@@ -270,6 +237,44 @@ form.lgl-resync {
 .seat.seat-pending {
   fill-opacity: .5;
   cursor: progress;
+}
+
+// Staff-only seat markers (SeatMapHelper#seat_staff_modifiers, staff_view
+// maps only). Admin only: the public pages never get these classes. A taken
+// seat keeps the shared taken look (_seat_map.scss: cross shown, icon hidden)
+// whatever its feature or whoever holds it.
+$seat-removable-ring-dash: 3 2;
+$seat-overflow-ring-dash: 1 3;
+
+// Removable seats: a dashed ring. Overflow seats: a dotted ring, so the two
+// stay apart even though both draw the wheelchair icon. The rings mark seats
+// that are still open; a taken seat (.unavailable: sold, in a cart or held)
+// keeps the classes but looks like any other taken seat.
+.seat.seat--removable:not(.unavailable) {
+  stroke-dasharray: $seat-removable-ring-dash;
+}
+
+.seat.seat--overflow:not(.unavailable) {
+  stroke-dasharray: $seat-overflow-ring-dash;
+  stroke-linecap: round;
+}
+
+// Order page Tickets box: "Wheelchair" switch, a button per other state.
+.wheelchair-switch__seat {
+  margin-left: .75rem;
+  white-space: nowrap;
+}
+
+.wheelchair-switch__state {
+  margin: 0 .25rem;
+}
+
+.wheelchair-switch__form {
+  display: inline-block;
+}
+
+.wheelchair-switch__button {
+  margin: 0;
 }
 
 /* Compact propagate-availability toggle in the performance form's allocation
@@ -300,10 +305,15 @@ form.lgl-resync {
   overflow: hidden;
 }
 
+// Everything above the canvas keeps a height that does not depend on its
+// content: an edit commits on the mousedown that starts a canvas click, and a
+// reflow before mouseup would move the canvas out from under the pointer.
+// The toolbar holds only fixed-size controls (it wraps by window width alone).
 .editor-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   margin-bottom: 0.25rem;
 
   .button { margin-bottom: 0; }
@@ -312,11 +322,17 @@ form.lgl-resync {
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    white-space: nowrap;
 
     input {
       width: 4.5rem;
       margin-bottom: 0;
       text-transform: uppercase;
+    }
+
+    select {
+      width: auto;
+      margin-bottom: 0;
     }
   }
 
@@ -327,9 +343,19 @@ form.lgl-resync {
   }
 }
 
-#dirty-indicator { color: #cc4b37; font-weight: bold; }
+// One line, fixed height; a long message is cut with an ellipsis.
+.editor-status-bar {
+  height: 1.5rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.25rem;
+}
 
-.editor-status { margin-left: 0.5rem; }
+#dirty-indicator { color: #cc4b37; font-weight: bold; margin-right: 0.5rem; }
+
+.editor-status { margin-left: 0; }
 .editor-status.error { color: #cc4b37; font-weight: bold; }
 
 .editor-hints {
@@ -338,15 +364,42 @@ form.lgl-resync {
   margin-bottom: 0.5rem;
 }
 
-#new-seat-form {
+// Zone key (seat_map_editor/zone_key.js): one swatch per zone, then the lock.
+// A single row of fixed height (room for a classic scrollbar under the
+// entries) that scrolls sideways when the zones outgrow the window, so a new
+// zone never pushes the canvas down.
+.zone-key {
   display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1rem;
+  height: 2.25rem;
+  margin: 0 0 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+  font-size: 0.8rem;
 
-  label { margin-right: 0.25rem; }
-  input { margin-bottom: 0; width: 6rem; }
-  .button { margin-bottom: 0; }
+  &__item {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+  }
+
+  &__swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid #111;
+    border-radius: 50%;
+  }
+
+  &__swatch--lock {
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 #seatingmap {

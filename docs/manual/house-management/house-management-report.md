@@ -62,6 +62,8 @@ Patrons requiring accessibility accommodations are highlighted:
 | Visual assistance | Note any large-print program requests |
 | Mobility assistance | Plan for lobby and auditorium access paths |
 
+For reserved seating, the **Special Requests** column also lists the seats booked for a patron remaining in a wheelchair ("Wheelchair (no transfer)") and for a patron transferring from a wheelchair to the seat ("Wheelchair (can transfer)"), each on its own line, with an order's own special request above them.
+
 !!! warning
     Accessibility accommodations must be prepared before the patron arrives. Review this section early enough to make any necessary physical arrangements in the venue.
 

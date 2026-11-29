@@ -7,7 +7,7 @@ class HouseManagementReport < Report
   end
 
   def self.ticket_orders(for_date)
-    TicketOrder.includes(:address, { performance: :production }).where(
+    TicketOrder.includes(:address, { performance: :production }, { seats: :seat }).where(
       'performances.performance_date = :performance_date and orders.status in (:attending)',
       { performance_date: for_date, attending: (Order::FINALIZED_STATUSES + Order::HELD_STATUSES) }
     )
@@ -45,6 +45,16 @@ class HouseManagementReport < Report
     Rails.configuration.x.server_config['report_frequent_customer_at']
   end
 
+  # Order-level request plus per-seat wheelchair requests, one per line (the
+  # view renders this through markdown, where <br/> passes through as a break).
+  # A member's preferred seating is the fallback only when there are neither.
+  def special_requests_for(order, seat_requests)
+    lines = [order.special_request.presence, *seat_requests].compact
+    return lines.join('<br/>') if lines.any?
+
+    order.address.is_current_member? ? order.address.current_membership.preferred_seating : ''
+  end
+
   def create
     orders = ticket_orders
     report = []
@@ -54,10 +64,11 @@ class HouseManagementReport < Report
     threshold = frequent_customer_threshold
     orders.each do |o|
       seat_assignments = o.seat_assignments
+      seat_requests = o.seat_wheelchair_requests
       print_tags = house_tags(o.address)
       visit_count = visit_counts[o.address_id] || 0
       frequent_attendee = threshold && visit_count >= threshold.to_i
-      unless o.special_request.present? || o.notes.present? || o.address.is_current_member? || o.address.is_donor? || !print_tags.empty? || o.assigned_seats? || o.address.photo.attached? || o.address.vip? || frequent_attendee
+      unless o.special_request.present? || seat_requests.any? || o.notes.present? || o.address.is_current_member? || o.address.is_donor? || !print_tags.empty? || o.assigned_seats? || o.address.photo.attached? || o.address.vip? || frequent_attendee
         next
       end
 
@@ -85,7 +96,7 @@ class HouseManagementReport < Report
         production_name: o.performance.production.name,
         patron_name: o.address.full_name,
         performance_code: o.performance.performance_code,
-        special_requests: o.special_request.presence || (o.address.is_current_member? ? o.address.current_membership.preferred_seating : ''),
+        special_requests: special_requests_for(o, seat_requests),
         notes: note_column,
         is_member: o.address.is_current_member?,
         is_donor: o.address.is_donor? ? o.address.most_recent_donation_tier : '',

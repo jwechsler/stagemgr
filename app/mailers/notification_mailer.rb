@@ -3,8 +3,18 @@ class NotificationMailer < ActionMailer::Base
 
   layout 'notification_mailer'
 
+  # Reserved seating also lists the seats OverflowHold has held in the blocks
+  # of the order's wheelchair spaces (overflow seats or substitutes) and the
+  # patron seats it would have needed (the block had no free seat to give
+  # up); general admission has no
+  # seats and keeps the plain request.
   def wheelchair_conversion_alert(order, recipient)
     @order = order
+    @reserved_seating = order.performance.production.has_reserved_seating?
+    @wheelchair_locations = wheelchair_locations(order, &:wheelchair?)
+    @transfer_locations = wheelchair_locations(order, &:transfer?)
+    @held_locations = @reserved_seating ? OverflowHold.held_for(order).map { |sa| sa.seat.location }.join(', ') : ''
+    @overflow_conflicts = @reserved_seating ? OverflowHold.conflicts_for(order).map { |sa| OverflowHold.conflict_line(sa) } : []
     subject = "#{order.display_code} wheelchair requested / #{order.address.full_name}"
     mail(to: recipient,
          from: Rails.configuration.x.email_address['software_address'],
@@ -112,5 +122,13 @@ class NotificationMailer < ActionMailer::Base
       Array(audit.audited_changes['status']).last == Order::REFUNDED
     end
     refund_audit&.user&.username || 'an unrecorded user'
+  end
+
+  # The order's seats matching the block (remains in, or transfers from, a
+  # wheelchair), as "A-06, A-07".
+  def wheelchair_locations(order, &)
+    return '' unless @reserved_seating
+
+    order.seats.select(&).map { |sa| sa.seat.location }.sort.join(', ')
   end
 end

@@ -1,0 +1,46 @@
+-#
+  Key to the live seat map. Each swatch is drawn with the map's own seat
+  classes (SeatMapHelper#seat_legend_swatch) so the colours cannot drift from
+  the map. Locals: seat_map, is_zoned, has_wheelchair_icon, staff_view
+  (default false; adds the staff-only entries).
+:ruby
+  staff_view = local_assigns.fetch(:staff_view, false)
+  swatch_box = '0 0 24 24'
+  available_entries = is_zoned ? zone_progression(seat_map).map { |zone| ["Zone #{zone}", zone] } : [['Available', nil]]
+%figcaption.seat-legend
+  %ul.seat-legend__list
+    - available_entries.each do |label, zone|
+      %li.seat-legend__item
+        %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_legend_swatch('available', zone: zone, seat_map: seat_map)
+        %span.seat-legend__label= label
+    %li.seat-legend__item
+      %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+        = seat_legend_swatch('assigned')
+      %span.seat-legend__label Your seats
+    %li.seat-legend__item
+      %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+        = seat_legend_swatch('unavailable')
+        = seat_x_mark(12, 12, 9)
+      %span.seat-legend__label Taken
+    - if has_wheelchair_icon
+      %li.seat-legend__item
+        -# The icon alone, in the label's ink: no circle behind it, so the map's white icon would vanish.
+        %svg.seat-legend__swatch.seat-legend__swatch--icon-only{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_wheelchair_icon(12, 12, 14)
+        %span.seat-legend__label Wheelchair accessible
+    -#
+      Staff only. A block's overflow seat needs a wheelchair seat in it, so
+      a map without icon seats has none of these (nor the icon symbol).
+    - if staff_view && has_wheelchair_icon
+      - first_zone = available_entries.first.last
+      %li.seat-legend__item
+        %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_legend_swatch('available', zone: first_zone, seat_map: seat_map, modifiers: ['seat--removable'])
+          = seat_wheelchair_icon(12, 12, 9)
+        %span.seat-legend__label Removable
+      %li.seat-legend__item
+        %svg.seat-legend__swatch{ viewBox: swatch_box, 'aria-hidden': 'true' }
+          = seat_legend_swatch('available', zone: first_zone, seat_map: seat_map, modifiers: ['seat--overflow'])
+          = seat_wheelchair_icon(12, 12, 9)
+        %span.seat-legend__label Overflow

@@ -296,10 +296,21 @@ class TicketOrder < Order
   def wheelchair_requested?
     case
     when [WHEELCHAIR, WHEELCHAIR_TRANSFER].include?(special_request) then true
-    when performance.production.has_reserved_seating? && !seats.reject do |sa|
-      sa.accessibility.blank?
-    end.empty? then true
+    when performance.production.has_reserved_seating? && seats.any?(&:wheelchair_user?) then true
     else false
+    end
+  end
+
+  # Per-seat wheelchair choices on a reserved-seating order, worded like the
+  # general admission requests (WHEELCHAIR / WHEELCHAIR_TRANSFER), one string per
+  # kind with its seat locations sorted, e.g. ["Wheelchair (can transfer): A-07, A-08"].
+  # Empty when no seat carries a choice or the production has no reserved seating.
+  def seat_wheelchair_requests
+    return [] unless performance&.production&.has_reserved_seating?
+
+    [[WHEELCHAIR, :wheelchair?], [WHEELCHAIR_TRANSFER, :transfer?]].filter_map do |wording, kind|
+      locations = seats.select(&kind).map { |sa| sa.seat.location }.sort
+      "#{wording}: #{locations.join(', ')}" if locations.any?
     end
   end
 

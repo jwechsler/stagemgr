@@ -279,4 +279,82 @@ RSpec.describe SeatMap, type: :model do
       expect(seat_map).not_to be_png_image
     end
   end
+
+  describe '#overflow_blocks_without_wheelchair_seat' do
+    let(:seat_map) { FactoryBot.create(:seat_map, seat_count: 0) }
+
+    def add_seat(feature, block_code, map: seat_map)
+      FactoryBot.create(:seat, seat_map: map, feature: feature, block_code: block_code)
+    end
+
+    it 'is empty when no seat has a block code' do
+      add_seat('wheelchair', nil)
+      add_seat(nil, nil)
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq([])
+    end
+
+    it 'is empty when the block has an overflow seat and a wheelchair seat' do
+      add_seat('overflow', 'W1')
+      add_seat('wheelchair', 'W1')
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq([])
+    end
+
+    it 'is empty when the block has an overflow seat and a removable seat' do
+      add_seat('overflow', 'W1')
+      add_seat('removable', 'W1')
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq([])
+    end
+
+    it 'names a block that has only overflow seats' do
+      add_seat('overflow', 'W1')
+      add_seat('overflow', 'W1')
+      add_seat(nil, 'W1')
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq(['W1'])
+    end
+
+    it 'lists several unbacked blocks sorted, leaving out backed ones' do
+      add_seat('overflow', 'W3')
+      add_seat('overflow', 'W1')
+      add_seat('overflow', 'W2')
+      add_seat('wheelchair', 'W2')
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq(%w[W1 W3])
+    end
+
+    it 'ignores seats on other maps, both for overflow and for wheelchair seats' do
+      other_map = FactoryBot.create(:seat_map, seat_count: 0)
+      add_seat('overflow', 'W1')
+      add_seat('wheelchair', 'W1', map: other_map)
+      add_seat('overflow', 'W9', map: other_map)
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq(['W1'])
+    end
+
+    it 'does not count a wheelchair seat with no block code as backing a block' do
+      add_seat('overflow', 'W1')
+      add_seat('wheelchair', nil)
+
+      expect(seat_map.overflow_blocks_without_wheelchair_seat).to eq(['W1'])
+    end
+  end
+
+  describe '.unbacked_overflow_blocks_message' do
+    it 'is nil when no block is unbacked' do
+      expect(described_class.unbacked_overflow_blocks_message([])).to be_nil
+    end
+
+    it 'names a single block in the singular' do
+      expect(described_class.unbacked_overflow_blocks_message(['W1']))
+        .to eq('Block W1 has an overflow seat but no wheelchair or removable seat.')
+    end
+
+    it 'lists several blocks in the plural' do
+      expect(described_class.unbacked_overflow_blocks_message(%w[W1 W2]))
+        .to eq('Blocks W1, W2 have an overflow seat but no wheelchair or removable seat.')
+    end
+  end
 end

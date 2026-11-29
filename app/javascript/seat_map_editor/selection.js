@@ -1,6 +1,7 @@
 // Selection behaviors: click / shift-click, rubber-band marquee on empty
 // background, and en-masse dragging of the whole selection (e.g. moving a
 // full row). Plain drag on background = marquee; hold SPACE to pan instead.
+// A Cmd/Ctrl-click on the background (no drag) goes to add_seat.js.
 
 import Konva from 'konva'
 import * as SeatStore from './seats'
@@ -12,7 +13,7 @@ export function initSelection(ctx) {
   let marqueeStart = null
 
   stage.on('mousedown', (e) => {
-    if (ctx.spacePanning || ctx.addMode) return
+    if (ctx.spacePanning) return
     if (e.target !== stage && e.target.getClassName() !== 'Image') return
 
     marqueeStart = stage.getRelativePointerPosition()
@@ -56,6 +57,7 @@ export function initSelection(ctx) {
       })
       ctx.setSelection(keys, { additive: e.evt.shiftKey })
     } else if (e.target === stage || e.target.getClassName() === 'Image') {
+      if (ctx.addSeatOnClick(e.evt, marqueeStart)) return
       ctx.setSelection([]) // click on empty background clears
     }
   })

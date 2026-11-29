@@ -65,6 +65,26 @@ class SeatMap < ApplicationRecord
     seats.count
   end
 
+  # Block codes (sorted) with an overflow seat but no wheelchair or removable
+  # seat, so nothing could ever put their overflow seats on hold.
+  def overflow_blocks_without_wheelchair_seat
+    features_by_block = seats.where.not(block_code: nil).distinct.pluck(:block_code, :feature)
+                             .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+    features_by_block.select do |_block, features|
+      features.include?(Seat::OVERFLOW) && !features.intersect?(Seat::WHEELCHAIR_FEATURES)
+    end.keys.sort
+  end
+
+  # Plain-text sentence naming unbacked overflow blocks (see
+  # overflow_blocks_without_wheelchair_seat), or nil when there are none.
+  # Shared by the geometry import warning and the seat map editor's save check.
+  def self.unbacked_overflow_blocks_message(blocks)
+    return if blocks.blank?
+
+    label, verb = blocks.size == 1 ? %w[Block has] : %w[Blocks have]
+    "#{label} #{blocks.join(', ')} #{verb} an overflow seat but no wheelchair or removable seat."
+  end
+
   def create_inventory_for_performance(performance)
     if productions.map do |p|
       p.id

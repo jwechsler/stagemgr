@@ -1,0 +1,160 @@
+// Live seat maps (app/views/seat_assignments/_seat_map_svg.html.haml) and the
+// seat map previews. Imported by application.scss and required by
+// frontend.css (the public order pages load only the latter), so the admin
+// and public maps cannot drift apart.
+//
+// Everything is driven by the circle's state class, because the seat scripts
+// flip it in the browser: available, unavailable (taken), assigned (this
+// order's seats), releasing. Sizes are in map units (the SVG scales by its
+// viewBox); the cross and icon carry their own radius-relative geometry.
+// Order matters: equal-specificity rules later in this file win.
+
+$seat-available-fill: #0000FF;
+$seat-assigned-fill: #00ff00;
+$seat-hover-fill: yellow;
+$seat-taken-fill: #e6e6e6;
+$seat-taken-ink: #8a8a8a;
+$seat-icon-color: #fff;
+
+.seat {
+  stroke-opacity: .7;
+  stroke-width: 3;
+  stroke: black;
+  fill: grey;
+}
+
+.seat.available {
+  fill: $seat-available-fill;
+  fill-opacity: .5;
+}
+
+// Zoned map: the zone colour (a custom property set on the circle by
+// ZoneHelper#zone_fill_style) fills available seats. Same specificity as
+// .seat.available and later, so it wins there; hover, .zone-blocked and
+// .seat-pending come later or are more specific, so they win over it.
+.seat--zoned.available {
+  fill: var(--zone-fill, $seat-available-fill);
+  fill-opacity: .8;
+}
+
+.seat.unavailable {
+  fill: $seat-taken-fill;
+  fill-opacity: .9;
+  stroke: $seat-taken-ink;
+  stroke-width: 1.5;
+  stroke-opacity: 1;
+}
+
+.seat.available:hover, .seat.assigned:hover {
+  fill: $seat-hover-fill;
+  fill-opacity: .3;
+}
+
+.seat.assigned {
+  fill: $seat-assigned-fill;
+  fill-opacity: .8;
+}
+
+// Marks drawn after each circle. They never take the pointer, so hover and
+// clicks land on the circle underneath.
+.seat-x,
+.seat-icon {
+  pointer-events: none;
+}
+
+// The taken cross: hidden unless the seat before it is taken.
+.seat-x {
+  display: none;
+  fill: none;
+  stroke: $seat-taken-ink;
+  stroke-linecap: round;
+}
+
+.seat.unavailable ~ .seat-x {
+  display: inline;
+}
+
+// Wheelchair icon (the symbol strokes in currentColor). A taken wheelchair
+// seat shows the cross instead.
+.seat-icon {
+  color: $seat-icon-color;
+}
+
+.seat.unavailable ~ .seat-icon {
+  display: none;
+}
+
+// Legend under the map, drawn with the same seat classes.
+.seat-legend {
+  padding: .5rem 0 0;
+  font-size: .85rem;
+  line-height: 1.3;
+}
+
+.seat-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seat-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin: 0;
+}
+
+// Beats `.seating-layout__map svg { display: block }` on the public page.
+.seat-legend .seat-legend__swatch {
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  overflow: visible;
+}
+
+.seat-legend .seat {
+  pointer-events: none;
+}
+
+// The legend's wheelchair entry has no circle, so its icon takes the legend
+// text colour instead of the map's white. Only this swatch; the Removable and
+// Overflow swatches keep their circles and the white icon.
+.seat-legend .seat-legend__swatch--icon-only .seat-icon {
+  color: inherit;
+}
+
+// Hides the wheelchair block in the ticket-class dialog. Deliberately not
+// Foundation's .hide: the public pages do not always load it, and it is
+// !important, which jQuery's show() cannot override.
+.wheelchair-option--hidden {
+  display: none;
+}
+
+// The wheelchair choice in the ticket-class dialog: a plain fieldset, styled
+// here because the public pages do not load Foundation's form styles.
+.wheelchair-option {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.wheelchair-option__legend {
+  margin-bottom: .25rem;
+  padding: 0;
+}
+
+.wheelchair-option__choice {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: .2rem 0;
+
+  input,
+  label {
+    margin: 0;
+  }
+}
