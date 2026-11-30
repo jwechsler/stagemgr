@@ -11,9 +11,9 @@ class HouseCount < Metric
     self.held_seats = calculate_held_seats
     self.comp_seats = calculate_comp_seats
     # available = capacity minus every seat currently occupied (sold + on hold +
-    # in-progress + exchanging + releasing). performance.seats_occupied is the
-    # preferred alias of the original #seats_held and returns the same figure.
-    self.available_seats = performance.production.capacity - performance.seats_occupied
+    # in-progress + exchanging + releasing) and every seat held by the house:
+    # Performance#seats_available, the live figure this caches.
+    self.available_seats = performance.seats_available
     self.max_ticket_price = calculate_max_ticket_price
     self.min_ticket_price = calculate_min_ticket_price
     self.sold_out = calculate_sold_out
@@ -35,9 +35,12 @@ class HouseCount < Metric
   # Performance. The names below describe each column in the shared seat
   # vocabulary; they read the existing columns unchanged.
   #
-  #   seats_on_hold   -> held_seats      (box-office HOLD orders only)
+  #   seats_on_hold   -> held_seats      (box-office HOLD orders, plus seats
+  #                                       held by the house: overflow seats,
+  #                                       Performance#house_held_seats)
   #   seats_sold      -> sold_seats      (settled / paid orders)
-  #   seats_available -> available_seats (capacity minus all occupied seats)
+  #   seats_available -> available_seats (capacity minus all occupied and
+  #                                       house-held seats)
   #   seats_total     -> total_seats     (production capacity at snapshot time)
   def seats_on_hold
     held_seats
@@ -177,14 +180,16 @@ class HouseCount < Metric
   end
 
   # Count ticket_count from TicketLineItem joined to orders in Hold status
-  # where ticket_class.holds_seats = true, for this performance
+  # where ticket_class.holds_seats = true, for this performance, plus the
+  # seats held by the house (no order; an overflow seat can never be sold
+  # while held, so sellable_seats must leave it out).
   def calculate_held_seats
     TicketLineItem.where(
       'ticket_classes.holds_seats = ? and orders.status in (?) and orders.performance_id = ?',
       true,
       Order::HELD_STATUSES,
       performance.id
-    ).includes(:order, :ticket_class).sum(:ticket_count)
+    ).includes(:order, :ticket_class).sum(:ticket_count) + performance.house_held_seats
   end
 
   # Find the maximum ticket_price from ticket_classes for this performance where

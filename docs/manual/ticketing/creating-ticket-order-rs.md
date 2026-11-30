@@ -66,7 +66,7 @@ When a ticket class is configured as a **Donation** type, the popup shows a **pr
 
 After selecting seats, the Selected Seats list updates live with the per-seat prices and a running total:
 
-![Selected Seats panel showing three seats with different ticket classes and prices, and the seat map highlighting them](../assets/images/screenshots/ticketing-admin-rs-populated.png)
+![Selected Seats panel listing three seats with their ticket class, price and total, and the seat map highlighting them, one in the wheelchair row](../assets/images/screenshots/ticketing-admin-rs-populated.png)
 
 ### Step 4: Special Requests vs. Seat Selection
 
@@ -78,7 +78,7 @@ For reserved seating, accessibility needs are handled differently than general a
 | System assigns accessible seating | Staff chooses specific wheelchair or accessible locations |
 
 !!! warning "Accessibility"
-    Accessible seats are marked on the seat map. When a patron requires wheelchair seating, select the designated wheelchair locations rather than using the special request dropdown. The seat map visually identifies accessible positions.
+    Wheelchair positions carry a wheelchair icon on the seat map. For a patron who uses a wheelchair, click a seat with the wheelchair icon and pick *I will remain in my wheelchair* or *I use a wheelchair and will transfer to the seat* in the ticket type popup rather than using the special request dropdown. Remaining records a wheelchair space on the seat and, once the order is completed, holds the seat its block gives up for the wheelchair; transferring is recorded on the seat and sent to the box office but holds nothing. See [Wheelchair Seating](seat-selection.md#wheelchair-seating).
 
 ### Step 5: Apply Special Offer (Optional)
 
@@ -142,7 +142,7 @@ The patron calls wanting specific seats. Open the seat map, find the requested s
 The patron has no seat preference. Select the best available seats based on house conventions (center first, then fill outward). Complete the order as normal.
 
 ### Wheelchair Seating
-Identify the designated wheelchair positions on the seat map. Select those seats. Assign the appropriate ticket class.
+Find the seats with the wheelchair icon on the seat map. Click one, choose whether the patron will remain in their wheelchair or transfer to the seat, and select the ticket class. Seat any companions next to it as usual. If the patron mentions the wheelchair only after the order is placed, use the **Wheelchair:** line on the order page instead; see [Wheelchair Seating](seat-selection.md#wheelchair-on-an-existing-order).
 
 ### Season Ticket Holder
 For patrons with season subscriptions, their preferred seats may already be on hold. Convert the hold to a sale by processing payment. See [Hold Orders](hold-orders.md).

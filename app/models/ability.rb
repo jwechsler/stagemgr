@@ -37,6 +37,9 @@ class Ability
     end
 
     can %i[create update update_notes quickview new_for_production], TicketOrder
+    # Wheelchair in use on an order's seat: the order page's Tickets box, the
+    # same staff who get its Update seating (Change Seating) control.
+    can :set_wheelchair, TicketOrder
     can :seat_unlimited, SeatAssignment
     can %i[create hold_existing], TicketOrder
     can :prehold, TicketOrder do |order|

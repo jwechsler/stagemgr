@@ -418,4 +418,146 @@ RSpec.describe SeatGeometryImport do
       expect(existing.reload.origin_x).to eq(1)
     end
   end
+
+  describe '#call with the block column and wheelchair features' do
+    def existing_seat(**attributes)
+      FactoryBot.create(:seat, seat_map: seat_map, location: 'AA1', row: 'AA', seat_number: 1, **attributes)
+    end
+
+    it 'keeps an existing block code when the block column is absent' do
+      existing_seat(feature: 'wheelchair', block_code: 'W1')
+
+      result = import(<<~CSV).call
+        #{header}
+        AA1,AA,1,10,10,5,5,wheelchair
+      CSV
+
+      expect(result.imported_count).to eq(1)
+      expect(seat('AA1').block_code).to eq('W1')
+    end
+
+    it 'sets the block code, upcased, when the block column is present' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,wheelchair, w1
+      CSV
+
+      expect(result.imported_count).to eq(1)
+      expect(seat('AA1').block_code).to eq('W1')
+    end
+
+    it 'clears the block code when the block column is present but blank' do
+      existing_seat(feature: 'wheelchair', block_code: 'W1')
+
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,wheelchair,
+      CSV
+
+      expect(result.imported_count).to eq(1)
+      expect(seat('AA1').block_code).to be_nil
+    end
+
+    it 'matches features case-insensitively and stores them normalised' do
+      result = import(<<~CSV).call
+        #{header}
+        AA1,AA,1,10,10,5,5,Wheelchair
+        AA2,AA,2,20,10,5,5," REMOVABLE "
+      CSV
+
+      expect(result.skipped_rows).to be_empty
+      expect(seat('AA1').feature).to eq('wheelchair')
+      expect(seat('AA2').feature).to eq('removable')
+    end
+
+    it 'skips and reports a row with an unknown feature, importing the other rows' do
+      result = import(<<~CSV).call
+        #{header}
+        AA1,AA,1,10,10,5,5,Accessible
+        AA2,AA,2,20,10,5,5,wheelchair
+      CSV
+
+      expect(result.imported_count).to eq(1)
+      expect(seat('AA1')).to be_nil
+      expect(seat('AA2').feature).to eq('wheelchair')
+      expect(result.skipped_rows.map(&:location)).to eq(['AA1'])
+      expect(result.skipped_rows.first.reason).to include('Feature must be one of wheelchair, removable, overflow')
+      expect(result.skipped_message).to include('line 2 (location AA1)')
+    end
+
+    it 'skips and reports an overflow row without a block' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,overflow,
+        AA2,AA,2,20,10,5,5,,
+      CSV
+
+      expect(result.imported_count).to eq(1)
+      expect(seat('AA1')).to be_nil
+      expect(result.skipped_rows.map(&:location)).to eq(['AA1'])
+      expect(result.skipped_rows.first.reason).to include('Block code is required on an overflow seat')
+    end
+
+    it 'imports an unbacked overflow block and reports it in the result and the warning' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,overflow,W2
+        AA2,AA,2,20,10,5,5,overflow,W1
+        AA3,AA,3,30,10,5,5,wheelchair,W3
+        AA4,AA,4,40,10,5,5,overflow,W3
+      CSV
+
+      expect(result.imported_count).to eq(4)
+      expect(result.skipped_rows).to be_empty
+      expect(result.unbacked_overflow_blocks).to eq(%w[W1 W2])
+      expect(result.unbacked_overflow_blocks_message).to eq(
+        'Blocks W1, W2 have an overflow seat but no wheelchair or removable seat. Tag one in the seat map editor.'
+      )
+      expect(result.warning_message).to eq(result.unbacked_overflow_blocks_message)
+    end
+
+    it 'uses the singular wording for one unbacked block' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,overflow,W1
+      CSV
+
+      expect(result.unbacked_overflow_blocks_message).to eq(
+        'Block W1 has an overflow seat but no wheelchair or removable seat. Tag one in the seat map editor.'
+      )
+    end
+
+    it 'counts wheelchair seats already on the map when checking blocks' do
+      existing_seat(feature: 'removable', block_code: 'W1')
+
+      result = import(<<~CSV).call
+        #{header},block
+        AA2,AA,2,20,10,5,5,overflow,W1
+      CSV
+
+      expect(result.unbacked_overflow_blocks).to eq([])
+    end
+
+    it 'has no warning message when nothing was skipped and every block is backed' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,wheelchair,W1
+        AA2,AA,2,20,10,5,5,overflow,W1
+      CSV
+
+      expect(result.unbacked_overflow_blocks).to eq([])
+      expect(result.warning_message).to be_nil
+    end
+
+    it 'combines the skipped-rows and unbacked-block messages in the warning' do
+      result = import(<<~CSV).call
+        #{header},block
+        AA1,AA,1,10,10,5,5,overflow,W1
+        AA2,AA,2,20,10,5,5,Accessible,
+      CSV
+
+      expect(result.warning_message).to eq("#{result.skipped_message} #{result.unbacked_overflow_blocks_message}")
+      expect(result.warning_message).to include('1 row was skipped', 'Block W1 has an overflow seat')
+    end
+  end
 end

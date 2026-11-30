@@ -8,7 +8,9 @@
   .cell.small-12.medium-6
     %div#seatmap-area
       - unless order_form.object.performance_id.nil?
-        = render partial:"/seat_assignments/available_seatmap", locals:{ticket_order_uuid: order_form.object.uuid, performance: order_form.object.performance}
+        = render partial: '/seat_assignments/available_seatmap',
+                 locals: { ticket_order_uuid: order_form.object.uuid, performance: order_form.object.performance,
+                           staff_view: can?(:view_backend_classes, TicketClassAllocation) }
       - else
         = order_production.seat_map.decorate.base_image_map
 

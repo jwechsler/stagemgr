@@ -57,14 +57,19 @@ class SeatRelease
     links.update_all(seat_assignment_id: nil, updated_at: now)
   end
 
+  # Released seats may end a block's wheelchair use or free an overflow seat,
+  # so their performances' overflow holds are recomputed (OverflowHold).
   def release_seats(now)
     return 0 if @order.uuid.blank?
 
     seats = SeatAssignment.where(order_uuid: @order.uuid, status: HELD_SEAT_STATUSES)
     seats = seats.where.not(performance_id: @keep_performance_id) unless @keep_performance_id.nil?
-    seats.update_all(
+    performance_ids = seats.distinct.pluck(:performance_id)
+    released = seats.update_all(
       status: SeatAssignment::AVAILABLE, order_uuid: nil, order_id: nil, ticket_class_id: nil,
       price_override: nil, accessibility: nil, updated_at: now
     )
+    OverflowHold.sync(performance_ids)
+    released
   end
 end

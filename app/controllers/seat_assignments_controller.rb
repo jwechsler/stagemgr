@@ -18,8 +18,11 @@ class SeatAssignmentsController < ApplicationController
   def index
     respond_to do |format|
       format.html do
+        # Publicly routed: the staff markers follow the signed-in user's
+        # ability (the one that unlocks backend ticket classes), never a param.
         render partial: 'available_seatmap',
-               locals: { ticket_order_uuid: params[:ticket_order_uuid], performance: performance }
+               locals: { ticket_order_uuid: params[:ticket_order_uuid], performance: performance,
+                         staff_view: can?(:view_backend_classes, TicketClassAllocation) }
       end
       format.json do
         render json: seat_assignments.map { |sa|
@@ -39,11 +42,14 @@ class SeatAssignmentsController < ApplicationController
         order_uuid = params[:order_uuid]
         ticket_class_id = params[:ticket_class_id]
         max_tickets = params[:max_tickets]
-        accessible_setting = params[:accessible]
         price_override = parse_price_override(params[:price_override], ticket_class_id)
         unless order_uuid.nil?
           max_seatable = can?(:seat_unlimited, SeatAssignment) ? 9999 : 20
           sa = SeatAssignment.find(params[:id])
+          # Only a featured seat (wheelchair, removable or overflow) can be
+          # booked for a wheelchair user (remains in or transfers from their
+          # chair); any other value or seat stores nothing.
+          accessible_setting = SeatAssignment.accessibility_value(params[:accessible]) if sa.seat.accessible?
 
           # Zoned pricing: reject before any mutation so a mismatch leaves no
           # state behind (no held seat, no TLI, no price_override). There is
@@ -187,9 +193,13 @@ class SeatAssignmentsController < ApplicationController
       end
       format.json do
         order_uuid = params[:order_uuid]
-        SeatAssignment.where('order_uuid = :order_uuid and status = :temp_assignment and performance_id <> :performance_id',
-                             order_uuid: order_uuid, temp_assignment: SeatAssignment::TEMPORARY,
-                             performance_id: params['exclude_performance_id'].to_i).update_all(order_uuid: nil, updated_at: Time.now, status: SeatAssignment::AVAILABLE)
+        holds = SeatAssignment.where('order_uuid = :order_uuid and status = :temp_assignment and performance_id <> :performance_id',
+                                     order_uuid: order_uuid, temp_assignment: SeatAssignment::TEMPORARY,
+                                     performance_id: params['exclude_performance_id'].to_i)
+        performance_ids = holds.distinct.pluck(:performance_id)
+        holds.update_all(order_uuid: nil, updated_at: Time.now, status: SeatAssignment::AVAILABLE)
+        # A freed overflow seat in a block in use is held, not put back on sale.
+        OverflowHold.sync(performance_ids)
         render json: { status: 'released' }
       end
     end

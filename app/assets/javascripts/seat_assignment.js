@@ -1,5 +1,8 @@
 //= require seat_map
 
+// Class that hides the wheelchair block in the ticket-class dialog.
+var WHEELCHAIR_OPTION_HIDDEN = 'wheelchair-option--hidden'
+
 function count_assigned() {
   count = 0
   $("#seatingmap area").each(function () {
@@ -86,12 +89,11 @@ function initialize_seating_assignment() {
     switch (starting_status) {
       case "available":
         $("#seat-location").text($(this).data('location'));
-        accessible = $(this).data('accessible')
-        if (accessible) {
-          $("#accessible").show()
-        } else {
-          $("#accessible").hide()
-        }
+        var accessible = $(this).data('accessible')
+        // Show the wheelchair block only for a seat that can take a wheelchair.
+        $("#accessible").toggleClass(WHEELCHAIR_OPTION_HIDDEN, !accessible)
+        // The choice never carries over from the previous seat.
+        $("#convert-accessible-none").prop('checked', true)
 
         $("#ticket-modal").data('assignment-id', $( this ).data('assignment-id'));
         filter_ticket_selector_by_zone(String($(this).data('zone') || ''));
@@ -177,13 +179,13 @@ function initialize_seating_assignment() {
     // click lands before the modal finishes closing) sends no second reserve.
     var $modal = $('#ticket-modal')
     var assignment_id = $modal.data('assignment-id')
+    // Read before the modal closes; test the class, not :visible.
+    var accessible_setting = $("#accessible").hasClass(WHEELCHAIR_OPTION_HIDDEN) ? "" : ($("input[name='convert-accessible']:checked").val() || "")
     $modal.data('assignment-id', 'none')
     $modal.foundation('close');
     if (assignment_id == null || assignment_id === 'none' || is_seat_pending(assignment_id)) { return; }
     mark_seat_pending(assignment_id)
     var reserve_performance_id = $("#performance_id").val()
-    accessible_setting = ($("#convert-accessible").is(":checked") && $("#accessible").is(":visible")) ? $("#convert-accessible").val() : ""
-    console.log("accessible is " + accessible_setting)
     $.post( reserve_url(),
       { 'id': assignment_id,
          'order_uuid': ticket_order_id(),
