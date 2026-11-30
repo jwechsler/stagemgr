@@ -4315,6 +4315,7 @@
 <h3 id="availability-calculations">Availability Calculations<a class="headerlink" href="#availability-calculations" title="Permanent link">&para;</a></h3>
 <p>Each performance's available seats are calculated as:</p>
 <p><strong>Seats available = Capacity - Tickets sold - Tickets held</strong></p>
+<p>For reserved seating, tickets held includes any seats <a href="../../setup/seat-maps/#overflow-holds">held automatically for a wheelchair</a>: they stay part of the capacity but cannot be sold while held.</p>
 <p>This number appears in the performance list, the public-facing purchase page, and the house count display.</p>
 <h3 id="house-counts">House Counts<a class="headerlink" href="#house-counts" title="Permanent link">&para;</a></h3>
 <p>The house count for each performance uses the production capacity as its <strong>total seats</strong> figure. House count metrics include:</p>
@@ -4336,7 +4337,7 @@
 </tr>
 <tr>
 <td>Tickets held</td>
-<td>Count of held orders</td>
+<td>Count of held orders, plus seats held for a wheelchair</td>
 </tr>
 <tr>
 <td>Seats remaining</td>
@@ -4376,7 +4377,7 @@
 <li>Check the seat map in <strong>Options &gt; Venues &gt; [Venue] &gt; [Seat Map]</strong></li>
 <li>Count the seats -- the capacity equals the total seat count in the map</li>
 <li>Verify that all expected seats exist and none were accidentally deleted</li>
-<li>Remember that wheelchair/accessible positions count as seats for capacity purposes</li>
+<li>Remember that wheelchair, removable and overflow seats all count as seats for capacity purposes, including seats while they are held for a wheelchair</li>
 </ol>
 <h3 id="capacity-changed-unexpectedly">Capacity Changed Unexpectedly<a class="headerlink" href="#capacity-changed-unexpectedly" title="Permanent link">&para;</a></h3>
 <p>If the capacity value seems to have changed without your intervention:</p>

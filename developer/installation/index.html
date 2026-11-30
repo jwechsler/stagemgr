@@ -4310,7 +4310,7 @@ sessions do not survive a restart.</p>
 <div class="admonition note">
 <p class="admonition-title">Always <code>-u app</code></p>
 <p><code>docker compose exec</code> runs as <strong>root</strong> by default, and anything root writes
-into the bind mount (<code>log/</code>, <code>tmp/</code>, <code>public/packs</code>) is then owned by root
+into the bind mount (<code>log/</code>, <code>tmp/</code>, <code>app/assets/builds</code>) is then owned by root
 on your host too. <code>-u app</code> runs as the same user Passenger and the Resque
 workers use. Gems resolve either way -- the image puts the app's RVM gemset
 on <code>PATH</code>, <code>GEM_HOME</code> and <code>GEM_PATH</code> for non-login shells, which is what
@@ -4405,8 +4405,11 @@ exists:</p>
 <li><code>bundle install</code>.</li>
 <li><code>rake setup:config</code> -- scaffolds <code>config/*.yml</code> and <code>.env</code> from the templates.</li>
 <li><strong>Production only:</strong> <code>rake setup:doctor</code>, and refuses to serve if it fails.</li>
-<li><code>yarn install</code> and <code>rails webpacker:compile</code> (plus <code>assets:precompile</code> in
-   production).</li>
+<li><code>yarn install</code> and <code>yarn build</code>, which bundles the seat map editor with
+   esbuild into <code>app/assets/builds/</code> for Sprockets to serve (plus
+   <code>assets:precompile</code> in production). Nothing rebuilds the bundle on request:
+   while editing <code>app/javascript/</code>, run
+   <code>docker compose exec -u app stagemgr bash -c "yarn build --watch"</code>.</li>
 <li><code>rake setup:bootstrap</code> -- create the database, load <code>db/schema.rb</code>, migrate,
    seed if there are no users. Controlled by <code>DB_PREPARE_ON_BOOT</code>.</li>
 <li>Installs the Nginx site config: foundation mode if <code>/var/www/foundation-dist</code>
@@ -4499,19 +4502,26 @@ pass <code>--force</code>, and keeps the branch.</p>
 <li>The checkout is bind-mounted at <code>/var/www/stagemgr</code>. <code>config/*.yml</code>, <code>.env</code>,
   encryption keys and <code>sites/&lt;slug&gt;/</code> are read straight out of your working
   tree; <strong>nothing is baked into the image</strong>.</li>
-<li>Gems live in the image's RVM gemset (<code>ruby-3.2.2@stagemgr</code>), backed by the
-  <code>bundle-cache</code> named volume -- never in <code>vendor/bundle</code>, so the container never
-  writes into the checkout. The image's Ruby (3.2.2) comes from the phusion
-  base image and is independent of <code>.ruby-version</code>, which only the native
-  install and CI read; a login shell (<code>bash -lc</code>) in the container warns that
-  ruby-3.2.11 is not installed, which you can ignore -- use <code>bash -c</code>, as the
-  everyday commands do.</li>
+<li>Gems live in the image's RVM gemset (<code>ruby-3.3.12@stagemgr</code>), backed by the
+  <code>bundle-cache-ruby33</code> named volume -- never in <code>vendor/bundle</code>, so the
+  container never writes into the checkout. The image's Ruby (3.3.12) comes
+  from the phusion base image; its patch level is independent of
+  <code>.ruby-version</code>, which only the native install and CI read. When the two
+  differ, a login shell (<code>bash -lc</code>) in the container warns that the
+  <code>.ruby-version</code> patch release is not installed, which you can ignore -- use
+  <code>bash -c</code>, as the everyday commands do.</li>
+<li>The volume name carries the Ruby minor version, so a Ruby upgrade starts
+  from an empty gemset: the entrypoint's <code>bundle install</code> fills it on the first
+  start after <code>docker compose up -d --build</code> (a few minutes; watch with
+  <code>docker compose logs -f stagemgr</code>). The previous volume (<code>bundle-cache</code> for
+  Ruby 3.2) is left in place, unused; remove it with
+  <code>docker volume rm &lt;project&gt;_bundle-cache</code> once you no longer need to go back.</li>
 <li><code>node_modules</code> is a named volume too: it has to sit in-tree for
-  yarn/webpacker resolution, but the builds are Linux ones and must not
-  overwrite your host's.</li>
+  yarn/esbuild and the Sprockets asset path, but the builds are Linux ones and
+  must not overwrite your host's.</li>
 </ul>
 <p>On Linux, files the container writes into the bind mount (<code>log/</code>, <code>tmp/</code>,
-<code>public/packs</code>) come back owned by uid 9999. Set <code>HOST_UID</code> and <code>HOST_GID</code> in
+<code>app/assets/builds</code>) come back owned by uid 9999. Set <code>HOST_UID</code> and <code>HOST_GID</code> in
 <code>.env</code> to your own <code>id -u</code>/<code>id -g</code> and the entrypoint renumbers its <code>app</code> user
 to match. Unnecessary on Docker Desktop.</p>
 <h3 id="running-the-container-in-production-mode">Running the container in production mode<a class="headerlink" href="#running-the-container-in-production-mode" title="Permanent link">&para;</a></h3>
@@ -4545,12 +4555,12 @@ brew<span class="w"> </span>services<span class="w"> </span>start<span class="w"
 <p><code>libvips</code> is not optional: <code>ruby-vips</code> loads <code>libvips.so</code> at boot, so the app
 will not start without it.</p>
 <h3 id="2-ruby-and-node">2. Ruby and Node<a class="headerlink" href="#2-ruby-and-node" title="Permanent link">&para;</a></h3>
-<p>Ruby <strong>3.2.11</strong> (<code>.ruby-version</code>) and Node <strong>22</strong> (<code>.nvmrc</code>), under whichever
-version manager you use. Any 3.2.x patch release works; the Gemfile does not
+<p>Ruby <strong>3.3.12</strong> (<code>.ruby-version</code>) and Node <strong>22</strong> (<code>.nvmrc</code>), under whichever
+version manager you use. Any 3.3.x patch release works; the Gemfile does not
 pin a Ruby version.</p>
-<div class="highlight"><pre><span></span><code>rbenv<span class="w"> </span>install<span class="w"> </span><span class="m">3</span>.2.11<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rbenv<span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="m">3</span>.2.11<span class="w"> </span><span class="c1"># or asdf / rvm</span>
+<div class="highlight"><pre><span></span><code>rbenv<span class="w"> </span>install<span class="w"> </span><span class="m">3</span>.3.12<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rbenv<span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="m">3</span>.3.12<span class="w"> </span><span class="c1"># or asdf / rvm</span>
 nvm<span class="w"> </span>install<span class="w"> </span><span class="m">22</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nvm<span class="w"> </span>use<span class="w"> </span><span class="m">22</span>
-gem<span class="w"> </span>install<span class="w"> </span>bundler:2.4.10<span class="w">                 </span><span class="c1"># the version in Gemfile.lock</span>
+gem<span class="w"> </span>install<span class="w"> </span>bundler:2.5.22<span class="w">                 </span><span class="c1"># the version in Gemfile.lock</span>
 npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>yarn
 </code></pre></div>
 <h3 id="3-clone-and-configure">3. Clone and configure<a class="headerlink" href="#3-clone-and-configure" title="Permanent link">&para;</a></h3>
@@ -4558,6 +4568,7 @@ npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </s
 <span class="nb">cd</span><span class="w"> </span>stagemgr
 bundle<span class="w"> </span>install
 yarn<span class="w"> </span>install
+yarn<span class="w"> </span>build<span class="w">                        </span><span class="c1"># seat map editor bundle -&gt; app/assets/builds/</span>
 bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>rake<span class="w"> </span>setup:config<span class="w">     </span><span class="c1"># config/*.yml and .env from the templates</span>
 </code></pre></div>
 <p><code>.env.example</code>'s defaults are native-friendly -- <code>DATABASE_HOST=127.0.0.1</code>,
@@ -4583,6 +4594,10 @@ bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>rake<span class="w"> </span>environment<span class="w"> </span>resque:scheduler<span class="w">       </span><span class="c1"># recurring jobs</span>
 </code></pre></div>
 <p>Browse to <a href="http://localhost:8080/login">http://localhost:8080/login</a>.</p>
+<p>Nothing rebuilds the esbuild bundle on request. While editing
+<code>app/javascript/</code>, keep <code>yarn build --watch</code> running as a fourth process.
+<code>rspec</code> and <code>cucumber</code> build it themselves when it is missing or older than its
+sources.</p>
 <p>Puma stays in the <code>Gemfile</code> for exactly this -- <code>rails server</code> on a native
 install. Passenger is what serves the app in Docker and in production.</p>
 <h2 id="the-theater-wit-workspace">The Theater Wit workspace<a class="headerlink" href="#the-theater-wit-workspace" title="Permanent link">&para;</a></h2>
@@ -4598,7 +4613,8 @@ site, in a workspace of peer checkouts (<code>site/</code>, <code>stagemgr/</cod
   <code>app/views/layouts/ext_site_wrapper.html.erb</code> -- Rails needs a handler
   extension on a layout and the Foundation build emits plain <code>.html</code>.
   <code>config/server.yml</code> must set <code>sub_uri: /tickets</code> and
-  <code>ext_site_wrapper: ext_site_wrapper</code> to agree with it.</li>
+  <code>ext_site_wrapper: ext_site_wrapper</code> to agree with it. What that layout
+  must contain is in <a href="../configuration/#site-wrapper-layouts">Site wrapper layouts</a>.</li>
 <li><strong><code>site/</code>'s Compose file layers on top of this one.</strong> <code>stagemgr</code>'s
   <code>docker-compose.yml</code> is the primary stack; the workspace adds the <code>foundation</code>
   service and Theater Wit's own mounts on top of it rather than defining a

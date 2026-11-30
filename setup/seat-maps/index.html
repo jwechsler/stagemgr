@@ -599,6 +599,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Creating a Seat Map">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-base-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Base Image
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -646,6 +663,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#what-you-see-after-an-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What You See After an Import
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -685,11 +713,61 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#accessible-seating" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wheelchair-seats-blocks-and-overflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Accessible Seating
+        Wheelchair Seats, Blocks and Overflow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Wheelchair Seats, Blocks and Overflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#seat-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seat Features
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#booking-a-wheelchair-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Booking a Wheelchair Space
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#overflow-holds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overflow Holds
       
     </span>
   </a>
@@ -4246,7 +4324,7 @@
 </ul>
 <p>When a seat map is assigned to a production, that production becomes a <strong>reserved seating</strong> production -- patrons select specific seats during ticket purchase. The production's capacity is automatically set to the number of seats in the assigned seat map.</p>
 <h2 id="creating-a-seat-map">Creating a Seat Map<a class="headerlink" href="#creating-a-seat-map" title="Permanent link">&para;</a></h2>
-<p><img alt="The seat map edit form with label, image upload, and geometry file fields" src="../../assets/images/screenshots/setup-seat-map-form.png" /></p>
+<p><img alt="The seat map edit form with label, image upload, geometry file and Present as zoned fields" src="../../assets/images/screenshots/setup-seat-map-form.png" /></p>
 <ol>
 <li>Navigate to the seat maps list</li>
 <li>Click <strong>New Seat Map</strong></li>
@@ -4269,7 +4347,7 @@
 <tr>
 <td><strong>Seating Map Image</strong></td>
 <td>Yes</td>
-<td>Upload an image file (JPG, PNG, GIF) showing the venue layout. Recommended size: <strong>1200x900 pixels</strong>. This image is displayed as the background when patrons and staff select seats.</td>
+<td>Upload an image file (JPG, PNG, GIF) showing the venue layout. Recommended size: <strong>1200x900 pixels</strong>. This image is displayed as the background when patrons and staff select seats. See <a href="#the-base-image">The Base Image</a>.</td>
 </tr>
 <tr>
 <td><strong>Seating Geometry File</strong></td>
@@ -4279,16 +4357,24 @@
 <tr>
 <td><strong>Present as zoned</strong></td>
 <td>No</td>
-<td>When checked, seating displays color each seat's border by its zone. Visual only -- zone matching rules always apply. See <a href="../seat-map-editor/#seat-zones-and-zoned-pricing">Seat Zones and Zoned Pricing</a>.</td>
+<td>When checked, seating displays fill each available seat with its zone's color. Visual only -- zone matching rules always apply. See <a href="../seat-map-editor/#seat-zones-and-zoned-pricing">Seat Zones and Zoned Pricing</a>.</td>
 </tr>
 </tbody>
 </table>
 <ol>
 <li>Click <strong>Create Seat Map</strong></li>
 </ol>
+<h3 id="the-base-image">The Base Image<a class="headerlink" href="#the-base-image" title="Permanent link">&para;</a></h3>
+<p>The base image shows the room: the stage, aisles, walls and any section names. The seats themselves, and everything about them, are drawn over it from the seat data:</p>
+<ul>
+<li><strong>Do not draw wheelchair symbols on the base image.</strong> Every seat map draws the wheelchair icon on each wheelchair, removable and overflow seat from its <code>feature</code> (see <a href="#wheelchair-seats-blocks-and-overflow">Wheelchair Seats, Blocks and Overflow</a>). A symbol printed on the image would show beside the icon and would stay put if the seat's feature changed.</li>
+<li><strong>Give wheelchair seats the same size as the other seats</strong> in the room, lined up with their row. The icon is scaled to the seat's circle, so a small circle gives a small icon.</li>
+</ul>
 <h2 id="seat-geometry-csv-format">Seat Geometry CSV Format<a class="headerlink" href="#seat-geometry-csv-format" title="Permanent link">&para;</a></h2>
-<p>The geometry CSV file defines the position and properties of each seat. Each row in the CSV creates one seat.</p>
+<p>The geometry CSV file defines the position and properties of each seat. Each row in the CSV creates one seat, drawn on the map as a <strong>circle</strong>.</p>
+<p>The first row must be a header row naming the columns. Columns can be in any order.</p>
 <h3 id="required-columns">Required Columns<a class="headerlink" href="#required-columns" title="Permanent link">&para;</a></h3>
+<p>All eight of these column headers must be present in the file, even when a column's values are left blank. If one is missing, nothing is imported and a message names the missing column.</p>
 <table>
 <thead>
 <tr>
@@ -4300,21 +4386,47 @@
 <tbody>
 <tr>
 <td><code>location</code></td>
-<td>Unique seat identifier</td>
+<td>Unique seat identifier. Must be filled in and unique within the seat map.</td>
 <td><code>A1</code>, <code>B12</code>, <code>AA3</code></td>
 </tr>
 <tr>
 <td><code>row</code></td>
-<td>Row designation</td>
+<td>Row designation. Must be filled in.</td>
 <td><code>A</code>, <code>B</code>, <code>AA</code></td>
 </tr>
 <tr>
 <td><code>sequence</code></td>
-<td>Seat number within the row</td>
+<td>Seat number within the row. Must be a whole number of 1 or more.</td>
 <td><code>1</code>, <code>2</code>, <code>12</code></td>
+</tr>
+<tr>
+<td><code>origin-x</code></td>
+<td>X coordinate of the <strong>center</strong> of the seat's circle, in pixels from the left edge of the map image. Must be a whole number of 0 or more.</td>
+<td><code>150</code></td>
+</tr>
+<tr>
+<td><code>origin-y</code></td>
+<td>Y coordinate of the <strong>center</strong> of the seat's circle, in pixels from the top edge of the map image. Must be a whole number of 0 or more.</td>
+<td><code>300</code></td>
+</tr>
+<tr>
+<td><code>width</code></td>
+<td><strong>Radius</strong> of the seat's circle in pixels (not its full width). A seat with <code>width</code> 10 is drawn 20 pixels across. Must be a whole number of 1 or more.</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>height</code></td>
+<td>Not used when drawing the seat. The column must be present; repeat the <code>width</code> value or leave it blank.</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>feature</code></td>
+<td>The seat's feature: <code>wheelchair</code>, <code>removable</code> or <code>overflow</code>, in any mix of upper and lower case. Leave blank for an ordinary seat. Any other value skips the row. See <a href="#wheelchair-seats-blocks-and-overflow">Wheelchair Seats, Blocks and Overflow</a>.</td>
+<td><code>wheelchair</code></td>
 </tr>
 </tbody>
 </table>
+<p>Coordinates are measured in pixels of the uploaded map image at its original size, so a seat at <code>origin-x</code> 150, <code>origin-y</code> 300 is centered 150 pixels from the left and 300 pixels down from the top of the image.</p>
 <h3 id="optional-columns">Optional Columns<a class="headerlink" href="#optional-columns" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -4326,57 +4438,168 @@
 </thead>
 <tbody>
 <tr>
-<td><code>origin-x</code></td>
-<td>X coordinate (pixels from left) for seat position on the map image</td>
-<td><code>150</code></td>
-</tr>
-<tr>
-<td><code>origin-y</code></td>
-<td>Y coordinate (pixels from top) for seat position on the map image</td>
-<td><code>300</code></td>
-</tr>
-<tr>
-<td><code>width</code></td>
-<td>Width of the seat marker in pixels</td>
-<td><code>20</code></td>
-</tr>
-<tr>
-<td><code>height</code></td>
-<td>Height of the seat marker in pixels</td>
-<td><code>20</code></td>
-</tr>
-<tr>
-<td><code>feature</code></td>
-<td>Accessibility designation -- if set, indicates the seat can be converted to wheelchair accessible</td>
-<td><code>wheelchair</code></td>
-</tr>
-<tr>
 <td><code>zone</code></td>
 <td>Seating zone for <a href="../seat-map-editor/#seat-zones-and-zoned-pricing">zoned pricing</a> (1--2 letters/digits; defaults to <code>A</code>). When the column is absent, re-imports leave existing zones untouched.</td>
 <td><code>B</code></td>
 </tr>
+<tr>
+<td><code>block</code></td>
+<td>Wheelchair <a href="#blocks">block</a> code (1--4 letters/digits). Required on an <code>overflow</code> seat. When the column is absent, re-imports leave existing block codes untouched; when it is present, a blank value clears the seat's block code.</td>
+<td><code>W1</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="example-csv">Example CSV<a class="headerlink" href="#example-csv" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>location,row,sequence,origin-x,origin-y,width,height,feature
-A1,A,1,100,400,20,20,
-A2,A,2,125,400,20,20,
-A3,A,3,150,400,20,20,wheelchair
-B1,B,1,100,430,20,20,
-B2,B,2,125,430,20,20,
+<div class="highlight"><pre><span></span><code>location,row,sequence,origin-x,origin-y,width,height,feature,block
+A1,A,1,100,400,10,10,,
+A2,A,2,125,400,10,10,overflow,W1
+A3,A,3,150,400,10,10,wheelchair,W1
+A4,A,4,175,400,10,10,removable,W1
+B1,B,1,100,430,10,10,,
+B2,B,2,125,430,10,10,,
 </code></pre></div>
+<p>Here each seat is a circle 20 pixels across, and the centers in a row are 25 pixels apart, leaving a 5-pixel gap between neighbors. Seats A2--A4 form block <code>W1</code>: A3 is a wheelchair position, A4 a removable seat, and A2 an overflow seat: a wheelchair booked at A3 or A4 holds A2, and a wheelchair booked at A2 holds A3.</p>
 <div class="admonition tip">
-<p class="admonition-title">Seat Location</p>
-<p>If you leave the <code>location</code> column blank, Stagemgr will automatically generate it by combining the <code>row</code> and <code>sequence</code> values (e.g., row <code>A</code> + sequence <code>1</code> = location <code>A1</code>). Each location must be unique within the seat map.</p>
+<p class="admonition-title">Sizing and spacing</p>
+<p>Because <code>width</code> is a radius, two neighboring seats overlap when their centers are closer together than twice the <code>width</code>. The <a href="../seat-map-editor/">Seat Map Editor</a> shows the same value as <strong>Radius</strong> and lets you adjust it, and drag seats into place, after the import.</p>
 </div>
+<h3 id="what-you-see-after-an-import">What You See After an Import<a class="headerlink" href="#what-you-see-after-an-import" title="Permanent link">&para;</a></h3>
+<p>When the seat map is saved, a message reports how many seats were imported from the file.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A required column header is missing</td>
+<td>Nothing is imported and the seat map is not created or changed. The form is shown again with a message naming the missing column(s).</td>
+</tr>
+<tr>
+<td>The file is empty or cannot be read as a CSV</td>
+<td>Nothing is imported and the seat map is not created or changed. The form is shown again with a message.</td>
+</tr>
+<tr>
+<td>A row has a blank <code>location</code>, <code>row</code> or <code>sequence</code>, an invalid <code>zone</code>, <code>feature</code> or <code>block</code>, an <code>overflow</code> seat with no <code>block</code>, or a <code>sequence</code>, <code>origin-x</code>, <code>origin-y</code> or <code>width</code> that is blank or not a whole number in the allowed range (for example <code>abc</code>, <code>12.5</code>, or a <code>sequence</code> of <code>0</code>)</td>
+<td>That row is skipped and the rest of the file is imported. If the row's location is already on the seat map, that seat is left as it was. A warning lists each skipped row by its line number in the file (the header row is line 1), with its location and the reason. Only the first 10 skipped rows are listed, followed by a count of the rest.</td>
+</tr>
+<tr>
+<td>A block has an overflow seat but no wheelchair or removable seat</td>
+<td>The rows are imported, and a warning names the block. Every block with an overflow seat needs a dedicated wheelchair position, so add a wheelchair or removable seat to the block, or change the overflow seat's feature, in the file or the <a href="../seat-map-editor/#seat-features-and-blocks">Seat Map Editor</a>.</td>
+</tr>
+<tr>
+<td>Two rows share a <code>location</code></td>
+<td>The later row overwrites the earlier one.</td>
+</tr>
+</tbody>
+</table>
+<p>Fix the listed rows in your file and upload it again from the seat map's edit form; rows that already imported are simply updated.</p>
 <h2 id="how-seat-maps-work">How Seat Maps Work<a class="headerlink" href="#how-seat-maps-work" title="Permanent link">&para;</a></h2>
-<p><img alt="A seat map showing the stage and seating geometry with wheelchair-accessible positions" src="../../assets/images/screenshots/setup-seat-map-display.png" /></p>
+<p><img alt="The public seat selector: the stage, rows of available seats in one color, taken seats grey with an X, a front row of wheelchair-accessible seats, and a legend for Available, Your seats, Taken and Wheelchair accessible" src="../../assets/images/screenshots/setup-seat-map-display.png" /></p>
 <h3 id="capacity">Capacity<a class="headerlink" href="#capacity" title="Permanent link">&para;</a></h3>
 <p>A seat map's <strong>capacity</strong> equals the total number of seats it contains. When a production is assigned this seat map, the production's capacity is automatically set to this count -- you cannot manually override it.</p>
 <h3 id="seat-inventory">Seat Inventory<a class="headerlink" href="#seat-inventory" title="Permanent link">&para;</a></h3>
 <p>When a new performance is created for a reserved-seating production, Stagemgr automatically creates a <strong>seat assignment</strong> record for every seat in the map. These assignments track which seats are available, held, or sold for each performance.</p>
-<h3 id="accessible-seating">Accessible Seating<a class="headerlink" href="#accessible-seating" title="Permanent link">&para;</a></h3>
-<p>Seats with a <code>feature</code> value (e.g., <code>wheelchair</code>) are flagged as <strong>accessible</strong>. During ticket sales, box office staff can convert these seats to wheelchair-accessible seating as needed.</p>
+<h2 id="wheelchair-seats-blocks-and-overflow">Wheelchair Seats, Blocks and Overflow<a class="headerlink" href="#wheelchair-seats-blocks-and-overflow" title="Permanent link">&para;</a></h2>
+<h3 id="seat-features">Seat Features<a class="headerlink" href="#seat-features" title="Permanent link">&para;</a></h3>
+<p>Each seat has at most one <strong>feature</strong>, set in the <a href="../seat-map-editor/#seat-features-and-blocks">Seat Map Editor</a> or by the <code>feature</code> column of the geometry CSV:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Meaning</th>
+<th>What patrons see</th>
+<th>What staff see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>(none)</em></td>
+<td>An ordinary seat</td>
+<td>An ordinary seat</td>
+<td>An ordinary seat</td>
+</tr>
+<tr>
+<td><code>wheelchair</code></td>
+<td>A wheelchair position</td>
+<td>The wheelchair icon</td>
+<td>The wheelchair icon</td>
+</tr>
+<tr>
+<td><code>removable</code></td>
+<td>A seat that can be taken out to make room for a wheelchair</td>
+<td>The wheelchair icon, exactly as for <code>wheelchair</code></td>
+<td>The wheelchair icon with a dashed ring while the seat is open</td>
+</tr>
+<tr>
+<td><code>overflow</code></td>
+<td>A seat that makes room in its block for one more wheelchair: while a wheelchair is booked in the block, the block <a href="#overflow-holds">gives up one seat</a> for it</td>
+<td>The wheelchair icon, exactly as for <code>wheelchair</code></td>
+<td>The wheelchair icon with a dotted ring while the seat is open</td>
+</tr>
+</tbody>
+</table>
+<p>A taken or held seat has no ring: it looks like any other taken seat, and hovering over it still names the feature. Wheelchair, removable and overflow seats can all be booked with a wheelchair, and all three offer the wheelchair choice. Any of them can also be sold to a patron who does not use one.</p>
+<h3 id="blocks">Blocks<a class="headerlink" href="#blocks" title="Permanent link">&para;</a></h3>
+<p>A <strong>block</strong> is a group of seats on one seat map that share a <strong>block code</strong> (1--4 letters or digits, for example <code>W1</code>). Blocks matter only where there is an overflow seat: they say which seats are given up when a wheelchair is booked in which positions.</p>
+<ul>
+<li>An overflow seat must have a block code.</li>
+<li>A block with an overflow seat must also have at least one wheelchair or removable seat. The Seat Map Editor refuses to save a map that breaks this rule, and the geometry import warns about it.</li>
+<li>Wheelchair and removable seats do not need a block. One without a block is a wheelchair position with no overflow seats.</li>
+</ul>
+<h3 id="booking-a-wheelchair-space">Booking a Wheelchair Space<a class="headerlink" href="#booking-a-wheelchair-space" title="Permanent link">&para;</a></h3>
+<p>When a patron or staff member picks a wheelchair, removable or overflow seat, the ticket type dialog offers three choices for that seat: <em>I am not using a wheelchair</em> (the default), <em>I use a wheelchair and will transfer to the seat</em>, and <em>I will remain in my wheelchair</em>. Remaining records a <strong>wheelchair space</strong> on that seat, which puts its block in use (below). Transferring is recorded on the seat, shown to staff and sent to the box office, but holds nothing: for the hold rule that seat is like any other patron's seat. See <a href="../../ticketing/seat-selection/#wheelchair-seating">Seat Selection</a> for the booking steps, the emails, and how staff change the setting on an existing order.</p>
+<h3 id="overflow-holds">Overflow Holds<a class="headerlink" href="#overflow-holds" title="Permanent link">&para;</a></h3>
+<p>A block is <strong>in use</strong> for a performance while any of its seats has a wheelchair space on a completed order (Processed or on Hold). A wheelchair space in a shopping cart holds nothing; the hold is placed when the order is completed.</p>
+<p>While a block is in use, each overflow seat in it gives up exactly one seat of the block:</p>
+<ul>
+<li>If the overflow seat is free, it is held itself.</li>
+<li>If a patron already has the overflow seat (the wheelchair is in it, or another patron bought it or has it in their cart), that patron keeps it and another seat of the block is held instead: the free seat nearest to it in label order (on a tie, the lower label). Once a seat is held this way it stays held for as long as it is needed. If the overflow seat comes free again (its patron is refunded, reseated or lets their cart lapse), the overflow seat is held itself and the other seat goes back on sale.</li>
+</ul>
+<p>So a block always seats one wheelchair fewer than it has wheelchair-capable seats, wherever the wheelchair sits. For example, block <code>W1</code> has A-06 and A-07 (<code>wheelchair</code>), A-08 (<code>removable</code>) and A-09 (<code>overflow</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Wheelchair booked at</th>
+<th>Held</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-06, A-07 or A-08</td>
+<td>A-09, the overflow seat</td>
+</tr>
+<tr>
+<td>A-09</td>
+<td>A-08, its neighbor</td>
+</tr>
+<tr>
+<td>A-06, with A-09 already sold to another patron</td>
+<td>A-08, the free seat nearest A-09</td>
+</tr>
+</tbody>
+</table>
+<p>A held seat:</p>
+<ul>
+<li>shows as taken on every seat map and cannot be sold, from the public order pages or the box office;</li>
+<li>comes off the performance's seats available, and counts as <strong>Held</strong> in <a href="../../house-management/house-counts/">house counts</a>. The production's capacity does not change;</li>
+<li>on staff seat maps, has the hover text "held for a wheelchair in this block".</li>
+</ul>
+<p>The hold is released, and the seat goes back on sale, when the block no longer needs it. That happens when the wheelchair booking is:</p>
+<ul>
+<li>refunded or cancelled;</li>
+<li>moved out of the block, or out of the overflow seat, with <strong>Update seating</strong> (Change Seating);</li>
+<li>set to <strong>Transfers</strong> or <strong>Not in use</strong> on the order page's <strong>Wheelchair:</strong> line.</li>
+</ul>
+<p><strong>Change Seating</strong> keeps the wheelchair setting (wheelchair space or transfer) when the patron moves to another wheelchair, removable or overflow seat, and drops it when they move to any other seat. Either way the holds follow: a wheelchair space moved into another block holds a seat of that block instead.</p>
+<div class="admonition warning">
+<p class="admonition-title">When the block has no free seat to give up</p>
+<p>If a patron has the overflow seat and every other seat of the block is taken too, the wheelchair booking still goes through, and the <a href="../../ticketing/seat-selection/#wheelchair-seating">wheelchair alert email</a> lists a seat under <strong>Needs action</strong> with that patron's order number. Reseat that patron with Change Seating; once they are moved, the seat they leave is held.</p>
+<p>The seat listed is the overflow seat itself when a patron not in a wheelchair has it. When the wheelchair is in the overflow seat, it is the nearest seat of the block whose patron is not in a wheelchair; if every other seat of the block is booked with a wheelchair, there is nothing to reseat.</p>
+</div>
+<p>Saving the Seat Map Editor or importing a geometry file recomputes the holds for every performance from today on, so a seat whose feature or block changes is held or released to match.</p>
 <h2 id="updating-a-seat-map">Updating a Seat Map<a class="headerlink" href="#updating-a-seat-map" title="Permanent link">&para;</a></h2>
 <p>You can edit an existing seat map to:</p>
 <ul>

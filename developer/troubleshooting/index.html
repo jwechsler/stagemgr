@@ -4116,10 +4116,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#webpacker-compilation-fails-or-assets-are-stale" class="md-nav__link">
+  <a href="#seat-map-editor-javascript-is-missing-or-stale" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Webpacker compilation fails or assets are stale
+        Seat map editor JavaScript is missing or stale
       
     </span>
   </a>
@@ -4569,13 +4569,18 @@ image installs a real Firefox from Mozilla's APT repo and pins geckodriver
 fails whenever Mozilla's FTP lags behind a freshly released patch version. On a
 native install, install both yourself (<code>brew install --cask firefox</code> plus
 <code>brew install geckodriver</code>).</p>
-<h3 id="webpacker-compilation-fails-or-assets-are-stale">Webpacker compilation fails or assets are stale<a class="headerlink" href="#webpacker-compilation-fails-or-assets-are-stale" title="Permanent link">&para;</a></h3>
-<p>The app pins Node <strong>22</strong> (<code>.nvmrc</code>, and the same version in the Dockerfile and
-CI). Run <code>nvm use 22</code>, then:</p>
-<div class="highlight"><pre><span></span><code>yarn<span class="w"> </span>install
-bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>rails<span class="w"> </span>webpacker:compile
+<h3 id="seat-map-editor-javascript-is-missing-or-stale">Seat map editor JavaScript is missing or stale<a class="headerlink" href="#seat-map-editor-javascript-is-missing-or-stale" title="Permanent link">&para;</a></h3>
+<p>The seat map editor page raises that <code>seat_map_editor.js</code> is not present in
+the asset pipeline, or the editor runs old code. Its bundle is built by esbuild
+into <code>app/assets/builds/</code>, and nothing rebuilds it on request. The app pins
+Node <strong>22</strong> (<code>.nvmrc</code>, and the same version in the Dockerfile and CI). Run
+<code>nvm use 22</code>, then:</p>
+<div class="highlight"><pre><span></span><code>yarn<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>yarn<span class="w"> </span>build
 </code></pre></div>
-<p>The container does both on every start; if it fails there, it is reported and
+<p>While editing <code>app/javascript/</code>, keep <code>yarn build --watch</code> running instead. If
+the page still serves old code, a stale precompile is shadowing the build:
+delete <code>public/assets</code>.</p>
+<p>The container runs <code>yarn install</code> and <code>yarn build</code> on every start; if it fails there, it is reported and
 the container stays up in development so you can exec in and fix it. (Every
 entrypoint step behaves that way except <code>bundle install</code>, which is fatal in
 every environment.)</p>

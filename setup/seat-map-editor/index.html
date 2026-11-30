@@ -663,6 +663,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#seat-features-and-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seat Features and Blocks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zoom-and-pan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4208,10 +4219,11 @@
 <p>The seat map editor is a graphical tool for editing a seat map directly on top of its base image -- an alternative to re-importing a <a href="../seat-maps/#seat-geometry-csv-format">geometry CSV file</a>. With it you can:</p>
 <ul>
 <li><strong>Move</strong> seats by dragging them, individually or as a group (e.g., nudge a whole row)</li>
-<li><strong>Add</strong> new seats by clicking their position on the map</li>
+<li><strong>Add</strong> new seats by Cmd-clicking (Ctrl-clicking on Windows or Linux) their position on the map</li>
 <li><strong>Delete</strong> seats that have no sold or held tickets</li>
-<li><strong>Edit</strong> a seat's label, zone, circle size, and exact X/Y coordinates</li>
+<li><strong>Edit</strong> a seat's row, number, label, zone, feature, block, circle size, and exact X/Y coordinates</li>
 <li><strong>Paint zones</strong> across many seats at once for <a href="#seat-zones-and-zoned-pricing">zoned pricing</a></li>
+<li><strong>Mark</strong> wheelchair, removable and overflow seats and group them into <a href="#seat-features-and-blocks">blocks</a></li>
 </ul>
 <p><img alt="The seat map editor showing the toolbar, hints, and the seat map canvas" src="../../assets/images/screenshots/setup-seat-map-editor-overview.png" /></p>
 <div class="admonition warning">
@@ -4228,12 +4240,16 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Add Seat</strong></td>
-<td>Toggles add-seat mode -- click a spot on the map to place a new seat</td>
-</tr>
-<tr>
 <td><strong>Delete</strong></td>
 <td>Deletes the selected seats (enabled only when seats are selected)</td>
+</tr>
+<tr>
+<td><strong>Row</strong></td>
+<td>Shows/edits the row for the selected seats</td>
+</tr>
+<tr>
+<td><strong>Number</strong></td>
+<td>Shows/edits the seat number within its row -- editable only when exactly <strong>one</strong> seat is selected</td>
 </tr>
 <tr>
 <td><strong>Label</strong></td>
@@ -4242,6 +4258,14 @@
 <tr>
 <td><strong>Zone</strong></td>
 <td>Shows/edits the zone for the selected seats</td>
+</tr>
+<tr>
+<td><strong>Feature</strong></td>
+<td>Shows/sets the feature for the selected seats: none, <code>wheelchair</code>, <code>removable</code> or <code>overflow</code></td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>Shows/edits the wheelchair block code for the selected seats</td>
 </tr>
 <tr>
 <td><strong>Radius</strong></td>
@@ -4269,13 +4293,13 @@
 <li><strong>Drag on the background</strong> to rubber-band select a group (e.g., a whole row)</li>
 <li><strong>Escape</strong> clears the selection</li>
 </ul>
-<p>When multiple seats are selected, each property box shows the value they share, or <strong>mult.</strong> when the values differ. The Label box is the exception -- labels are unique per seat, so it reads <strong>mult.</strong> and locks whenever more than one seat is selected.</p>
-<p><img alt="A full row selected with the marquee; the toolbar shows Zone B and Y 1045 shared by the selection, with Label and X reading &quot;mult.&quot;" src="../../assets/images/screenshots/setup-seat-map-editor-selection.png" /></p>
+<p>When multiple seats are selected, each property box shows the value they share, or <strong>mult.</strong> when the values differ. The Number and Label boxes are the exceptions -- they are set one seat at a time, so they read <strong>mult.</strong> and lock whenever more than one seat is selected.</p>
+<p><img alt="One wheelchair seat selected on the map, drawn with a thick dark outline; the toolbar shows its Row, Number, Label, Zone, Feature (wheelchair), Block (W2), Radius, X and Y" src="../../assets/images/screenshots/setup-seat-map-editor-selection.png" /></p>
 <h2 id="moving-and-aligning-seats">Moving and Aligning Seats<a class="headerlink" href="#moving-and-aligning-seats" title="Permanent link">&para;</a></h2>
 <p>Drag any selected seat and the whole selection moves together, keeping relative positions -- this is the easiest way to shift an entire row or section.</p>
-<p>For precise alignment, use the <strong>X</strong> and <strong>Y</strong> boxes: select a group of seats, type a value, and press <strong>Enter</strong>. The value is applied to every selected seat on that axis. To straighten a ragged row, marquee-select it and set <strong>Y</strong> once.</p>
+<p>For precise alignment, use the <strong>X</strong> and <strong>Y</strong> boxes: select a group of seats, type a value, and press <strong>Enter</strong> (or click away). The value is applied to every selected seat on that axis. To straighten a ragged row, marquee-select it and set <strong>Y</strong> once.</p>
 <h2 id="editing-seat-properties">Editing Seat Properties<a class="headerlink" href="#editing-seat-properties" title="Permanent link">&para;</a></h2>
-<p>Each property box follows the same pattern: type a value and press <strong>Enter</strong> or <strong>Tab</strong> to apply it to the selection; press <strong>Escape</strong> to revert the box without changing anything.</p>
+<p>Each property box follows the same pattern: type a value, then leave the box -- click a seat, the background, a button or another box, or press <strong>Tab</strong> -- and the value is applied to the seats that were selected while you typed. <strong>Enter</strong> applies it at once. <strong>Escape</strong> reverts the box without changing anything, and clicking into a box and out again without typing changes nothing. An invalid value shows an error and the box goes back to the seats' current value. The <strong>Feature</strong> select is the exception: picking a choice applies it to the selection at once.</p>
 <table>
 <thead>
 <tr>
@@ -4285,12 +4309,28 @@
 </thead>
 <tbody>
 <tr>
+<td><strong>Row</strong></td>
+<td>1--4 characters, kept exactly as typed. Applies to every selected seat, so you can select a whole row and set it once.</td>
+</tr>
+<tr>
+<td><strong>Number</strong></td>
+<td>One seat at a time; whole number of 1 or more</td>
+</tr>
+<tr>
 <td><strong>Label</strong></td>
 <td>One seat at a time; must be unique within the seat map</td>
 </tr>
 <tr>
 <td><strong>Zone</strong></td>
 <td>1--2 characters, letters and digits only (e.g., <code>A</code>, <code>B2</code>)</td>
+</tr>
+<tr>
+<td><strong>Feature</strong></td>
+<td>none, <code>wheelchair</code>, <code>removable</code> or <code>overflow</code>. A seat must have a block before it can be marked <code>overflow</code>.</td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>1--4 characters, letters and digits only (e.g., <code>W1</code>). Empty the box and leave it to remove the block; an overflow seat cannot lose its block.</td>
 </tr>
 <tr>
 <td><strong>Radius</strong></td>
@@ -4302,10 +4342,49 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title">Row, Number and Label are separate</p>
+<p>Changing a seat's <strong>Row</strong> or <strong>Number</strong> does not change its <strong>Label</strong>, and relabeling a seat does not change its row or number. When you renumber or move a seat to another row, update the label as well so the three stay in step (e.g., row <code>C</code>, number <code>7</code>, label <code>C7</code>).</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Sold seats can still be edited</p>
-<p>Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be <strong>deleted</strong>.</p>
+<p>Seats with sold or held tickets can be moved, resized, relabeled, and re-zoned -- geometry and zone changes are harmless after a sale, since zones are only checked at sale time. Such seats simply cannot be <strong>deleted</strong>; a padlock marks them, drawn in the middle of the seat when it has no feature mark and as a small badge at the upper right when it does.</p>
 </div>
+<h2 id="seat-features-and-blocks">Seat Features and Blocks<a class="headerlink" href="#seat-features-and-blocks" title="Permanent link">&para;</a></h2>
+<p>Features and blocks mark the wheelchair positions on the map and the overflow seats that make room for them. What each feature means, and how overflow holds work, is explained in <a href="../seat-maps/#wheelchair-seats-blocks-and-overflow">Wheelchair Seats, Blocks and Overflow</a>.</p>
+<p><strong>To set up a wheelchair block:</strong></p>
+<ol>
+<li>Select the wheelchair, removable and overflow seats that belong together, type a block code (e.g., <code>W1</code>) into the <strong>Block</strong> box, and press <strong>Enter</strong>.</li>
+<li>Select the wheelchair positions and pick <code>wheelchair</code> in the <strong>Feature</strong> select.</li>
+<li>Select any seats that can be taken out for a wheelchair and pick <code>removable</code>.</li>
+<li>Select the seats to hold while a wheelchair is booked and pick <code>overflow</code>.</li>
+<li>Click <strong>Save</strong>.</li>
+</ol>
+<p>Set the block before marking a seat <code>overflow</code>; the editor refuses an overflow seat without one. Save also refuses a map with a block that has an overflow seat but no wheelchair or removable seat, and the message names the block.</p>
+<p>On the canvas, each marked seat shows its feature, and its block code appears in small text under the circle:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Marking on the seat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wheelchair</code></td>
+<td>Wheelchair symbol</td>
+</tr>
+<tr>
+<td><code>removable</code></td>
+<td>Wheelchair symbol inside a dashed ring</td>
+</tr>
+<tr>
+<td><code>overflow</code></td>
+<td>A bold <strong>O</strong>, the same size as the wheelchair symbol</td>
+</tr>
+</tbody>
+</table>
+<p>Saving recomputes the overflow holds for every performance from today on, so the change takes effect at once on seats already on sale.</p>
 <h2 id="zoom-and-pan">Zoom and Pan<a class="headerlink" href="#zoom-and-pan" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Scroll</strong> to zoom (50%--400%), centered on the cursor</li>
@@ -4313,40 +4392,47 @@
 <li>A plain drag on the background remains marquee-select</li>
 </ul>
 <h2 id="adding-a-seat">Adding a Seat<a class="headerlink" href="#adding-a-seat" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Click <strong>Add Seat</strong> -- the button highlights and the cursor becomes a crosshair</li>
-<li>Click the spot on the map where the seat belongs</li>
-<li>Review the <strong>New Seat</strong> form and click <strong>Add</strong></li>
-</ol>
-<p><img alt="The New Seat form pre-filled with row A, number 17, location A17, and zone A" src="../../assets/images/screenshots/setup-seat-map-editor-new-seat.png" /></p>
-<p>The form is pre-filled with suggestions derived from the seat <strong>nearest to where you clicked</strong>:</p>
+<p><strong>Cmd-click</strong> (<strong>Ctrl-click</strong> on Windows or Linux) the spot on the map where the seat belongs. The seat appears there at once, centered on the click, and becomes the selection; the status line names it (e.g., "Added seat A17. Edit its details in the toolbar."). Change anything that is not right in the toolbar boxes, as for any selected seat.</p>
+<p>The new seat starts with values taken from the seat <strong>nearest to where you clicked</strong>:</p>
 <table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Suggested value</th>
+<th>Property</th>
+<th>Starting value</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>Row</strong></td>
-<td>The nearest seat's row</td>
+<td>The nearest seat's row (<code>A</code> on an empty map)</td>
 </tr>
 <tr>
 <td><strong>Number</strong></td>
 <td>The highest seat number in that row, plus one</td>
 </tr>
 <tr>
-<td><strong>Location</strong></td>
-<td>Row + number (e.g., <code>A</code> + <code>17</code> = <code>A17</code>)</td>
+<td><strong>Label</strong></td>
+<td>Follows the label style of the nearest seat with the next free number (nearest <code>A-12</code> gives <code>A-13</code>; nearest <code>LA-01</code> gives <code>LA-02</code>); if that label is already on the map, the number goes up until the label is free</td>
 </tr>
 <tr>
 <td><strong>Zone</strong></td>
-<td>The nearest seat's zone</td>
+<td>The nearest seat's zone (<code>A</code> on an empty map)</td>
+</tr>
+<tr>
+<td><strong>Feature</strong></td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>Blank</td>
+</tr>
+<tr>
+<td><strong>Radius</strong></td>
+<td>The map's standard size: the radius most seats on the map have (8 on an empty map)</td>
 </tr>
 </tbody>
 </table>
-<p>The new seat also copies the nearest seat's circle size so it matches its neighbors visually. Every suggestion can be edited before you confirm; the location must be unique within the map.</p>
+<p>Cmd-clicking (or Ctrl-clicking) an existing seat selects it rather than adding a seat on top of it, and a Cmd-drag or Ctrl-drag on the background selects a group like a plain drag. <strong>Ctrl+Z</strong> removes a seat you have just added.</p>
 <div class="admonition info">
 <p class="admonition-title">Performance inventory is created automatically</p>
 <p>When you Save, newly added seats get a seat assignment record in <strong>every existing performance</strong> of productions using this map -- exactly as the CSV geometry import does. The new seat becomes sellable immediately, and the production's capacity (which equals the seat count) rises by one.</p>
@@ -4364,11 +4450,12 @@
 <li>A ticket class with a specific Zone ID (e.g., <code>B</code>) can only be sold into seats whose zone matches</li>
 </ul>
 <p>The rule is enforced everywhere -- the public seat selector, the box office, and reseating -- with no override. To price a section differently, give its seats a zone in the editor, then create ticket classes with that Zone ID. Legacy maps and classes keep working untouched: all seats default to zone <code>A</code> and all classes default to <code>*</code>.</p>
-<p><strong>To paint a zone:</strong> select the seats (a marquee drag grabs a whole section), type the zone into the <strong>Zone</strong> box, and press <strong>Enter</strong>. In the editor, each seat's border color reflects its zone so you can see the zone layout at a glance.</p>
+<p><strong>To paint a zone:</strong> select the seats (a marquee drag grabs a whole section), type the zone into the <strong>Zone</strong> box, and press <strong>Enter</strong> (or click away). In the editor, every seat is filled with its zone's color -- whether or not the map is presented as zoned -- so you can check the zone layout at a glance. Selected seats keep their zone color and get a thick dark outline with a white glow.</p>
+<p>The <strong>zone key</strong> under the toolbar lists each zone on the map in order, with its color and the number of seats in it, and keeps up as you paint zones, add or delete seats, and undo. Its last entry explains the <strong>lock</strong>: a padlock marks a seat with sold or held tickets, which cannot be deleted. It is drawn in the middle of the seat when the seat has no feature mark, and as a small dark badge at the upper right when it does.</p>
 <h3 id="presenting-zones-to-patrons-and-staff">Presenting Zones to Patrons and Staff<a class="headerlink" href="#presenting-zones-to-patrons-and-staff" title="Permanent link">&para;</a></h3>
-<p>By default, seating displays outside the editor draw all seats with plain borders. Enable <strong>Present as zoned</strong> on the <a href="../seat-maps/">seat map form</a> to color seat borders by zone on the public seat selector, the box office seat picker, and the seat map preview:</p>
-<p><img alt="The seat map preview with orange borders on zone A seats and purple borders on the zone B row" src="../../assets/images/screenshots/setup-seat-map-zoned-display.png" /></p>
-<p>Each zone on a map gets a distinct border color (up to ten). The flag is purely visual -- zone matching rules apply whether or not it is enabled. Border colors never interfere with the fill colors that show availability (available, selected, unavailable).</p>
+<p>By default, seating displays outside the editor draw every available seat in the same color. Enable <strong>Present as zoned</strong> on the <a href="../seat-maps/">seat map form</a> to fill available seats with their zone's color on the public seat selector, the box office seat picker, and the seat map preview, with one legend entry per zone under the live seat maps:</p>
+<p><img alt="The public seat selector for a zoned map: available seats filled orange (zone A), purple (zone B), teal (zone C) and red (zone OB), taken seats grey with an X, and a legend with one entry per zone" src="../../assets/images/screenshots/setup-seat-map-zoned-display.png" /></p>
+<p>Each zone on a map gets a distinct color (up to ten), the same color the editor fills that zone's seats with. The flag is purely visual -- zone matching rules apply whether or not it is enabled. Only available seats take the zone color: your selected seats and taken seats look the same in every zone.</p>
 
 
 

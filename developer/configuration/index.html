@@ -4784,11 +4784,6 @@ from the cron environment:</p>
 <td><code>StageMgr</code></td>
 <td>Prefix in the subject line, e.g. <code>[StageMgr] Unfulfilled Flexpasses</code></td>
 </tr>
-<tr>
-<td><code>MY_CNF</code></td>
-<td><code>$HOME/.my.cnf</code></td>
-<td>MySQL defaults file the HUD count scripts (<code>db/reports/hud/*.sh</code>) authenticate with</td>
-</tr>
 </tbody>
 </table>
 <h2 id="configserveryml"><code>config/server.yml</code><a class="headerlink" href="#configserveryml" title="Permanent link">&para;</a></h2>
@@ -4830,7 +4825,7 @@ overrides them by deep merge.</p>
 </tr>
 <tr>
 <td><code>ext_site_wrapper</code></td>
-<td>Layout for the public order pages. <code>standalone</code> for a self-contained install; the name of an externally supplied layout when a marketing site wraps the app</td>
+<td>Layout for the public order pages. <code>standalone</code> for a self-contained install; the name of an externally supplied layout when the app is integrated into the theater's full web site (<a href="#site-wrapper-layouts">what that layout must contain</a>)</td>
 </tr>
 <tr>
 <td><code>site_theme</code></td>
@@ -4838,6 +4833,22 @@ overrides them by deep merge.</p>
 </tr>
 </tbody>
 </table>
+<h4 id="site-wrapper-layouts">Site wrapper layouts<a class="headerlink" href="#site-wrapper-layouts" title="Permanent link">&para;</a></h4>
+<p>A site wrapper named by <code>ext_site_wrapper</code> takes the place of
+<code>layouts/standalone</code> for every public page, so it must supply what that layout
+does:</p>
+<ul>
+<li>in the <code>&lt;head&gt;</code>: <code>&lt;%= stylesheet_link_tag "frontend" %&gt;</code>,
+  <code>&lt;%= csrf_meta_tag %&gt;</code> and <code>&lt;%= yield :head %&gt;</code>, where pages add their own
+  head content, such as a production's conversion pixel on the order
+  confirmation page;</li>
+<li>in the body: <code>&lt;%= yield %&gt;</code> where the page content goes;</li>
+<li>before <code>&lt;/body&gt;</code>, after any scripts of the site's own:
+  <code>&lt;%= javascript_include_tag "frontend" %&gt;</code> followed by <code>&lt;%= yield :js %&gt;</code>.</li>
+</ul>
+<p>The <code>frontend</code> bundle brings its own jQuery (with jquery_ujs, Foundation and
+the Reveal dialogs), and that copy becomes the page's global <code>$</code> for the page
+scripts <code>yield :js</code> adds.</p>
 <h3 id="sales-rules">Sales rules<a class="headerlink" href="#sales-rules" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5002,7 +5013,7 @@ each configured name actually exists in the account and warns if it does not.</p
 </tr>
 <tr>
 <td><code>addresses.wheelchair_conversion_notifications</code></td>
-<td>Seat accessibility conversions</td>
+<td>Wheelchair requests: <code>NotificationMailer#wheelchair_conversion_alert</code>, queued when a ticket order with a wheelchair special request (general admission) or a seat booked for a wheelchair user, remaining or transferring (reserved seating), is placed; the reserved-seating alert lists overflow seats held and any that need reseating (<code>OverflowHold</code>). Blank: no alert</td>
 </tr>
 <tr>
 <td><code>addresses.software_address</code></td>

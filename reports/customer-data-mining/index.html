@@ -3106,6 +3106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-is-included" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who Is Included
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#input-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4162,24 +4173,32 @@
 <p><strong>Navigation:</strong> Admin Menu &gt; Reports &gt; Mine Customer Data</p>
 <hr />
 <h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
-<p>The Mine Customer Data report identifies high-value patrons based on customizable criteria
-including activity dates, minimum revenue thresholds, attendance frequency, and theater
-affiliations. It is the most flexible report in Stagemgr for segmenting your customer base
-and building targeted outreach lists.</p>
+<p>The Mine Customer Data report builds a list of patrons who attended in a period, filtered by
+how much they spent and how many productions they saw. It is the most flexible report in
+Stagemgr for segmenting your customer base and building targeted outreach lists, and its
+CSV uses the TRG Arts import layout so it drops straight into a TRG upload.</p>
 <h2 id="generating-the-report">Generating the Report<a class="headerlink" href="#generating-the-report" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Navigate to <strong>Admin Menu &gt; Reports</strong>.</li>
-<li>In the <strong>Mine Customer Data</strong> section, configure the criteria fields (see below).</li>
-<li>Click <strong>Generate</strong>. The report runs as a background job.</li>
-<li>When processing completes, you will receive an email with a download link. The report also
+<li>In the <strong>Mine Customer Data</strong> section, set the criteria fields (see below).</li>
+<li>Click <strong>Download</strong>. The report runs as a background job.</li>
+<li>When processing completes, you receive an email with a download link. The report also
    appears in the <strong>Generated Reports</strong> section at the bottom of the Reports page.</li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">Background Job</p>
-<p>This report always runs as a background job due to the potentially large dataset it must
-scan. Processing time varies depending on the breadth of your criteria. Narrower criteria
-(shorter date range, higher thresholds) will process faster.</p>
+<p>This report always runs as a background job because it scans every patron with activity
+in the period. A wide-open run (a year back, no minimums) takes about a minute; narrower
+criteria finish in seconds.</p>
 </div>
+<h2 id="who-is-included">Who Is Included<a class="headerlink" href="#who-is-included" title="Permanent link">&para;</a></h2>
+<p>Before any threshold is applied, a patron must have:</p>
+<ul>
+<li>a <strong>Processed</strong> or <strong>Fulfilled</strong> ticket order for a performance dated between the
+  <strong>Activity After</strong> date and today,</li>
+<li>at least one non-complimentary ticket on that order (comp-only patrons are left out), and</li>
+<li>a street address on file (line 1 is not blank).</li>
+</ul>
 <h2 id="input-fields">Input Fields<a class="headerlink" href="#input-fields" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4191,81 +4210,122 @@ scan. Processing time varies depending on the breadth of your criteria. Narrower
 </thead>
 <tbody>
 <tr>
-<td><strong>Activity Date</strong></td>
+<td><strong>Activity After</strong></td>
 <td>Yes</td>
-<td>Only consider customer activity on or after this date. This defines the lookback window for all other criteria.</td>
+<td>Start of the lookback window. Attendance, spending and the production count all run from this date through today.</td>
 </tr>
 <tr>
-<td><strong>Minimum Revenue</strong></td>
+<td><strong>Min. Revenue</strong></td>
 <td>No</td>
-<td>Only include customers whose total spending meets or exceeds this dollar amount within the activity window.</td>
+<td>Only include patrons whose settled payments processed since the Activity After date total at least this dollar amount. Only orders the patron bought count; gift tickets bought for them by someone else do not. <code>0</code> applies no filter.</td>
 </tr>
 <tr>
-<td><strong>Minimum Performances</strong></td>
+<td><strong>Min. Perf.</strong></td>
 <td>No</td>
-<td>Only include customers who attended at least this many distinct performances within the activity window.</td>
+<td>Only include patrons who attended at least this many distinct <strong>productions</strong> in the window (the same number the <code>AttendedInPeriod</code> column reports). Two performances of the same show count once. <code>0</code> applies no filter.</td>
 </tr>
 <tr>
-<td><strong>Required Theaters</strong></td>
+<td><strong>Must have attended</strong></td>
 <td>No</td>
-<td>Only include customers who have purchased tickets at the selected theater(s). Select one or more theaters from the list.</td>
+<td>Only include patrons whose attendance in the window includes a production by one of the selected theaters. Select one or more; leave empty for no filter.</td>
 </tr>
 </tbody>
 </table>
 <h3 id="how-criteria-combine">How Criteria Combine<a class="headerlink" href="#how-criteria-combine" title="Permanent link">&para;</a></h3>
-<p>All specified criteria are applied together using AND logic. A customer must satisfy every
-criterion you set to appear in the results. For example:</p>
+<p>All criteria are applied together using AND logic. A patron must satisfy every criterion you
+set to appear in the results. For example:</p>
 <ul>
-<li><strong>Activity Date</strong> = January 1, 2025 + <strong>Minimum Revenue</strong> = $200 + <strong>Minimum Performances</strong> = 3</li>
+<li><strong>Activity After</strong> = January 1, 2025 + <strong>Min. Revenue</strong> = $200 + <strong>Min. Perf.</strong> = 3</li>
 </ul>
-<p>This would return only customers who, since January 1, 2025, have spent at least $200 AND
-attended at least 3 performances.</p>
+<p>returns only patrons who, since January 1, 2025, have paid at least $200 AND attended at
+least 3 different productions.</p>
 <div class="admonition tip">
 <p class="admonition-title">Start Broad, Then Narrow</p>
-<p>If you are unsure what thresholds to use, start with a broad date range and low minimums.
+<p>If you are unsure what thresholds to use, start with an early date and zero minimums.
 Review the results, then re-run with tighter criteria to refine your list.</p>
 </div>
 <h2 id="output-format">Output Format<a class="headerlink" href="#output-format" title="Permanent link">&para;</a></h2>
-<p>The report generates a CSV file containing matching customer records:</p>
+<p>The CSV starts with the standard TRG Arts import columns, then adds the report's own.
+Email addresses are <strong>not</strong> exported by this report; the <code>Email</code> column is blank.</p>
 <table>
 <thead>
 <tr>
 <th>Column</th>
-<th>Description</th>
+<th>Value</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Customer Name</strong></td>
-<td>Full name</td>
+<td><strong>Segment</strong></td>
+<td><code>LST</code> for every row</td>
+</tr>
+<tr>
+<td><strong>Season</strong>, <strong>Title</strong></td>
+<td>Blank</td>
+</tr>
+<tr>
+<td><strong>FirstName</strong>, <strong>LastName</strong>, <strong>FullName</strong></td>
+<td>Patron name</td>
+</tr>
+<tr>
+<td><strong>CompanyName</strong>, <strong>Address3</strong>, <strong>BusinessPhone</strong></td>
+<td>Blank</td>
 </tr>
 <tr>
 <td><strong>Email</strong></td>
-<td>Email address</td>
+<td>Blank (not exported)</td>
 </tr>
 <tr>
-<td><strong>Phone</strong></td>
-<td>Phone number</td>
-</tr>
-<tr>
-<td><strong>Address</strong></td>
+<td><strong>Address1</strong>, <strong>Address2</strong>, <strong>City</strong>, <strong>State</strong>, <strong>Zip</strong></td>
 <td>Mailing address</td>
 </tr>
 <tr>
-<td><strong>Total Revenue</strong></td>
-<td>Total spending within the activity window</td>
+<td><strong>HomePhone</strong></td>
+<td>Phone number</td>
 </tr>
 <tr>
-<td><strong>Performance Count</strong></td>
-<td>Number of distinct performances attended</td>
+<td><strong>ClientPatronID</strong></td>
+<td>The patron's id in your external system, if tagged for one of your theaters</td>
 </tr>
 <tr>
-<td><strong>Theaters</strong></td>
-<td>Theaters where the customer has purchased tickets</td>
+<td><strong>StagemgrPatronID</strong></td>
+<td>The patron's Stagemgr customer id</td>
 </tr>
 <tr>
-<td><strong>Last Activity</strong></td>
-<td>Date of the customer's most recent order</td>
+<td><strong>PrimaryTheatreAttendee</strong></td>
+<td><code>*</code> when the patron has ever attended a producing (in-house) theater</td>
+</tr>
+<tr>
+<td><strong>LastAttended</strong></td>
+<td>Date of the patron's most recent performance, any status</td>
+</tr>
+<tr>
+<td><strong>AttendedInPeriod</strong></td>
+<td>Distinct productions attended in the window</td>
+</tr>
+<tr>
+<td><strong>TotalAttended</strong></td>
+<td>Distinct productions attended, all time</td>
+</tr>
+<tr>
+<td><strong>CompaniesAttendedInPeriod</strong></td>
+<td>Distinct theaters attended in the window</td>
+</tr>
+<tr>
+<td><strong>TotalCompaniesAttended</strong></td>
+<td>Distinct theaters attended, all time</td>
+</tr>
+<tr>
+<td><strong>ProductionHistory</strong></td>
+<td>Names of the productions attended in the window, alphabetical, comma-separated</td>
+</tr>
+<tr>
+<td><strong>IsMember</strong></td>
+<td><code>Y</code> when the patron holds an active membership</td>
+</tr>
+<tr>
+<td><strong>IsFlexPassHolder</strong></td>
+<td><code>Y</code> when the patron holds an active FlexPass</td>
 </tr>
 </tbody>
 </table>
@@ -4274,23 +4334,20 @@ Review the results, then re-run with tighter criteria to refine your list.</p>
 <li><strong>Major donor prospecting</strong>: Identify patrons with high spending and frequent attendance as
   candidates for fundraising outreach.</li>
 <li><strong>VIP programs</strong>: Build lists of top patrons for exclusive invitations and early access offers.</li>
-<li><strong>Cross-venue marketing</strong>: Find customers who attend shows at one theater but not another,
+<li><strong>Cross-venue marketing</strong>: Find patrons who attend shows at one theater but not another,
   and target them with cross-promotional offers.</li>
-<li><strong>Lapsed patron recovery</strong>: Set the activity date far back and a high minimum performance
+<li><strong>Lapsed patron recovery</strong>: Set the Activity After date far back and a high production
   count to find previously active patrons who may have stopped attending.</li>
 <li><strong>Season ticket campaigns</strong>: Identify frequent attendees who might benefit from a FlexPass
   or membership offering.</li>
 </ul>
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The <strong>Required Theaters</strong> field is useful when your organization operates multiple venues.
+<li>The <strong>Must have attended</strong> field is useful when your organization hosts multiple companies.
   Use it to find patrons loyal to a specific theater or to identify cross-venue attendees.</li>
-<li>Leave optional fields blank to apply no filter for that criterion. For example, omitting
-  <strong>Minimum Revenue</strong> includes customers at all spending levels.</li>
-<li>The <strong>Activity Date</strong> field defines the start of the lookback window. There is no end date;
-  the system includes all activity from the specified date through the present.</li>
-<li>Results are delivered as a CSV that can be imported into email marketing platforms, CRM
-  systems, or spreadsheet applications.</li>
+<li>Leave the minimums at <code>0</code> to apply no filter for that criterion.</li>
+<li>There is no end date; the window always runs from the <strong>Activity After</strong> date through today.</li>
+<li>Results are delivered as a CSV that can be uploaded to TRG Arts or opened in a spreadsheet.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Admin Only</p>

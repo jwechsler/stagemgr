@@ -4455,11 +4455,6 @@ They read:</p>
 <td><code>StageMgr</code></td>
 <td>Subject prefix, e.g. <code>[StageMgr] Unfulfilled Flexpasses</code></td>
 </tr>
-<tr>
-<td><code>MY_CNF</code></td>
-<td><code>$HOME/.my.cnf</code></td>
-<td>MySQL defaults file used by the HUD scripts in <code>db/reports/hud/</code></td>
-</tr>
 </tbody>
 </table>
 <p>There is deliberately no default recipient: a report quietly mailed to a
@@ -4483,7 +4478,7 @@ serving patrons from it, expect to supply at least:</p>
   scheme and bakes its credentials into a local volume; production data wants a
   real MySQL with backups.</li>
 <li><strong>Log and asset handling.</strong> <code>RAILS_LOG_TO_STDOUT=true</code> for a container log
-  driver; a plan for <code>public/assets</code> and <code>public/packs</code>, which are precompiled
+  driver; a plan for <code>public/assets</code> and <code>app/assets/builds</code>, which are built
   into the bind mount at boot.</li>
 <li><strong>A migration step outside the container lifecycle</strong>, since
   <code>DB_PREPARE_ON_BOOT</code> is off there by design.</li>

@@ -1803,22 +1803,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#wheelchair-and-accessible-seating" class="md-nav__link">
+  <a href="#wheelchair-seating" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wheelchair and Accessible Seating
+        Wheelchair Seating
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Wheelchair and Accessible Seating">
+    <nav class="md-nav" aria-label="Wheelchair Seating">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#wheelchair-positions" class="md-nav__link">
+  <a href="#booking-a-wheelchair-space" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wheelchair Positions
+        Booking a Wheelchair Space
       
     </span>
   </a>
@@ -1826,10 +1826,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#wheelchair-conversion" class="md-nav__link">
+  <a href="#wheelchair-on-an-existing-order" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wheelchair Conversion
+        Wheelchair on an Existing Order
       
     </span>
   </a>
@@ -4319,42 +4319,63 @@
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>The seat map interface provides a visual representation of the venue layout. It displays every seat in the house, color-coded by status, and allows staff to reserve and release seats in real time during order creation.</p>
 <h2 id="seat-map-display">Seat Map Display<a class="headerlink" href="#seat-map-display" title="Permanent link">&para;</a></h2>
-<p><img alt="Seat map display showing the stage and color-coded seats with wheelchair-accessible positions" src="../../assets/images/screenshots/setup-seat-map-display.png" /></p>
+<p><img alt="Seat map display showing the stage, available and taken seats, a front row of wheelchair-accessible seats, and the legend underneath" src="../../assets/images/screenshots/setup-seat-map-display.png" /></p>
 <h3 id="seat-status-colors">Seat Status Colors<a class="headerlink" href="#seat-status-colors" title="Permanent link">&para;</a></h3>
+<p>A legend under the seat map explains the markings it uses.</p>
 <table>
 <thead>
 <tr>
-<th>Color/Indicator</th>
+<th>Legend entry</th>
+<th>Looks like</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Available</strong></td>
+<td><strong>Available</strong>, or one <strong>Zone</strong> entry per zone</td>
+<td>Solid blue; on a map set to <strong>Present as zoned</strong>, the zone's color</td>
 <td>Seat is open and can be selected</td>
 </tr>
 <tr>
-<td><strong>Selected</strong></td>
-<td>Seat has been selected for the current order (highlighted)</td>
+<td><strong>Your seats</strong></td>
+<td>Green</td>
+<td>Seat is selected for the current order</td>
 </tr>
 <tr>
-<td><strong>Occupied</strong></td>
-<td>Seat is sold or assigned to another order</td>
+<td><strong>Taken</strong></td>
+<td>Pale grey with a small cross</td>
+<td>Seat is sold, on hold, in someone else's cart, or <a href="../../setup/seat-maps/#overflow-holds">held for a wheelchair</a></td>
 </tr>
 <tr>
-<td><strong>Held</strong></td>
-<td>Seat is on hold for another order or reservation</td>
-</tr>
-<tr>
-<td><strong>Wheelchair</strong></td>
-<td>Designated wheelchair-accessible position</td>
-</tr>
-<tr>
-<td><strong>Unavailable</strong></td>
-<td>Seat is blocked or out of service</td>
+<td><strong>Wheelchair accessible</strong></td>
+<td>The wheelchair icon on its own, with no circle behind it</td>
+<td>A wheelchair, removable or overflow seat; shown only on maps that have one</td>
 </tr>
 </tbody>
 </table>
+<p>Staff seat maps -- admin order entry and <strong>Update seating</strong> (Change Seating) -- add markers that patrons never see:</p>
+<table>
+<thead>
+<tr>
+<th>Legend entry</th>
+<th>Looks like</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Removable</strong></td>
+<td>Wheelchair icon with a dashed ring (open seats only)</td>
+<td>A seat that can be taken out for a wheelchair</td>
+</tr>
+<tr>
+<td><strong>Overflow</strong></td>
+<td>Wheelchair icon with a dotted ring (open seats only)</td>
+<td>An overflow seat: while a wheelchair is booked in its block, the block gives up a seat for it</td>
+</tr>
+</tbody>
+</table>
+<p>On a staff map, hovering over a wheelchair, removable or overflow seat shows its label, feature and block, for example "A-09 · overflow · block W1 · held for a wheelchair in this block". The rings show on open seats only: a taken or house-held seat looks like any other taken seat, whatever its feature, and hovering over it still names the feature. A seat booked with a wheelchair space adds "wheelchair in use", a seat whose patron transfers from a wheelchair adds "wheelchair user, transfers to seat", and any seat its block has given up for a wheelchair adds "held for a wheelchair in this block".</p>
 <h3 id="navigating-the-map">Navigating the Map<a class="headerlink" href="#navigating-the-map" title="Permanent link">&para;</a></h3>
 <p>The seat map displays the venue from the audience perspective (stage at the top). Sections, rows, and seat numbers are labeled. For larger venues, you may need to scroll or zoom to locate specific seats.</p>
 <h2 id="selecting-seats">Selecting Seats<a class="headerlink" href="#selecting-seats" title="Permanent link">&para;</a></h2>
@@ -4362,7 +4383,7 @@
 <ol>
 <li>Locate the desired seat on the map</li>
 <li>Click the seat to select it</li>
-<li>The seat changes to the <strong>Selected</strong> indicator</li>
+<li>The seat turns green, the <strong>Your seats</strong> marking in the legend</li>
 <li>The seat is temporarily held for your order while you complete the form</li>
 </ol>
 <p>You can select multiple seats by clicking each one individually.</p>
@@ -4446,24 +4467,67 @@
 <p class="admonition-title">Seats on Paid Orders</p>
 <p>Once an order has been paid, its seats cannot be released or new priced seats added from the seat map outside of the order's own workflows. To move a paid order's seats use <strong>Update seating</strong> (Change Seating) or an <a href="../exchanges/">Exchange</a>; to add seats use <a href="../add-to-order/">Add to Order</a>, where new seats are only held until the addition is paid.</p>
 </div>
-<h2 id="wheelchair-and-accessible-seating">Wheelchair and Accessible Seating<a class="headerlink" href="#wheelchair-and-accessible-seating" title="Permanent link">&para;</a></h2>
-<h3 id="wheelchair-positions">Wheelchair Positions<a class="headerlink" href="#wheelchair-positions" title="Permanent link">&para;</a></h3>
-<p>Wheelchair-accessible seats are marked on the seat map with a distinct indicator. These positions are designed for patrons who use wheelchairs.</p>
+<h2 id="wheelchair-seating">Wheelchair Seating<a class="headerlink" href="#wheelchair-seating" title="Permanent link">&para;</a></h2>
+<p>Wheelchair, removable and overflow seats carry the wheelchair icon on the seat map. All three offer the wheelchair choice, and any of them can be sold to any patron. A <strong>wheelchair space</strong> is recorded only when the patron will remain in their wheelchair; a patron who transfers from a wheelchair into the seat is recorded on the seat but holds nothing. How wheelchair seats, blocks and overflow holds are set up is explained in <a href="../../setup/seat-maps/#wheelchair-seats-blocks-and-overflow">Wheelchair Seats, Blocks and Overflow</a>.</p>
+<h3 id="booking-a-wheelchair-space">Booking a Wheelchair Space<a class="headerlink" href="#booking-a-wheelchair-space" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Locate the wheelchair-designated positions on the map</li>
-<li>Select the wheelchair seat(s) as needed</li>
-<li>Companion seats adjacent to wheelchair positions can be selected for the patron's companions</li>
+<li>Click a wheelchair, removable or overflow seat. The ticket type dialog opens with the note <em>This seat can be used with or without a wheelchair.</em> and three choices:<ul>
+<li><em>I am not using a wheelchair</em> (selected each time the dialog opens)</li>
+<li><em>I use a wheelchair and will transfer to the seat</em></li>
+<li><em>I will remain in my wheelchair</em></li>
+</ul>
+</li>
+<li>Pick the choice that fits the patron.</li>
+<li>Click <strong>Select</strong> for the ticket type.</li>
 </ol>
-<h3 id="wheelchair-conversion">Wheelchair Conversion<a class="headerlink" href="#wheelchair-conversion" title="Permanent link">&para;</a></h3>
-<p>Some venues allow standard seats to be temporarily converted to wheelchair-accessible positions when needed. This is managed through the seat map configuration and is not typically done during order creation.</p>
+<p><img alt="Ticket type dialog for seat A-09 with the note &quot;This seat can be used with or without a wheelchair.&quot; and three choices: not using a wheelchair (selected), transfer to the seat, and remain in the wheelchair" src="../../assets/images/screenshots/ticketing-seat-wheelchair-choice.png" /></p>
+<p>The choice is made per seat. It appears on the public order pages and in admin order entry, and only for wheelchair, removable and overflow seats. Companions can take any neighboring seat in the usual way.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not using a wheelchair</td>
+<td>Nothing is recorded; the seat is an ordinary booking.</td>
+</tr>
+<tr>
+<td>Transfer to the seat</td>
+<td>Recorded on the seat, shown to staff on the order page and in the staff seat map's hover text, and named in both emails. Holds no other seat.</td>
+</tr>
+<tr>
+<td>Remain in the wheelchair</td>
+<td>Records a <strong>wheelchair space</strong>: once the order is completed, the seat's block gives up a seat for it.</td>
+</tr>
+</tbody>
+</table>
+<p>When the order is completed:</p>
+<ul>
+<li>The patron's confirmation email says <em>A wheelchair space is set for A-06.</em> for each seat where they remain in their wheelchair, and <em>We have noted that you will transfer from your wheelchair at A-07.</em> for each seat they transfer to (several seats are listed together).</li>
+<li>For a wheelchair space, the seat's block gives up one seat for each overflow seat in it, <a href="../../setup/seat-maps/#overflow-holds">held automatically</a>: the overflow seat itself, or its nearest free neighbor when a patron (the wheelchair user or anyone else) already has the overflow seat. A transferring patron's seat holds nothing, and is treated like any other patron's seat.</li>
+<li>If a wheelchair notification address is configured (see <a href="../../setup/email-configuration/#system-email-addresses">Email Configuration</a>), the box office receives a wheelchair alert email for either choice. It lists <em>Remaining in wheelchair at</em> and <em>Transferring from wheelchair at</em> (each only when there is such a seat) and the seats held. Only when the block has no free seat left to give up is a seat listed under <strong>Needs action</strong>, with that patron's order number: reseat that patron with <strong>Update seating</strong>.</li>
+</ul>
+<h3 id="wheelchair-on-an-existing-order">Wheelchair on an Existing Order<a class="headerlink" href="#wheelchair-on-an-existing-order" title="Permanent link">&para;</a></h3>
+<p>Patrons often mention a wheelchair after booking. On the order page, the <strong>Tickets</strong> box has a <strong>Wheelchair:</strong> line listing each wheelchair, removable or overflow seat on the order, with its state in words (<strong>remains in wheelchair</strong>, <strong>transfers to seat</strong> or <strong>not in use</strong>) and a button for each of the other two states: <strong>Remains in chair</strong>, <strong>Transfers</strong> and <strong>Not in use</strong>. Theater users, box office staff and administrators can use it. The line appears only when the order has such a seat.</p>
+<p><img alt="Order page Tickets box showing Reserved Seating A-05,A-06, the Update seating button, and a Wheelchair line with each seat marked not in use and its Remains in chair and Transfers buttons" src="../../assets/images/screenshots/ticketing-admin-order-wheelchair-control.png" /></p>
+<ul>
+<li><strong>Remains in chair</strong> records a wheelchair space on that seat and holds the seats its block gives up. The notice confirms it, for example <em>Wheelchair space set for A-06. Overflow seat A-09 is now held.</em>, or <em>Wheelchair space set for A-09. Seat A-08 is now held.</em> when the wheelchair is in the overflow seat.</li>
+<li><strong>Transfers</strong> records that the patron transfers from a wheelchair into the seat, for example <em>A-06: patron transfers from a wheelchair.</em> It holds nothing; if the seat had a wheelchair space, seats the block no longer needs to give up go back on sale, and the notice says so.</li>
+<li><strong>Not in use</strong> clears the seat, for example <em>Wheelchair space removed from A-06.</em> Seats the block no longer needs to give up go back on sale, and the notice says so.</li>
+<li>If a patron already has the overflow seat, another free seat of the block is held instead, as at booking. Only when the block has no free seat left does the switch show a warning naming a seat and the order holding it, so you can reseat that patron; the switch still takes effect.</li>
+</ul>
+<p>Each change is recorded in the order history, for example <em>Wheelchair for A-06 set to: transfers to seat</em>. The switch does not send the wheelchair alert email.</p>
 <div class="admonition tip">
 <p class="admonition-title">Know Your Venue</p>
-<p>Familiarize yourself with the location of all wheelchair-accessible positions in your venue. Patrons requiring accessible seating should be directed to these designated areas.</p>
+<p>Familiarize yourself with the location of all wheelchair positions in your venue. Patrons requiring accessible seating should be directed to these designated areas.</p>
 </div>
 <h2 id="releasing-held-seats">Releasing Held Seats<a class="headerlink" href="#releasing-held-seats" title="Permanent link">&para;</a></h2>
 <p>If seats are currently on hold (from a hold order or another process), they can be released back to available inventory:</p>
 <ol>
-<li>Held seats appear with the <strong>Held</strong> indicator on the map</li>
+<li>Held seats appear as <strong>Taken</strong> on the map</li>
 <li>If you have permission, you can release a held seat by selecting the appropriate action</li>
 <li>Released seats immediately become available for selection</li>
 </ol>
@@ -4484,7 +4548,7 @@
 <p>If two staff members attempt to select the same seat simultaneously:</p>
 <ol>
 <li>The first selection creates a temporary hold</li>
-<li>The second staff member will see the seat as <strong>Held</strong> or <strong>Occupied</strong></li>
+<li>The second staff member will see the seat as <strong>Taken</strong></li>
 <li>The second staff member should select a different seat</li>
 <li>Temporary holds resolve automatically if the first order is not completed</li>
 </ol>

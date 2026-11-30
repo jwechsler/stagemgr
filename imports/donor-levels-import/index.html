@@ -4292,8 +4292,18 @@ and the column's name.</p>
   customer is an error; an <code>External constituent ID</code> that is not a number is
   an error and the LGL id is not tried. Names and emails in the file are never
   used to find a customer.</li>
-<li><strong>The import only sets tiers.</strong> It never creates, merges or renames
-  customers, and never changes any other field.</li>
+<li><strong>The import only sets tiers.</strong> The import itself never creates, merges or
+  renames customers, and never changes any other field.</li>
+<li><strong>Rows it cannot place go to LGL sync's matching.</strong> A row is unplaced when
+  its <code>External constituent ID</code> is blank or matches no customer, and no
+  customer carries its LGL ID tag. When <a href="../../customers/lgl-sync/">LGL sync</a> is
+  on, these rows' LGL ids are handed to its matching after the file loads.
+  Matching links the constituent to an existing customer with the same email
+  and last name (and then sets its External constituent ID in LGL), or flags
+  an <a href="../../customers/lgl-sync/#the-lgl-review-tag">LGL Review</a> when several
+  customers match. It never creates a customer: organisations and constituents
+  not yet in Stagemgr stay as they are. A linked constituent's tiers load on
+  the next nightly import.</li>
 <li><strong>Blank tier cells clear the tier.</strong> A matched row with an empty
   <code>TG Tier This Fiscal</code> leaves that customer with no current-year tier.</li>
 <li><strong>The file is the complete list of current donors.</strong> After the whole file
@@ -4335,26 +4345,34 @@ no row has an error, there is no result file. See
 <td><code>LGL Constituent ID is on customers 123, 456: merge them</code></td>
 </tr>
 <tr>
+<td>Blank or unmatched customer number, no customer carries the LGL ID tag, and the constituent has an LGL Review naming several customers</td>
+<td><code>LGL Review: LGL constituent 900110 matches customers 123 and 456: merge them in Stagemgr, then Re-sync</code></td>
+</tr>
+<tr>
 <td>The customer could not be saved</td>
 <td>The reason it failed</td>
 </tr>
 </tbody>
 </table>
+<p>Merging the named customers on the
+<a href="../../customers/merging-duplicates/#the-merge-customers-page">Merge customers page</a>
+and then clicking <strong>Re-sync</strong> lets the next import match the row.</p>
 <p>Matched rows (including those matched by LGL id) and rows with a blank
 <code>External constituent ID</code> whose LGL id is on no customer (organisations, and
-constituents not yet in Stagemgr) are counted but not listed. Organisations
-never become Stagemgr customers, so they are always counted this way.</p>
+constituents not yet in Stagemgr) are counted but not listed, unless the LGL
+id is waiting on an LGL Review like the one above. Organisations never become
+Stagemgr customers, so they are always counted this way.</p>
 <h3 id="completion-email">Completion Email<a class="headerlink" href="#completion-email" title="Permanent link">&para;</a></h3>
 <p>Every time the import finishes, Stagemgr emails the person who uploaded the
 file (for the nightly import, the supervisor-notifications user) with the
 file name and its counts: constituents in the file, customer records updated
 and update errors, then unchanged rows, rows without an
-<code>External constituent ID</code>, rows matched by <code>LGL Constituent ID</code>, and customers
-cleared because they were not in the
+<code>External constituent ID</code>, rows matched by <code>LGL Constituent ID</code>, unlinked LGL
+constituents sent to LGL matching, and customers cleared because they were not in the
 file. When there is a result file it is attached; otherwise the email says no
 rows had errors.</p>
 <p>The Imports page shows a summary line for each run, for example:</p>
-<div class="highlight"><pre><span></span><code>Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, errors 2; cleared 6 absent customers
+<div class="highlight"><pre><span></span><code>Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, errors 2; sent 5 to LGL matching; cleared 6 absent customers
 </code></pre></div>
 <table>
 <thead>
@@ -4386,7 +4404,11 @@ rows had errors.</p>
 </tr>
 <tr>
 <td>errors</td>
-<td>Rows with an entry in the Error column: a number that matches no customer and whose LGL id is on no customer, an id that is not a number, an LGL id on several customers, or a row that could not be saved</td>
+<td>Rows with an entry in the Error column: a number that matches no customer and whose LGL id is on no customer, an id that is not a number, an LGL id on several customers, an LGL id waiting on an LGL Review merge, or a row that could not be saved</td>
+</tr>
+<tr>
+<td>sent to LGL matching</td>
+<td>Distinct LGL ids from rows no customer could be found for, handed to LGL sync's matching (0 when LGL sync is off)</td>
 </tr>
 <tr>
 <td>absent customers</td>
@@ -4431,8 +4453,9 @@ rows had errors.</p>
 <li>Ana Lopez has no customer number in LGL; the customer tagged LGL ID 900104
   gets Silver last year and Gold this year.</li>
 <li>Example Foundation is an organisation with no customer number, and no
-  customer carries its LGL id. It is counted as a row without an id, is not listed in the result file, and
-  changes nothing.</li>
+  customer carries its LGL id. It is counted as a row without an id and is not listed in the result file.
+  It is also sent to LGL matching, which finds no customer and changes
+  nothing.</li>
 <li>Every other customer who has a tier has both tiers cleared, because they
   are not in the file.</li>
 </ul>
