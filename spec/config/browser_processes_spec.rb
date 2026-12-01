@@ -103,9 +103,7 @@ RSpec.describe BrowserProcesses do
     it 'asks for a system-allocated BiDi port so overlapping runs do not share 9222' do
       options = described_class.service_options(env: {}, log_path: log_path)
 
-      expect(options[:args]).to eq(%w[--websocket-port 0])
-      expect(options[:port]).to be_between(1, 65_535)
-      expect(options).not_to have_key(:log)
+      expect(options).to eq(args: %w[--websocket-port 0])
     end
 
     it 'adds a debug log when GECKODRIVER_LOG is set' do
@@ -113,6 +111,73 @@ RSpec.describe BrowserProcesses do
 
       expect(options[:args]).to eq(%w[--websocket-port 0 --log debug])
       expect(options[:log]).to eq(log_path.to_s)
+    end
+  end
+
+  describe '.with_start_lock' do
+    let(:lock_path) { File.join(dir, 'start.lock') }
+
+    def lock_free?(path)
+      File.open(path, File::RDWR | File::CREAT) do |file|
+        file.flock(File::LOCK_EX | File::LOCK_NB).tap { |got| file.flock(File::LOCK_UN) if got }
+      end
+    end
+
+    it 'holds the lock for the block only and returns its value' do
+      held = nil
+      result = described_class.with_start_lock(path: lock_path) do
+        held = !lock_free?(lock_path)
+        :started
+      end
+
+      expect(held).to be(true)
+      expect(result).to eq(:started)
+      expect(lock_free?(lock_path)).to be_truthy
+    end
+  end
+
+  describe '.verify_started' do
+    it 'accepts a geckodriver that is still running' do
+      process = instance_double(Selenium::WebDriver::ChildProcess, exited?: false)
+
+      expect { described_class.verify_started(process, 4444) }.not_to raise_error
+    end
+
+    it 'fails when geckodriver exited at start' do
+      process = instance_double(Selenium::WebDriver::ChildProcess, exited?: true)
+
+      expect { described_class.verify_started(process, 4444) }
+        .to raise_error(Selenium::WebDriver::Error::WebDriverError, /port 4444 taken/)
+    end
+  end
+
+  describe 'RecordsService#launch' do
+    let(:process) do
+      instance_double(Selenium::WebDriver::ChildProcess, exited?: false).tap do |double|
+        double.instance_variable_set(:@pid, 4242)
+      end
+    end
+    let(:service) do
+      started = process
+      Class.new do
+        attr_accessor :port
+
+        define_method(:launch) do
+          Object.new.tap { |manager| manager.instance_variable_set(:@process, started) }
+        end
+      end.new.extend(described_class::RecordsService)
+    end
+
+    it 'picks the port and starts geckodriver under the lock, then records it' do
+      allow(described_class).to receive(:with_start_lock).and_yield
+      allow(described_class).to receive(:free_port).and_return(50_123)
+      allow(described_class).to receive(:record)
+
+      service.launch
+
+      expect(described_class).to have_received(:with_start_lock)
+      expect(service.port).to eq(50_123)
+      expect(described_class).to have_received(:record).with(4242)
     end
   end
 

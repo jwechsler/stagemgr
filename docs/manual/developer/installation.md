@@ -222,8 +222,9 @@ Cucumber can run in several worktrees at the same time:
 
 - Redis is in-process in the test environment (`fakeredis`, loaded from the
   `Gemfile`), so no run sees another's Resque jobs, nor development's.
-- Each Cucumber run starts its own geckodriver on a free port chosen at
-  start, and its Firefox gets its own Marionette and WebDriver BiDi ports
+- Each Cucumber run starts its own geckodriver on a free port, chosen and
+  bound under a machine-wide lock so two runs starting together cannot pick
+  the same one, and its Firefox gets its own Marionette and WebDriver BiDi ports
   (a second Firefox on BiDi's default 9222 shuts itself down). Set
   `GECKODRIVER_LOG=1` to write a geckodriver debug log to
   `log/geckodriver.log`. The run records both
