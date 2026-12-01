@@ -155,7 +155,7 @@ Likelihood/impact are for this codebase specifically.
 | R9 | **Monkey patches interacting with new framework code** (`Hash#deep_merge`, `validates_credit_card` reopening `ActiveRecord::Validations`, HWIA `to_yaml` used by audited). | Medium | Medium | Delete `hash_extensions.rb` (equivalent to ActiveSupport); keep the others under spec coverage; re-run audited specs every hop. |
 | R10 | **Test coverage gaps.** Cucumber `@javascript` scenarios don't run in CI; the legacy `test/` dir (65 files) is never run; no precompile or eager-load check. Green CI can overstate safety for JS-heavy admin pages (seat maps, order entry, reseating). | High | Medium | Release 1a adds precompile + eager-load checks to CI and a written manual smoke checklist; run `@javascript` features locally (Docker has Firefox + geckodriver) before each deploy. |
 | R11 | **Mixed-version Resque jobs at cutover.** Jobs enqueued by old code run on new workers. | Low (arguments are plain IDs/strings) | Low–Medium | Pause the scheduler, let queues drain, deploy, restart workers (`bin/deploy` already restarts them). |
-| R12 | **Rollback difficulty**, which is larger per release because Releases 2 and 3 each span several Rails versions. | Low | Medium | Rails upgrades here need no data migrations; `db/schema.rb` only changes its version header. Each release deploys with `load_defaults` held back, so until defaults are flipped, rollback is redeploying the previous release (`git revert` + `bin/deploy`). Flip the cookie digest last within 7.0's defaults, because rolling back past it logs users out. Keep ActiveStorage migrations (if `rails app:update` generates any) in a separate, forward-compatible deploy. |
+| R12 | **Rollback difficulty**, which is larger per release because Releases 2 and 3 each span several Rails versions. | Low | Medium | Rails upgrades here need no data migrations; `db/schema.rb` changes its dump notation, not its columns. Each release deploys with `load_defaults` held back, so until defaults are flipped, rollback is redeploying the previous release (`git revert` + `bin/deploy`). Flip the cookie digest last within 7.0's defaults, because rolling back past it logs users out. Schema migrations that ship with a release must be forward-compatible with the previous release's code, so a rollback leaves them applied (Release 2 ships three; see its deploy note). |
 | R13 | **Passenger / Rack compatibility.** Rails 7.1+ allows Rack 3; old Passenger versions don't support Rack 3. | Low–Medium | High (site down) | Pin `rack ~> 2.2` through the upgrade (Rails 8.x still permits it; Sinatra 3 in `Resque::Server` also wants Rack 2); move to Rack 3 only after confirming the Passenger version. |
 | R14 | **Framework defaults flipped wholesale** cause subtle behavior changes (e.g. `has_many_inversing`, `button_to` generating `<button>`, belongs_to strictness already on). | Medium | Medium | Releases deploy with defaults held back; `new_framework_defaults_X_Y.rb` settings are then flipped in small groups, each its own CI run and small deploy, before bumping `load_defaults`. |
 | R15 | **Long-lived upgrade branches diverge** from `master` while ticketing work continues, and a multi-version release is harder to bisect in production. | Medium | Medium | Everything version-independent ships in Release 1 on 6.1, so the upgrade branches stay short. Keep one commit per minor version (bisectable), merge `master` into the branch weekly, and limit branch life to 3–4 weeks. |
@@ -523,7 +523,8 @@ full Cucumber suite green locally). What it took beyond the four steps:
 
 **Done 2026-12-01** (Rails 7.2.3, authlogic 6.6.0, activeresource 6.2.0, responders 3.2.1,
 simple_form 5.4.1; rack still 2.2; `load_defaults 6.1`; `new_framework_defaults_7_2.rb` fully
-commented out). RSpec in CI mode and the full Cucumber suite are green. No new migrations.
+commented out). RSpec in CI mode and the full Cucumber suite are green. The 7.2 hop itself adds no migrations;
+the release ships three (see the Release 2 deploy note).
 
 - `config/secrets.yml` and the `Rails.application.secrets` fallback in `lib/required_secrets.rb`
   are gone. Production must supply `SECRET_KEY_BASE` in the environment or credentials.
@@ -552,9 +553,17 @@ commented out). RSpec in CI mode and the full Cucumber suite are green. No new m
 
 **Release 2 deploy.** Before the window, run the `@javascript` Cucumber features
 locally and do a full pass of §5 against the branch in Docker. Deploy with
-`load_defaults 6.1`. Rollback is a code redeploy of Release 1 plus `bin/rails tmp:cache:clear`:
-Rails 6.1 cannot read cache entries written in the 7.0 format (the rack-attack counters in Redis
-are short-lived and expire on their own).
+`load_defaults 6.1`. `bin/deploy` runs three migrations: Active Storage's blob `checksum` becomes
+nullable (the stock 7.0 update migration), `addresses` gains a `(last_name, first_name)` index for
+the orders table's Name sort, and the single-column `last_name` index it replaces is dropped. On
+dev's 115,000 addresses the index took 0.4 s to add.
+
+Rollback is a code redeploy of Release 1 plus `bin/rails tmp:cache:clear`: Rails 6.1 cannot read
+cache entries written in the 7.0 format (the rack-attack counters in Redis are short-lived and
+expire on their own). Leave the three migrations applied; do not run `db:rollback`. The Release 1
+code is unaffected by a nullable checksum, the composite index serves every lookup the old index
+did, and nothing refers to either index by name. `db/schema.rb` on the Release 1 code will then
+differ from the database by those lines, which matters only if a migration is run from that code.
 
 **Defaults flips (after about a week's soak).** These are small deploys, each a few settings,
 walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
