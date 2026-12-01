@@ -3,7 +3,7 @@ class FlexPass < ApplicationRecord
   belongs_to :flex_pass_offer, inverse_of: :flex_passes
   belongs_to :flex_pass_line_item, inverse_of: :flex_pass
 
-  has_many :flex_pass_payments, inverse_of: :flex_pass
+  has_many :flex_pass_payments, -> { order(:id) }, inverse_of: :flex_pass
 
   CODE_SUFFIX_LENGTH = 6
 

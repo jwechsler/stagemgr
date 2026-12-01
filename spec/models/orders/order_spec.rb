@@ -27,5 +27,12 @@ RSpec.describe Order, type: :model do
       expect(Order.preload(:payments).find(order.id).payments.map(&:id)).to eq(ids.sort)
       expect(Order.includes(:payments).find(order.id).payments.map(&:id)).to eq(ids.sort)
     end
+
+    it 'takes first and last as the lowest and highest id' do
+      ids = cash_payments_written_in_one_second(3).map(&:id)
+      payments = Order.find(order.id).payments
+
+      expect([payments.first.id, payments.last.id]).to eq(ids.minmax)
+    end
   end
 end

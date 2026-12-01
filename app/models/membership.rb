@@ -10,7 +10,7 @@ class Membership < ApplicationRecord
   has_many :special_offers, :dependent => :destroy, inverse_of: :membership
   belongs_to :membership_offer
   belongs_to :address, inverse_of: :memberships
-  has_many :membership_payments, inverse_of: :membership
+  has_many :membership_payments, -> { order(:id) }, inverse_of: :membership
 
   before_destroy :cancel_future_reservations
   validates_presence_of :membership_offer
