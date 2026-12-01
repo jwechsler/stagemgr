@@ -15,18 +15,19 @@ RSpec.describe OrdersDatatable do
   # No performance, so an INNER join on performances would drop it.
   let!(:bare) { FactoryBot.create(:donation_order) }
 
-  def params(searches = {}, order_column = '0', direction = 'desc')
+  def params(searches = {}, order_column = '0', direction = 'desc', page = {})
     columns = column_names.each_with_index.to_h do |name, index|
       [index.to_s, { data: name, name: '', searchable: (index < 5).to_s, orderable: 'true',
                      search: { value: searches.fetch(name, ''), regex: 'false' } }]
     end
-    ActionController::Parameters.new(draw: '1', start: '0', length: '25', columns: columns,
+    ActionController::Parameters.new(draw: '1', start: page.fetch(:start, 0).to_s,
+                                     length: page.fetch(:length, 25).to_s, columns: columns,
                                      order: { '0' => { column: order_column, dir: direction } },
                                      search: { value: '', regex: 'false' })
   end
 
-  def draw(searches = {}, order_column = '0', direction = 'desc')
-    datatable = described_class.new(params(searches, order_column, direction), current_user: admin)
+  def draw(searches = {}, order_column = '0', direction = 'desc', page = {})
+    datatable = described_class.new(params(searches, order_column, direction, page), current_user: admin)
     statements = []
     callback = lambda do |_name, _start, _finish, _id, payload|
       next if %w[SCHEMA CACHE].include?(payload[:name])
@@ -171,40 +172,95 @@ RSpec.describe OrdersDatatable do
   end
 
   describe 'sorting by name' do
-    # Two addresses with the same sort name, so only the address tiebreak
-    # orders them; the second holds two orders, which must stay together.
-    let(:twin_name) { { last_name: 'Zyzzyva', full_name: 'Zed Zyzzyva' } }
-    let!(:first_twin) { FactoryBot.create(:address, twin_name) }
-    let!(:second_twin) { FactoryBot.create(:address, twin_name) }
+    # Address callbacks derive first, middle and last name from full_name, so
+    # each address is built from its full name alone.
+    def address_named(full_name)
+      FactoryBot.create(:address, full_name: full_name)
+    end
+
+    # The old sort key ran last, first and middle name together, which put
+    # each pair below in the wrong order: AARONSONHOLLY < AARONSONIA and
+    # ABELAMARIA < ABELANNE.
+    let!(:aaron) { FactoryBot.create(:donation_order, address: address_named('Sonia Aaron')) }
+    let!(:aaronson) { FactoryBot.create(:donation_order, address: address_named('Holly Aaronson')) }
+    let!(:abela) { FactoryBot.create(:donation_order, address: address_named('Maria Abela')) }
+    let!(:abel_zoe) { FactoryBot.create(:donation_order, address: address_named('Zoe Abel')) }
+    let!(:abel_anne) { FactoryBot.create(:donation_order, address: address_named('Anne Abel')) }
+    # An organisation stored with no last name, as imports leave them. The
+    # parse would make a last name of its last word, so the columns are set
+    # directly; last_first_name is what set_search_name builds from them.
+    let!(:organisation) do
+      address = address_named('Zenith Players')
+      address.update_columns(first_name: 'Zenith Players', last_name: '', last_first_name: 'ZENITHPLAYERS')
+      FactoryBot.create(:donation_order, address: address)
+    end
+    # Two addresses with the same name, so only the address tiebreak orders
+    # them; the second holds two orders, which must stay together.
+    let!(:first_twin) { address_named('Zed Zyzzyva') }
+    let!(:second_twin) { address_named('Zed Zyzzyva') }
     let!(:first_twin_order) { FactoryBot.create(:donation_order, address: first_twin) }
     let!(:second_twin_orders) { FactoryBot.create_list(:donation_order, 2, address: second_twin) }
 
-    def name_sorted_ids(direction)
-      json, = draw({}, '2', direction)
-      expect(json[:recordsFiltered]).to eq(6)
-      json[:data].pluck(:order_id).map(&:to_i)
+    let(:order_count) { 12 }
+
+    # general and bare carry factory names ("Jeremy Test<n>"), which sort
+    # between Quillfeather and Zyzzyva.
+    let(:ascending_ids) do
+      factory_named = [general, bare].sort_by { |order| [order.address.last_name, order.address_id] }
+      [organisation, aaron, aaronson, abel_anne, abel_zoe, abela, seated, *factory_named, first_twin_order,
+       *second_twin_orders.sort_by(&:id)].map(&:id)
     end
 
-    def sort_names(ids)
-      Order.where(id: ids).includes(:address).index_by(&:id).values_at(*ids).map { |o| o.address.last_first_name }
+    def name_sorted_ids(direction, page = {})
+      json, _, statements = draw({}, '2', direction, page)
+      expect(json[:data].first).not_to include(:error)
+      expect(json[:recordsFiltered]).to eq(order_count)
+      [json[:data].pluck(:order_id).map(&:to_i), statements]
     end
 
-    # Orders sharing an address come in whatever order MySQL's plan yields,
-    # so only their adjacency is asserted.
-    it 'lists rows by name, then by address id in the same direction' do
-      ids = name_sorted_ids('asc')
-      expect(sort_names(ids)).to eq(sort_names(ids).sort)
-      expect(ids[-3]).to eq(first_twin_order.id)
-      expect(ids.last(2)).to match_array(second_twin_orders.map(&:id))
+    it 'stores the names the examples sort by' do
+      expect(aaron.address).to have_attributes(last_name: 'Aaron', first_name: 'Sonia')
+      expect(aaronson.address).to have_attributes(last_name: 'Aaronson', first_name: 'Holly')
+      expect(abel_anne.address).to have_attributes(last_name: 'Abel', first_name: 'Anne')
+      expect(abela.address).to have_attributes(last_name: 'Abela', first_name: 'Maria')
+      expect(organisation.address.reload).to have_attributes(last_name: '', first_name: 'Zenith Players')
+      expect([general, bare].map { |order| order.address.last_name }).to all(start_with('Test'))
+    end
 
-      ids = name_sorted_ids('desc')
-      expect(sort_names(ids)).to eq(sort_names(ids).sort.reverse)
-      expect(ids.first(2)).to match_array(second_twin_orders.map(&:id))
-      expect(ids[2]).to eq(first_twin_order.id)
+    it 'orders by last name, first name and address id, all ascending' do
+      ids, statements = name_sorted_ids('asc')
+
+      expect(ids).to eq(ascending_ids)
+      expect(statements.grep(/ORDER BY/)).to include(
+        a_string_including('ORDER BY addresses.last_name ASC, addresses.first_name ASC, addresses.id ASC')
+      )
+    end
+
+    # Orders sharing an address are not in the ORDER BY (orders.id would
+    # force a filesort); they come in the join's index order, ascending id.
+    it 'is the exact reverse descending, except that orders sharing an address stay in ascending id' do
+      ids, statements = name_sorted_ids('desc')
+
+      twin_orders = second_twin_orders.map(&:id).sort
+      expected = (ascending_ids - twin_orders).reverse.unshift(*twin_orders)
+      expect(ids).to eq(expected)
+      expect(statements.grep(/ORDER BY/)).to include(
+        a_string_including('ORDER BY addresses.last_name DESC, addresses.first_name DESC, addresses.id DESC')
+      )
+    end
+
+    it 'neither repeats nor drops a row across page boundaries' do
+      %w[asc desc].each do |direction|
+        whole, = name_sorted_ids(direction)
+        paged = [0, 5, 10].flat_map { |start| name_sorted_ids(direction, start: start, length: 5).first }
+
+        expect(paged).to eq(whole)
+        expect(paged.uniq.size).to eq(order_count)
+      end
     end
 
     it 'returns the same page order on every draw' do
-      expect(name_sorted_ids('desc')).to eq(name_sorted_ids('desc'))
+      expect(name_sorted_ids('desc').first).to eq(name_sorted_ids('desc').first)
     end
   end
 end

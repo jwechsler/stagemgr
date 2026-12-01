@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_01_022122) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_01_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -85,6 +85,7 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_01_022122) do
     t.index ["email"], name: "index_addresses_on_email"
     t.index ["first_name"], name: "index_addresses_on_first_name"
     t.index ["last_first_name"], name: "index_addresses_on_last_first_name"
+    t.index ["last_name", "first_name"], name: "index_addresses_on_last_name_and_first_name"
     t.index ["last_name"], name: "index_addresses_on_last_name"
     t.index ["search_name", "email"], name: "index_addresses_on_search_name_and_email"
     t.index ["street_number", "street", "city", "search_name"], name: "index_address_search", length: { street_number: 20, street: 100, city: 60, search_name: 100 }

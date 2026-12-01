@@ -4,12 +4,20 @@ class OrdersDatatable < DatatableBase
   # listing never works out a balance per row.
   NEEDS_REVIEW = 'Needs review'.freeze
 
+  # Columns whose sort is not their source column. The Name column's source
+  # (addresses.last_first_name) is a run-together search key with no
+  # separator, so sorting by it put "Aaronson, Holly" (AARONSONHOLLY) before
+  # "Aaron, Sonia" (AARONSONIA). It sorts by last name, then first name.
+  SORT_COLUMNS = { name: %w[addresses.last_name addresses.first_name] }.freeze
+
   def view_columns
     # Declare strings in this format: ModelName.column_name
     # or in aliased_join_table.column_name format
     @view_columns ||= {
       id: { source: 'Order.id' },
       code: { source: 'Performance.performance_code', cond: filter_by_code },
+      # source is the filter's key only (the gem requires one; filter_by_name
+      # does the matching). The sort columns are SORT_COLUMNS[:name].
       name: { source: 'Address.last_first_name', cond: filter_by_name },
       seats: { source: 'Seat.location', cond: filter_by_seats, use_regex: false },
       status: { source: 'Order.status', cond: filter_by_status },
@@ -76,9 +84,10 @@ class OrdersDatatable < DatatableBase
   # Deferred join. Sorting the full eager-load (every column of orders,
   # addresses, performances and productions) made MySQL filesort 250k wide
   # rows: 2.7 s for a Name sort. Picking the page's ids from a narrow join
-  # lets it walk an index instead (Name: ~1 ms), and only those rows are then
-  # loaded. The Seats sort keeps the gem's path: it needs the seats join,
-  # which multiplies rows, and is fast enough (~0.9 s).
+  # lets it walk an index instead (Name: addresses (last_name, first_name)),
+  # and only those rows are then loaded. The Seats sort keeps the gem's path:
+  # it needs the seats join, which multiplies rows, and is fast enough
+  # (~0.9 s).
   def retrieve_records
     return super if sorted_by_seats?
 
@@ -91,20 +100,24 @@ class OrdersDatatable < DatatableBase
   # reference to the association of that name, so eager_load(seats: :seat)
   # aliased seat_assignments AS seats and the real seats table as
   # seats_seat_assignments. An ordering node over raw SQL is not scanned for
-  # references, so the joins keep their table names. Do not fold this back
-  # into the gem's string order.
+  # references, so the joins keep their table names. Every sort is built
+  # this way (sort_nodes); do not fold it back into the gem's string order.
   def sort_records(records)
-    return super unless sorted_by_seats?
-
-    records.order(seat_sort_nodes)
+    records.order(sort_nodes)
   end
 
-  def seat_sort_nodes
-    datatable.orders.filter_map do |order|
-      next unless order.column&.orderable?
+  # One ordering node per sort column, in the sorted column's direction:
+  # the column's own sort_query unless SORT_COLUMNS lists others. All
+  # columns of one sort share the direction, so a Name sort (with its
+  # addresses.id tiebreak) stays a single walk of the name index.
+  def sort_nodes
+    datatable.orders.flat_map do |order|
+      column = order.column
+      next [] unless column&.orderable?
 
-      expression = Arel.sql(order.column.sort_query)
-      order.direction == 'DESC' ? expression.desc : expression.asc
+      SORT_COLUMNS.fetch(column.column_name, [column.sort_query]).map do |sql|
+        order.direction == 'DESC' ? Arel.sql(sql).desc : Arel.sql(sql).asc
+      end
     end
   end
 
@@ -138,10 +151,10 @@ class OrdersDatatable < DatatableBase
   end
 
   # Makes the page order total, so rows neither repeat nor go missing across
-  # pages. A Name sort breaks ties on addresses.id: the name index carries
-  # the address id, so MySQL still walks it, whereas orders.id would force a
-  # filesort (~150 ms). Orders sharing an address then come in the join's
-  # address_owns_orders index order (ascending id).
+  # pages. A Name sort breaks ties on addresses.id: InnoDB appends it to the
+  # (last_name, first_name) index, so MySQL still walks it, whereas orders.id
+  # would force a filesort (~150 ms). Orders sharing an address then come in
+  # the join's address_owns_orders index order (ascending id).
   def tiebreaker
     primary = datatable.orders.find { |order| order.column&.orderable? }
     direction = primary&.direction || 'ASC'
