@@ -1,8 +1,7 @@
 class AddLastNameFirstNameIndexToAddresses < ActiveRecord::Migration[7.2]
   # The admin orders listing sorts its Name column by last name, then first
-  # name, then address id. InnoDB appends the primary key to every secondary
-  # index, so this index carries all three and MySQL can walk it for a page
-  # of that sort (either direction) instead of filesorting every address.
+  # name. This index holds both, so that sort reads the names from the index
+  # instead of from every address row, and it serves last-name lookups too.
   def change
     add_index :addresses, %i[last_name first_name]
   end

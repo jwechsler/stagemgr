@@ -81,8 +81,8 @@ class OrdersDatatable < DatatableBase
   # Deferred join. Sorting the full eager-load (every column of orders,
   # addresses, performances and productions) made MySQL filesort 250k wide
   # rows: 2.7 s for a Name sort. Picking the page's ids from a narrow join
-  # lets it walk an index instead (Name: addresses (last_name, first_name)),
-  # and only those rows are then loaded.
+  # sorts only the few columns the sort names (see tiebreaker for what a
+  # Name sort costs), and only that page's rows are then loaded.
   def retrieve_records
     ids = page_order_ids
     by_id = order_rows(Order.where(id: ids)).index_by(&:id)
@@ -100,22 +100,29 @@ class OrdersDatatable < DatatableBase
 
   # One ordering node per sort column, in the sorted column's direction:
   # the column's own sort_query unless SORT_COLUMNS lists others. All
-  # columns of one sort share the direction, so a Name sort (with its
-  # addresses.id tiebreak) stays a single walk of the name index.
+  # columns of one sort, and the tiebreak after them, share the sorted
+  # column's direction.
   def sort_nodes
-    datatable.orders.flat_map do |order|
-      column = order.column
-      next [] unless column&.orderable?
-
-      SORT_COLUMNS.fetch(column.column_name, [column.sort_query]).map do |sql|
-        order.direction == 'DESC' ? Arel.sql(sql).desc : Arel.sql(sql).asc
+    applied_sorts.flat_map do |order|
+      SORT_COLUMNS.fetch(order.column.column_name, [order.column.sort_query]).map do |sql|
+        ordering(sql, order.direction)
       end
     end
   end
 
+  # The requested sorts this draw applies: a sort on a column that does not
+  # sort (seats) is dropped.
+  def applied_sorts
+    @applied_sorts ||= datatable.orders.select { |order| order.column&.orderable? }
+  end
+
+  def ordering(sql, direction)
+    direction == 'DESC' ? Arel.sql(sql).desc : Arel.sql(sql).asc
+  end
+
   def page_order_ids
     ids = narrow_scope.where(build_conditions)
-    ids = sort_records(ids).order(Arel.sql(tiebreaker)) if datatable.orderable?
+    ids = sort_records(ids).order(tiebreaker) if datatable.orderable?
     ids = paginate_records(ids) if datatable.paginate?
     ids.pluck(:id)
   end
@@ -142,16 +149,22 @@ class OrdersDatatable < DatatableBase
     end
   end
 
-  # Makes the page order total, so rows neither repeat nor go missing across
-  # pages. A Name sort breaks ties on addresses.id: InnoDB appends it to the
-  # (last_name, first_name) index, so MySQL still walks it, whereas orders.id
-  # would force a filesort (~150 ms). Orders sharing an address then come in
-  # the join's address_owns_orders index order (ascending id).
+  # Ends every page order on orders.id, in the primary sort's direction, so
+  # the order is total by construction: rows neither repeat nor go missing
+  # across LIMIT/OFFSET pages. A Name primary puts addresses.id before it, so
+  # two patrons with the same name do not interleave.
+  #
+  # The cost, measured on dev (253,679 orders, query cache off): an
+  # unfiltered Name sort was 0.3 ms a page as a pure walk of the
+  # (last_name, first_name) index with addresses.id alone, and is ~135 ms
+  # (page 1) to ~155 ms (200 pages in) with orders.id, because MySQL sorts a
+  # temporary table of every order. Chosen deliberately so that paging never
+  # repeats or drops a row.
   def tiebreaker
-    primary = datatable.orders.find { |order| order.column&.orderable? }
+    primary = applied_sorts.first
     direction = primary&.direction || 'ASC'
-    column = primary&.column&.column_name == :name ? 'addresses.id' : 'orders.id'
-    "#{column} #{direction}"
+    columns = primary&.column&.column_name == :name ? %w[addresses.id orders.id] : %w[orders.id]
+    columns.map { |sql| ordering(sql, direction) }
   end
 
   # The gem counts by running count(:all) on get_raw_records, which turns

@@ -15,15 +15,19 @@ RSpec.describe OrdersDatatable do
   # No performance, so an INNER join on performances would drop it.
   let!(:bare) { FactoryBot.create(:donation_order) }
 
+  # page[:then_by]: further [column, direction] sorts after the first, as a
+  # shift-click multi-column sort sends them.
   def params(searches = {}, order_column = '0', direction = 'desc', page = {})
     columns = column_names.each_with_index.to_h do |name, index|
       [index.to_s, { data: name, name: '', searchable: (index < 5).to_s, orderable: 'true',
                      search: { value: searches.fetch(name, ''), regex: 'false' } }]
     end
+    sorts = [[order_column, direction], *page.fetch(:then_by, [])].each_with_index.to_h do |(column, dir), index|
+      [index.to_s, { column: column, dir: dir }]
+    end
     ActionController::Parameters.new(draw: '1', start: page.fetch(:start, 0).to_s,
                                      length: page.fetch(:length, 25).to_s, columns: columns,
-                                     order: { '0' => { column: order_column, dir: direction } },
-                                     search: { value: '', regex: 'false' })
+                                     order: sorts, search: { value: '', regex: 'false' })
   end
 
   def draw(searches = {}, order_column = '0', direction = 'desc', page = {})
@@ -186,25 +190,25 @@ RSpec.describe OrdersDatatable do
       expect([general, bare].map { |order| order.address.last_name }).to all(start_with('Test'))
     end
 
-    it 'orders by last name, first name and address id, all ascending' do
+    it 'orders by last name, first name, address id and order id, all ascending' do
       ids, statements = name_sorted_ids('asc')
 
       expect(ids).to eq(ascending_ids)
       expect(statements.grep(/ORDER BY/)).to include(
-        a_string_including('ORDER BY addresses.last_name ASC, addresses.first_name ASC, addresses.id ASC')
+        a_string_including('ORDER BY addresses.last_name ASC, addresses.first_name ASC, addresses.id ASC, ' \
+                           'orders.id ASC LIMIT')
       )
     end
 
-    # Orders sharing an address are not in the ORDER BY (orders.id would
-    # force a filesort); they come in the join's index order, ascending id.
-    it 'is the exact reverse descending, except that orders sharing an address stay in ascending id' do
+    # Orders sharing an address now tie-break on orders.id too, so they come
+    # in descending id.
+    it 'is the exact reverse descending, orders sharing an address included' do
       ids, statements = name_sorted_ids('desc')
 
-      twin_orders = second_twin_orders.map(&:id).sort
-      expected = (ascending_ids - twin_orders).reverse.unshift(*twin_orders)
-      expect(ids).to eq(expected)
+      expect(ids).to eq(ascending_ids.reverse)
       expect(statements.grep(/ORDER BY/)).to include(
-        a_string_including('ORDER BY addresses.last_name DESC, addresses.first_name DESC, addresses.id DESC')
+        a_string_including('ORDER BY addresses.last_name DESC, addresses.first_name DESC, addresses.id DESC, ' \
+                           'orders.id DESC LIMIT')
       )
     end
 
@@ -220,6 +224,177 @@ RSpec.describe OrdersDatatable do
 
     it 'returns the same page order on every draw' do
       expect(name_sorted_ids('desc').first).to eq(name_sorted_ids('desc').first)
+    end
+  end
+
+  # Several orders per address, so orders tie on every name column and only
+  # the orders.id tiebreak orders them; without it tied rows could change
+  # places between LIMIT/OFFSET pages, repeating or dropping rows.
+  describe 'stable paging' do
+    let(:performance) { FactoryBot.create(:general_admission) }
+    let(:addresses) do
+      ['Pat Lindqvist', 'Robin Lindqvist', 'Sam Okafor', 'Sam Okafor', 'Kim Abbott'].map do |full_name|
+        FactoryBot.create(:address, full_name: full_name)
+      end
+    end
+
+    # [address index, kind, status], created round-robin so one address's
+    # ids are not contiguous. Kim Abbott's only order matches neither filter.
+    let(:layout) do
+      [[0, :ticket, Order::PROCESSED], [1, :ticket, Order::PROCESSED], [2, :ticket, Order::HOLD],
+       [3, :donation, Order::PROCESSED], [4, :donation, Order::HOLD], [0, :ticket, Order::NEW],
+       [1, :donation, Order::PROCESSED], [2, :ticket, Order::PROCESSED], [3, :ticket, Order::PROCESSED],
+       [0, :donation, Order::PROCESSED], [1, :donation, Order::HOLD], [3, :donation, Order::HOLD]]
+    end
+
+    let!(:orders) do
+      layout.map do |address_index, kind, status|
+        address = addresses[address_index]
+        order = if kind == :ticket
+                  FactoryBot.create(:ticket_order, :for_a_single_ticket, performance: performance, address: address)
+                else
+                  FactoryBot.create(:donation_order, address: address)
+                end
+        order.update_columns(status: status)
+        order
+      end
+    end
+
+    let(:code) { performance.performance_code }
+    let(:all_orders) { Order.includes(:address, :performance).to_a }
+
+    # MySQL puts NULL first ascending; names and codes here differ in letters
+    # and digits only, so a case-folded Ruby comparison matches the collation.
+    def compare(left, right)
+      return 0 if left == right
+      return -1 if left.nil?
+      return 1 if right.nil?
+
+      left.is_a?(String) ? left.downcase <=> right.downcase : left <=> right
+    end
+
+    # keys: [[proc, :asc | :desc], ...], applied in turn.
+    def expected_ids(orders, keys)
+      orders.sort do |a, b|
+        keys.each do |key, direction|
+          result = compare(key.call(a), key.call(b))
+          break(direction == :desc ? -result : result) unless result.zero?
+        end || 0
+      end.map(&:id)
+    end
+
+    def name_keys(direction)
+      [[->(o) { o.address.last_name }, direction], [->(o) { o.address.first_name }, direction],
+       [->(o) { o.address_id }, direction], [->(o) { o.id }, direction]]
+    end
+
+    def ids_query(statements)
+      statements.find { |sql| sql.match?(/\ASELECT `orders`.`id` FROM `orders`/) }
+    end
+
+    # Every page of +length+ rows, concatenated, plus the single full draw.
+    def paged_and_whole(searches, column, direction, then_by: [], length: 2)
+      whole, = draw(searches, column, direction, then_by: then_by)
+      expect(whole[:data].first).not_to include(:error)
+      total = whole[:recordsFiltered]
+      paged = (0...total).step(length).flat_map do |start|
+        json, = draw(searches, column, direction, start: start, length: length, then_by: then_by)
+        json[:data].pluck(:order_id).map(&:to_i)
+      end
+      [paged, whole[:data].pluck(:order_id).map(&:to_i)]
+    end
+
+    def expect_stable_pages(paged, whole, expected)
+      expect(paged).to eq(whole)
+      expect(paged.uniq.size).to eq(paged.size)
+      expect(paged).to eq(expected)
+    end
+
+    it 'has orders the filters split' do
+      processed = orders.select { |order| order.reload.status == Order::PROCESSED }
+      expect(processed.map(&:address_id).tally.values).to all(be >= 1)
+      expect(processed.map(&:address_id).tally.values.count { |n| n >= 2 }).to be >= 3
+      expect(processed.size).to be < orders.size
+      expect(all_orders.count { |order| order.performance&.performance_code&.include?(code) }).to be < orders.size
+    end
+
+    {
+      'a Status filter' => ->(_code) { { 'status' => Order::PROCESSED } },
+      'the Code filter' => ->(code) { { 'code' => code.downcase } }
+    }.each do |label, filter|
+      context "with #{label} on" do
+        let(:searches) { filter.call(code) }
+        let(:matching) do
+          all_orders.select do |order|
+            searches.key?('status') ? order.status == Order::PROCESSED : order.performance&.performance_code&.include?(code)
+          end
+        end
+
+        it 'matches several orders on each of at least three addresses' do
+          expect(matching.map(&:address_id).tally.values.count { |n| n >= 2 }).to be >= 2
+          expect(matching.map(&:address_id).uniq.size).to be >= 3
+        end
+
+        %w[asc desc].each do |direction|
+          it "pages a Name sort #{direction} with every row once, one address's orders in id order" do
+            paged, whole = paged_and_whole(searches, '2', direction)
+
+            expect(paged.size).to eq(matching.size)
+            expect_stable_pages(paged, whole, expected_ids(matching, name_keys(direction.to_sym)))
+          end
+
+          it "ends the Name sort #{direction} on orders.id" do
+            _, _, statements = draw(searches, '2', direction)
+            dir = direction.upcase
+
+            expect(ids_query(statements)).to include(
+              "ORDER BY addresses.last_name #{dir}, addresses.first_name #{dir}, addresses.id #{dir}, orders.id #{dir} LIMIT"
+            )
+          end
+        end
+      end
+    end
+
+    it 'ends a Needs review Name sort on orders.id' do
+      _, _, statements = draw({ 'status' => OrdersDatatable::NEEDS_REVIEW }, '2', 'asc')
+
+      expect(ids_query(statements)).to match(/addresses\.id ASC, orders\.id ASC LIMIT/)
+    end
+
+    %w[asc desc].each do |direction|
+      it "ends an unfiltered Name sort #{direction} on orders.id" do
+        _, _, statements = draw({}, '2', direction)
+        dir = direction.upcase
+
+        expect(ids_query(statements)).to include(
+          "ORDER BY addresses.last_name #{dir}, addresses.first_name #{dir}, addresses.id #{dir}, orders.id #{dir} LIMIT"
+        )
+      end
+    end
+
+    it 'pages Name ascending then Status descending in order, ending on orders.id' do
+      paged, whole = paged_and_whole({}, '2', 'asc', then_by: [%w[4 desc]])
+      _, _, statements = draw({}, '2', 'asc', { then_by: [%w[4 desc]] })
+      keys = name_keys(:asc).first(2) + [[->(o) { o.status }, :desc]] + name_keys(:asc).last(2)
+
+      expect(paged.size).to eq(all_orders.size)
+      expect_stable_pages(paged, whole, expected_ids(all_orders, keys))
+      expect(ids_query(statements)).to include(
+        'ORDER BY addresses.last_name ASC, addresses.first_name ASC, orders.status DESC, addresses.id ASC, orders.id ASC LIMIT'
+      )
+    end
+
+    it 'pages Code descending then Name ascending in order, ending on orders.id' do
+      paged, whole = paged_and_whole({}, '1', 'desc', then_by: [%w[2 asc]])
+      _, _, statements = draw({}, '1', 'desc', { then_by: [%w[2 asc]] })
+      keys = [[->(o) { o.performance&.performance_code }, :desc]] + name_keys(:asc).first(2) +
+             [[->(o) { o.id }, :desc]]
+
+      expect(paged.size).to eq(all_orders.size)
+      expect_stable_pages(paged, whole, expected_ids(all_orders, keys))
+      expect(ids_query(statements)).to include(
+        'ORDER BY performances.performance_code DESC, addresses.last_name ASC, addresses.first_name ASC, orders.id DESC LIMIT'
+      )
     end
   end
 end
