@@ -650,9 +650,11 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
 ## 7. Open questions (answer before the relevant phase)
 
 1. **Passenger:** runs under Nginx (answered 2026-11-19; `passenger_ruby` is set
-   in `/etc/nginx/sites-available/stagemgr`, see 1c's deploy checklist). Version
-   still open: run `passenger --version` on the box. It decides when Rack 3 is
-   safe (R13). *(Before Release 2.)*
+   in `/etc/nginx/sites-available/stagemgr`, see 1c's deploy checklist). Version answered 2026-11-30: Phusion Passenger
+   6.2.1, running Ruby 3.3.12 since the Release 2026-11e deploy. Confirm
+   against Passenger's release notes that 6.2.1 supports Rack 3 before lifting
+   the `rack ~> 2.2` pin (R13); the pin stays through the upgrade regardless,
+   for Sinatra 3 in `Resque::Server`.
 2. **Ruby on the box:** answered 2026-11-19. rbenv in `/home/deploy/.rbenv` on an
    x86_64 Linux cloud VM (4 vCPU / 8 GB), user `deploy`, checkout at
    `/home/deploy/stagemgr`; 3.3.12 is installed alongside 3.2.11. Under 3.3.12
@@ -663,12 +665,12 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
    build.
 4. **MySQL and Redis on the box:** exact versions. MySQL 8.0 went EOL in April 2026;
    8.4 LTS is the forward path (independent of Rails).
-5. **Process supervision:** how the Resque workers and scheduler are started on
-   the Linux host, and what restarts them after a reboot: systemd units, monit,
-   or only the `nohup` scripts (`script/resque-worker`, `script/scheduler`)? The
-   answer also decides which Ruby they run after the Ruby 3.3 deploy: anything
-   that bypasses the rbenv shim in the checkout stays on 3.2.11. *(Before the
-   Ruby 3.3 deploy.)*
+5. **Process supervision:** answered 2026-11-30. The Resque workers and
+   scheduler are started by `script/resque-worker` and `script/scheduler`, which
+   run `bundle exec rake` from the checkout and so take their Ruby from the
+   rbenv shim and `.ruby-version`. The box's startup scripts load the rbenv
+   shims too, so the workers come up on 3.3.12 both from `bin/deploy` and after
+   a reboot.
 6. **Production host:** what the stress test of the 4 vCPU / 8 GB VM shows, and
    whether production moves to a dedicated machine in 2027 (undecided). See R6.
 7. **Backups:** how `storage/` (ActiveStorage, local disk) and MySQL are backed up
