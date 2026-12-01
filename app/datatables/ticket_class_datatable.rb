@@ -26,7 +26,7 @@ class TicketClassDatatable < DatatableBase
         ticket_type: ticket_class.decorate.ticket_type,
         zone_id: ticket_class.zone_id,
         actions: ticket_class.decorate.dt_actions,
-        DT_RowID: ticket_class.id
+        DT_RowId: ticket_class.id
       }
     end
   end

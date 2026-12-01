@@ -25,7 +25,7 @@ class UserDatatable < DatatableBase
         status: user.decorate.status,
         privs: user.decorate.privs,
         actions: user.decorate.dt_actions,
-        DT_RowID: user.id
+        DT_RowId: user.id
       }
     end
   end
