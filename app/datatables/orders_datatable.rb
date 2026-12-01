@@ -87,6 +87,27 @@ class OrdersDatatable < DatatableBase
     ids.filter_map { |id| by_id[id] }
   end
 
+  # Rails 7.2 reads a table named in an order string ("seats.location") as a
+  # reference to the association of that name, so eager_load(seats: :seat)
+  # aliased seat_assignments AS seats and the real seats table as
+  # seats_seat_assignments. An ordering node over raw SQL is not scanned for
+  # references, so the joins keep their table names. Do not fold this back
+  # into the gem's string order.
+  def sort_records(records)
+    return super unless sorted_by_seats?
+
+    records.order(seat_sort_nodes)
+  end
+
+  def seat_sort_nodes
+    datatable.orders.filter_map do |order|
+      next unless order.column&.orderable?
+
+      expression = Arel.sql(order.column.sort_query)
+      order.direction == 'DESC' ? expression.desc : expression.asc
+    end
+  end
+
   def page_order_ids
     ids = narrow_scope.where(build_conditions)
     ids = sort_records(ids).order(Arel.sql(tiebreaker)) if datatable.orderable?

@@ -121,6 +121,55 @@ RSpec.describe OrdersDatatable do
     expect(json[:data].pluck(:order_id)).to match_array([seated.id, general.id, bare.id].map(&:to_s))
   end
 
+  describe 'sorting by seats' do
+    let!(:first_single) { FactoryBot.create(:ticket_order, :for_a_single_ticket, :reserved_seating) }
+    let!(:last_single) { FactoryBot.create(:ticket_order, :for_a_single_ticket, :reserved_seating) }
+
+    # Orders on different performances can hold the same seat row, so each
+    # assignment gets a seat of its own with a known location.
+    def place(order, *locations)
+      order.seats.reload.zip(locations) do |assignment, location|
+        seat = FactoryBot.create(:seat, location: location, zone: 'A', seat_map: assignment.seat.seat_map)
+        assignment.update_columns(seat_id: seat.id)
+      end
+    end
+
+    before do
+      place(seated, 'SORT-B2', 'SORT-E5')
+      place(first_single, 'SORT-A1')
+      place(last_single, 'SORT-C3')
+    end
+
+    def seat_sorted_ids(direction)
+      json, _, statements = draw({}, '3', direction)
+      expect(json[:data].first).not_to include(:error)
+      expect(json[:recordsFiltered]).to eq(5)
+      sorted = statements.grep(/ORDER BY seats\.location/)
+      expect(sorted).not_to be_empty
+      sorted.each do |sql|
+        expect(sql).to include('JOIN `seats` ON `seats`.`id` = `seat_assignments`.`seat_id`')
+      end
+      json[:data].pluck(:order_id).map(&:to_i)
+    end
+
+    # An order with several seats sorts at its first seat in the sort
+    # direction (lowest ascending, highest descending) and appears once.
+    # Seatless orders have NULL locations, which MySQL sorts first ascending.
+    it 'lists orders by seat location in both directions' do
+      seatless = [general.id, bare.id]
+
+      ids = seat_sorted_ids('asc')
+      expect(ids.size).to eq(5)
+      expect(ids.first(2)).to match_array(seatless)
+      expect(ids.last(3)).to eq([first_single.id, seated.id, last_single.id])
+
+      ids = seat_sorted_ids('desc')
+      expect(ids.size).to eq(5)
+      expect(ids.first(3)).to eq([seated.id, last_single.id, first_single.id])
+      expect(ids.last(2)).to match_array(seatless)
+    end
+  end
+
   describe 'sorting by name' do
     # Two addresses with the same sort name, so only the address tiebreak
     # orders them; the second holds two orders, which must stay together.
