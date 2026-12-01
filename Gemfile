@@ -1,9 +1,12 @@
 source 'https://rubygems.org'
 # source 'https://rails-assets.org'
 
-gem 'rails', '~> 7.0.0'
+gem 'rails', '~> 7.1.0'
 # Pinned through the upgrade (Passenger/Rack 3 and Sinatra 3 in Resque::Server; plan R13).
 gem 'rack', '~> 2.2'
+# connection_pool 3 takes keyword arguments only; Rails 7.1's RedisCacheStore
+# (rack-attack's store) still passes a positional hash and fails to boot.
+gem 'connection_pool', '~> 2.5'
 
 gem 'bootsnap'
 gem 'jsbundling-rails'
@@ -132,12 +135,12 @@ group :test do
   gem 'fakeredis', require: 'fakeredis/rspec'
   gem 'flexmock'
   gem 'mocha', require: false
-  gem 'rspec-rails', '~> 6.1'
+  gem 'rspec-rails', '~> 7.1'
 end
 
 group :production, :test do
   #  gem 'newrelic_rpm'
-  gem 'exception_notification', '~> 4.6'
+  gem 'exception_notification', '~> 5.0'
   gem 'mysql2'
 end
 

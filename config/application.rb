@@ -19,8 +19,16 @@ require_relative '../lib/required_secrets'
 
 module Stagemgr
   class Application < Rails::Application
+    # A blank SECRET_KEY_BASE counts as absent, the same rule AppSecrets applies
+    # (lib/app_secrets.rb). Rails 7.1 would otherwise reject the empty string
+    # that an unfilled .env supplies instead of falling through to credentials.
+    ENV.delete('SECRET_KEY_BASE') if ENV['SECRET_KEY_BASE'].blank?
+
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 6.1
+    # Rails 7.1 deprecates the 6.1 cache format (raises in test); 7.0 is readable by 7.0 and 7.1 both ways.
+    # Belongs to the post-Release-2 defaults flips (new_framework_defaults_7_0.rb).
+    config.active_support.cache_format_version = 7.0
 
     # Held at the pre-6.1 value. The flip is one of the Rails 7.2 release's
     # defaults deploys (docs/rails-upgrade-plan.md, Release 2). On 6.1 the
@@ -147,8 +155,8 @@ module Stagemgr
 
     # manage yaml deserialization of audit records for ruby type safety workaround
     config.active_record.yaml_column_permitted_classes =
-      %w[String Integer NilClass Float Time Date FalseClass Hash Array DateTime TrueClass BigDecimal
-         ActiveSupport::TimeWithZone ActiveSupport::TimeZone ActiveSupport::HashWithIndifferentAccess]
+      [String, Integer, NilClass, Float, Time, Date, FalseClass, Hash, Array, DateTime, TrueClass, BigDecimal,
+       ActiveSupport::TimeWithZone, ActiveSupport::TimeZone, ActiveSupport::HashWithIndifferentAccess]
     # limit Audits to 25 changes
     Audited.max_audits = 25
 
