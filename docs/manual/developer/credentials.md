@@ -208,6 +208,7 @@ every credential reads as missing until the key is in place.
     check reports a missing `secret_key_base` first, with the message above. A
     blank `SECRET_KEY_BASE=` line counts as missing. Rake tasks and consoles are
     exempt from the check; `setup:doctor` reports the key as missing. The Docker
-    entrypoint prints a hint pointing here when `setup:doctor` fails; on bare
-    metal, if production will not boot and the error mentions `secret_key_base`,
-    start by setting `SECRET_KEY_BASE` or installing the credentials key.
+    entrypoint runs `setup:doctor` before serving production traffic and prints
+    the same remedy when it fails; on bare metal, if production will not boot
+    and the error mentions `secret_key_base`, start by setting
+    `SECRET_KEY_BASE` or installing the credentials key.
