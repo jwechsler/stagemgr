@@ -350,4 +350,20 @@ RSpec.describe Membership do
       expect(membership.patron_member_since_year).to eq(2019)
     end
   end
+
+  describe '#membership_payments order' do
+    it 'reads membership payments in ascending id when several share a created_at second' do
+      membership = FactoryBot.create(:library_pass)
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      payments = Array.new(3) do
+        FactoryBot.create(:membership_payment, order: order, membership: membership, number_of_tickets: 1)
+      end
+      payments.each { |payment| payment.update_columns(created_at: Time.zone.local(2025, 3, 4, 19, 30, 15)) }
+      expect(Payment.where(membership_id: membership.id, type: 'MembershipPayment').count).to eq(3)
+
+      expect(Membership.find(membership.id).membership_payments.map(&:id)).to eq(payments.map(&:id).sort)
+      expect(Membership.preload(:membership_payments).find(membership.id).membership_payments.map(&:id))
+        .to eq(payments.map(&:id).sort)
+    end
+  end
 end
