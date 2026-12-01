@@ -195,9 +195,9 @@ whatever `.env` says now.
 
 ### Parallel worktrees
 
-RSpec and Cucumber truncate every table between examples, so two checkouts
-running specs against the same test database break each other's runs. To work
-on several branches at once, give each its own git worktree and test database:
+RSpec and Cucumber truncate every table between examples, so two runs against
+the same test database break each other. Give each branch you work on at once
+its own git worktree, and with it its own test database:
 
 ```sh
 bin/worktree-setup <name> [branch] [base]   # ../stagemgr-<name>, base defaults to the current release branch
@@ -216,6 +216,20 @@ above.
 
 `worktree-teardown` refuses a worktree with uncommitted changes unless you
 pass `--force`, and keeps the branch.
+
+Nothing else a test run uses is shared between checkouts, so RSpec and
+Cucumber can run in several worktrees at the same time:
+
+- Redis is in-process in the test environment (`fakeredis`, loaded from the
+  `Gemfile`), so no run sees another's Resque jobs, nor development's.
+- Each Cucumber run starts its own geckodriver on the first free port from
+  4444 up, and its Firefox gets its own Marionette port. The run records both
+  processes in its checkout's `tmp/pids/cucumber-browsers.pid` and, at start
+  and at exit, kills only the ones listed there; other checkouts' browsers and
+  your own Firefox are left alone.
+
+Two runs in the **same** checkout must still not overlap: they share its test
+database.
 
 ### What lives where
 
