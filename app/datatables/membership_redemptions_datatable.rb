@@ -30,6 +30,6 @@ class MembershipRedemptionsDatatable < AddressesOrdersDatatable
   end
 
   def membership_paid_by_order(order_ids)
-    redemptions.where(order_id: order_ids).reorder(nil).group(:order_id).sum(:amount)
+    redemptions.where(order_id: order_ids).group(:order_id).sum(:amount)
   end
 end

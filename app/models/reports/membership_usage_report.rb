@@ -90,8 +90,8 @@ class MembershipUsageReport < Report
     offsets = MembershipMetrics.redemption_exchange_offsets_with_offers(starting_date, ending_date)
     offsets = only_selected_offers(offsets) if joined
     redemptions, offsets = [redemptions, offsets].map { |scope| only_timed(scope) } if timed_only
-    redemptions.reorder(nil).group(*group_columns).sum('payments.amount')
-               .merge(offsets.reorder(nil).group(*group_columns).sum('payments.amount')) { |_key, paid, offset| paid + offset }
+    redemptions.group(*group_columns).sum('payments.amount')
+               .merge(offsets.group(*group_columns).sum('payments.amount')) { |_key, paid, offset| paid + offset }
   end
 
   def paid_by_offer

@@ -147,7 +147,7 @@ class TicketOrderAddition
   # overflow holds need no recompute.
   def move_rows!
     LineItem.where(order_id: addition.id).update_all(order_id: target.id)
-    Payment.unscoped.where(order_id: addition.id).update_all(order_id: target.id)
+    Payment.where(order_id: addition.id).update_all(order_id: target.id)
     SeatAssignment.where(order_uuid: addition.uuid)
                   .update_all(order_uuid: target.uuid, order_id: target.id, updated_at: Time.current)
   end
