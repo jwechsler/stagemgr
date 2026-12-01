@@ -32,7 +32,7 @@ RSpec.describe FlexPassOrdersDatatable do
 
     rows = described_class.new(params, current_user: admin, flex_pass: flex_pass).as_json[:data]
 
-    expect(rows.pluck(:DT_RowID)).to eq([redeemed.id.to_s])
+    expect(rows.pluck(:DT_RowId)).to eq([redeemed.id.to_s])
     expect(rows.first[:created]).to eq(redeemed.reload.created_at.strftime('%m/%d/%Y'))
     expect(rows.first[:created]).to match(%r{\A\d{2}/\d{2}/\d{4}\z})
   end

@@ -22,7 +22,7 @@ RSpec.describe AddressesOrdersDatatable do
 
     rows = described_class.new(params, current_user: admin, address: order.address).as_json[:data]
 
-    expect(rows.pluck(:DT_RowID)).to eq([order.id.to_s])
+    expect(rows.pluck(:DT_RowId)).to eq([order.id.to_s])
     expect(rows.first[:created]).to eq(order.reload.created_at.strftime('%m/%d/%Y'))
     expect(rows.first[:created]).to match(%r{\A\d{2}/\d{2}/\d{4}\z})
   end
