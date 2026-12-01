@@ -10,14 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
-
+ActiveRecord::Schema[7.0].define(version: 2026_12_01_022122) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
     t.bigint "record_id", null: false
     t.bigint "blob_id", null: false
-    t.datetime "created_at", null: false
+    t.datetime "created_at", precision: nil, null: false
     t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
     t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
   end
@@ -29,7 +28,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.text "metadata", size: :medium
     t.bigint "byte_size", null: false
     t.string "checksum"
-    t.datetime "created_at", null: false
+    t.datetime "created_at", precision: nil, null: false
     t.string "service_name", null: false
     t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
   end
@@ -45,8 +44,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "theater_id"
     t.string "tag_label"
     t.string "tag_value"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.index ["address_id"], name: "address_tags_to_address"
     t.index ["theater_id"], name: "address_tags_to_theater"
   end
@@ -61,8 +60,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "state"
     t.string "zipcode"
     t.boolean "on_mailing_list"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "phone"
     t.integer "add_to_mail_list"
     t.string "street_number"
@@ -71,7 +70,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "unit"
     t.string "unit_prefix"
     t.string "search_name"
-    t.datetime "sf_last_sync_at"
+    t.datetime "sf_last_sync_at", precision: nil
     t.string "full_name"
     t.string "middle_name"
     t.string "prefix"
@@ -111,7 +110,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "version", default: 0
     t.string "comment"
     t.string "remote_address"
-    t.datetime "created_at"
+    t.datetime "created_at", precision: nil
     t.string "request_uuid"
     t.index ["associated_type", "associated_id"], name: "associated_index"
     t.index ["auditable_type", "auditable_id"], name: "auditable_index"
@@ -129,8 +128,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "ticket_type"
     t.decimal "ticketing_fee", precision: 6, scale: 2
     t.boolean "web_visible"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.boolean "auto_attach"
     t.boolean "software_managed"
     t.boolean "holds_seats", default: true
@@ -154,8 +153,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "short_description"
     t.string "status", default: "Active", null: false
     t.boolean "landing_page_enabled", default: false, null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["status"], name: "index_festivals_on_status"
     t.index ["url_name"], name: "index_festivals_on_url_name", unique: true
   end
@@ -164,8 +163,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "user_id"
     t.text "notes", size: :medium
     t.string "worker"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "format"
     t.index ["user_id"], name: "index_file_stores_on_user_id"
   end
@@ -173,8 +172,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "flex_pass_offer_tags", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "flex_pass_offer_id", null: false
     t.string "name", null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["flex_pass_offer_id", "name"], name: "index_flex_pass_offer_tags_on_flex_pass_offer_id_and_name", unique: true
     t.index ["name"], name: "index_flex_pass_offer_tags_on_name"
   end
@@ -183,8 +182,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "theater_id"
     t.decimal "price", precision: 8, scale: 2, null: false
     t.integer "number_of_tickets"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "name"
     t.boolean "active", default: true, null: false
     t.boolean "exclude_theater", default: false, null: false
@@ -209,8 +208,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "code"
     t.integer "address_id"
     t.integer "flex_pass_offer_id"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "flex_pass_line_item_id"
     t.date "expiration_date"
     t.boolean "active", default: true
@@ -222,8 +221,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "total_seats", default: 0, null: false
     t.integer "sold_seats", default: 0, null: false
     t.integer "available_seats", default: 0, null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.integer "held_seats", default: 0, null: false
     t.decimal "max_ticket_price", precision: 8, scale: 2
     t.boolean "sold_out", default: false, null: false
@@ -240,17 +239,17 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
 
   create_table "job_metadata", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "job_name"
-    t.datetime "last_run_at"
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "last_run_at", precision: nil
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["job_name"], name: "index_job_metadata_on_job_name", unique: true
   end
 
   create_table "lgl_settings", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "key", null: false
     t.string "value"
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["key"], name: "index_lgl_settings_on_key", unique: true
   end
 
@@ -258,8 +257,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "ticket_class_id"
     t.integer "order_id", null: false
     t.integer "ticket_count"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "type"
     t.integer "special_offer_id"
     t.integer "flex_pass_offer_id"
@@ -284,8 +283,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "membership_offer_tags", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "membership_offer_id", null: false
     t.string "name", null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["membership_offer_id", "name"], name: "index_membership_offer_tags_on_membership_offer_id_and_name", unique: true
     t.index ["name"], name: "index_membership_offer_tags_on_name"
   end
@@ -294,8 +293,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "name"
     t.text "email_html", size: :medium
     t.string "use_ticket_class_code"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "tickets_per_performance"
     t.text "html_description", size: :medium
     t.string "myemma_group"
@@ -310,7 +309,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "membership_type", default: "production", null: false
     t.string "billing_interval"
     t.integer "billing_interval_count"
-    t.datetime "billing_period_synced_at"
+    t.datetime "billing_period_synced_at", precision: nil
   end
 
   create_table "memberships", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -319,8 +318,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "address_id"
     t.string "member_code"
     t.string "status"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "profile_id"
     t.integer "cycles_active"
     t.decimal "aggregate_amount", precision: 10, scale: 2
@@ -339,20 +338,20 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "task_type"
     t.string "method_name"
     t.integer "payment_type_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
   end
 
   create_table "order_tasks", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "execute_at"
+    t.datetime "execute_at", precision: nil
     t.integer "order_id"
     t.string "type"
     t.string "status"
     t.integer "attempts"
     t.string "method_symbol"
     t.text "result", size: :medium
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "repeat_monthly_interval"
     t.string "notifications"
     t.index ["order_id"], name: "fk_order_tasks"
@@ -362,8 +361,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "orders", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "performance_id"
     t.string "status"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.text "notes", size: :medium
     t.integer "address_id", null: false
     t.string "special_offer_code"
@@ -372,7 +371,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "type", default: "Order"
     t.string "marketing_source"
     t.integer "print_order_id"
-    t.datetime "sf_last_sync_at"
+    t.datetime "sf_last_sync_at", precision: nil
     t.string "special_request"
     t.string "sf_order_id"
     t.boolean "gift", default: false
@@ -389,8 +388,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.boolean "suppress_receipt", default: false
     t.string "flex_pass_code"
     t.string "review_reason"
-    t.datetime "review_flagged_at"
-    t.datetime "reviewed_at"
+    t.datetime "review_flagged_at", precision: nil
+    t.datetime "reviewed_at", precision: nil
     t.integer "reviewed_by_id"
     t.text "review_note"
     t.integer "production_id"
@@ -415,14 +414,14 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "payment_restrictions", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "performance_id"
     t.integer "payment_type_id"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
   end
 
   create_table "payment_types", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "display_name"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "type"
     t.boolean "allow_for_public", default: false
     t.boolean "allow_for_box_office", default: true
@@ -441,8 +440,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "order_id"
     t.integer "payment_id"
     t.string "type"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "address_id"
     t.string "note"
     t.integer "flex_pass_id"
@@ -450,7 +449,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "ip_address"
     t.string "transaction_id"
     t.integer "membership_id"
-    t.datetime "processed_on"
+    t.datetime "processed_on", precision: nil
     t.string "ipn_track_id"
     t.integer "payment_type_id"
     t.integer "source_payment_type_id"
@@ -474,9 +473,9 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "from_address", null: false
     t.text "body", null: false
     t.integer "recipient_count"
-    t.datetime "sent_at"
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "sent_at", precision: nil
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["performance_id"], name: "index_performance_broadcasts_on_performance_id"
     t.index ["sent_at"], name: "index_performance_broadcasts_on_sent_at"
     t.index ["user_id"], name: "index_performance_broadcasts_on_user_id"
@@ -488,14 +487,14 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.time "performance_time"
     t.string "status"
     t.string "performance_code"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.boolean "suppress_notification", default: false
     t.text "special_feature_display_markdown", size: :medium
     t.text "special_feature_email_markdown", size: :medium
     t.string "order_url_override"
     t.boolean "withhold_from_public", default: false
-    t.datetime "activated_at"
+    t.datetime "activated_at", precision: nil
     t.index ["performance_date"], name: "index_performances_on_performance_date"
     t.index ["production_id"], name: "index_performances_on_production_id"
   end
@@ -522,8 +521,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.decimal "outstanding_balance", precision: 10, scale: 2
     t.string "status"
     t.date "final_payment_due_date"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "number_cycles_remaining"
     t.integer "total_billing_cycles"
     t.float "recurring_amount"
@@ -545,8 +544,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "additional_information_link"
     t.string "status", default: "---\n:from: \n:to: Inactive\n"
     t.integer "theater_id"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "logo_url"
     t.string "myemma_attendee_group"
     t.integer "running_time"
@@ -560,7 +559,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "short_description"
     t.integer "season"
     t.boolean "allow_late_seating", default: false
-    t.datetime "sf_last_sync_at"
+    t.datetime "sf_last_sync_at", precision: nil
     t.text "conversion_pixel_code", size: :medium
     t.text "calendar_callout", size: :medium
     t.string "survey_link"
@@ -590,8 +589,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "total_complimentary_tickets"
     t.decimal "gross_sales", precision: 8, scale: 2
     t.decimal "processing_fees", precision: 8, scale: 2
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.integer "order_count", default: 0, null: false
     t.decimal "ticketing_fees", precision: 8, scale: 2
     t.index ["day_of_sale", "production_id"], name: "index_rate_of_sales_on_day_of_sale_and_production_id", unique: true
@@ -619,8 +618,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "zone_id", limit: 2, default: "*", null: false
     t.integer "quantity", null: false
     t.integer "changeover_minutes", default: 0, null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.string "purchase_page_annotation"
     t.text "purchase_email_annotation", size: :medium
     t.integer "sync_pending_count", default: 0, null: false
@@ -638,8 +637,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "seat_id"
     t.integer "performance_id"
     t.string "status", default: "Available"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.integer "ticket_class_id"
     t.string "order_uuid"
     t.string "accessibility"
@@ -657,15 +656,15 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "seat_map_id"
     t.integer "performance_id"
     t.string "status", default: "Available"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
   end
 
   create_table "seat_maps", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "label"
     t.integer "venue_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.boolean "present_as_zoned", default: false, null: false
     t.index ["venue_id"], name: "index_seat_maps_on_venue_id"
   end
@@ -676,8 +675,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "row", null: false
     t.integer "seat_number", null: false
     t.integer "seat_map_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.integer "origin_x"
     t.integer "origin_y"
     t.integer "width"
@@ -692,8 +691,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "description", null: false
     t.float "amount"
     t.float "facility_fee"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.string "internal_description"
     t.boolean "user_selectable", default: true
     t.boolean "suppress_for_pass_payments", default: false
@@ -703,8 +702,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "special_features", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "short_name"
     t.text "description", size: :medium
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "status", default: "Active"
     t.text "email_description", size: :medium
   end
@@ -716,8 +715,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.float "amount", default: 0.0
     t.string "type"
     t.string "code"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "number_of_uses"
     t.date "auto_expire"
     t.string "status", default: "Active"
@@ -726,7 +725,7 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "change_ticket_class_code"
     t.integer "max_tickets_per_order", default: 0
     t.integer "membership_id"
-    t.datetime "auto_start"
+    t.datetime "auto_start", precision: nil
     t.date "performance_start_range"
     t.date "performance_end_range"
     t.integer "day_restrictions", default: 0
@@ -742,8 +741,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
   create_table "theater_tags", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "theater_id", null: false
     t.string "name", null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["name"], name: "index_theater_tags_on_name"
     t.index ["theater_id"], name: "index_theater_tags_on_theater_id"
   end
@@ -753,8 +752,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.string "url"
     t.string "theater_class"
     t.string "status"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "default_service_items"
     t.string "default_first_exchange_items"
     t.string "default_addl_exchange_items"
@@ -774,8 +773,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "ticket_class_id"
     t.boolean "available"
     t.integer "ticket_limit"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.boolean "shiftable", default: false
     t.string "shift_to_code"
     t.integer "shift_days_before_performance"
@@ -791,8 +790,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.integer "minutes_before_show"
     t.integer "production_id"
     t.string "description"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.boolean "auto_attach"
     t.boolean "software_managed"
     t.boolean "holds_seats", default: true
@@ -824,13 +823,13 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
     t.boolean "is_box_office_user", null: false
     t.integer "login_count", default: 0, null: false
     t.integer "failed_login_count", default: 0, null: false
-    t.datetime "last_request_at"
-    t.datetime "current_login_at"
-    t.datetime "last_login_at"
+    t.datetime "last_request_at", precision: nil
+    t.datetime "current_login_at", precision: nil
+    t.datetime "last_login_at", precision: nil
     t.string "current_login_ip"
     t.string "last_login_ip"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "status", default: "Active"
     t.string "role"
     t.index ["email"], name: "index_users_on_email"
@@ -839,8 +838,8 @@ ActiveRecord::Schema[6.1].define(version: 2026_12_01_022122) do
 
   create_table "venues", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "ordinal_sort"
     t.boolean "external", default: false, null: false
   end
