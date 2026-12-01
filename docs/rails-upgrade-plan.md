@@ -454,6 +454,23 @@ leave them fully commented out.
 3. Convert the enum to `enum :admission, ADMISSIONS, prefix: true`.
 4. Fix every new deprecation until CI is green.
 
+Done 2026-11-30 on `rails-7.2` (Rails 7.0.10; RSpec, RSpec with `CI=1` and the
+full Cucumber suite green locally). What it took beyond the four steps:
+
+- `app:update` overwrites were all declined except `config.server_timing` in
+  development and `config.eager_load = ENV['CI'].present?` in test.
+- The 7.0 Active Storage update migration (nullable blob `checksum`) ships with
+  Release 2. `db/schema.rb` was re-dumped once by 7.0 (header and datetime
+  precision notation only).
+- `ActiveRecord::Associations::Preloader.new.preload` is gone in 7.0
+  (`Preloader.new(records:, associations:).call`); it crashed the
+  sales-by-performance report.
+- Two datatable cells held a raw `Time` (`created` on the address/membership and
+  flex pass orders tables). The datatables gem stringifies cells itself, so the
+  bare-`Time#to_s` detector, which ignores calls made inside other gems, never
+  saw them. All 22 datatables were swept; treat any other gem that stringifies
+  app values the same way before 2b.
+
 **2b. → 7.1**
 
 1. Bump `rails ~> 7.1.0`, run `app:update`, and bump rspec-rails to 7.1 and
