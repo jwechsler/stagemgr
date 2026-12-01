@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'rake'
 require Rails.root.join('lib/tasks/setup/wizard')
 
 # #prepare_database is stubbed rather than driven against a real database on
@@ -57,22 +58,22 @@ RSpec.describe Setup::Wizard do
       it 'migrates without letting Rails rewrite the committed db/schema.rb' do
         dumping_during_migrate = nil
         allow(migrate_task).to receive(:invoke) do
-          dumping_during_migrate = ActiveRecord::Base.dump_schema_after_migration
+          dumping_during_migrate = ActiveRecord.dump_schema_after_migration
         end
-        previously = ActiveRecord::Base.dump_schema_after_migration
+        previously = ActiveRecord.dump_schema_after_migration
 
         wizard.send(:prepare_database)
 
         expect(dumping_during_migrate).to be(false)
-        expect(ActiveRecord::Base.dump_schema_after_migration).to be(previously)
+        expect(ActiveRecord.dump_schema_after_migration).to be(previously)
       end
 
       it 'restores schema dumping even when the migration blows up' do
         allow(migrate_task).to receive(:invoke).and_raise(StandardError, 'boom')
-        previously = ActiveRecord::Base.dump_schema_after_migration
+        previously = ActiveRecord.dump_schema_after_migration
 
         expect { wizard.send(:prepare_database) }.to raise_error(StandardError, 'boom')
-        expect(ActiveRecord::Base.dump_schema_after_migration).to be(previously)
+        expect(ActiveRecord.dump_schema_after_migration).to be(previously)
       end
     end
   end

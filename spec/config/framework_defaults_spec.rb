@@ -4,17 +4,15 @@ require 'rails_helper'
 # authlogic 6.4.3 loaded ActiveRecord::Base during Bundler.require, so the
 # Active Record and Active Job framework defaults were silently ignored. 6.5.0
 # loads lazily; legacy_connection_handling being false is the observable proof.
+# Active Job's skip_after_callbacks_if_terminated is not checked: Rails 7.0
+# deprecates reading it and 7.1 makes the behaviour unconditional.
 RSpec.describe 'framework defaults' do
   it 'applies the Active Record 6.1 defaults now that authlogic loads lazily' do
-    expect(ActiveRecord::Base.legacy_connection_handling).to be(false)
+    expect(ActiveRecord.legacy_connection_handling).to be(false)
   end
 
   it 'applies the Active Job 6.1 retry jitter' do
     expect(ActiveJob::Base.retry_jitter).to eq(0.15)
-  end
-
-  it 'skips after callbacks when a before callback aborts' do
-    expect(ActiveJob::Base.skip_after_callbacks_if_terminated).to be(true)
   end
 
   it 'tracks Active Storage variants' do

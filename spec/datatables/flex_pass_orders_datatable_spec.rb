@@ -20,4 +20,20 @@ RSpec.describe FlexPassOrdersDatatable do
     expect(json[:data]).to eq([])
     expect(json[:recordsTotal]).to eq(0)
   end
+
+  # Rails 7.1 ignores Time#to_s(:default), so a bare call would print
+  # "2026-11-30 12:00:00 -0600"; the history must keep showing MM/DD/YYYY.
+  it 'shows the order created date as MM/DD/YYYY' do
+    allow(Resque).to receive(:enqueue_in)
+    flex_pass = FactoryBot.create(:flex_pass_order).flex_pass_line_item.flex_pass
+    redeemed = FactoryBot.create(:ticket_order)
+    redeemed.update_columns(created_at: Time.current.change(hour: 12))
+    FactoryBot.create(:flex_pass_payment, order: redeemed, flex_pass: flex_pass, number_of_tickets: 1)
+
+    rows = described_class.new(params, current_user: admin, flex_pass: flex_pass).as_json[:data]
+
+    expect(rows.pluck(:DT_RowID)).to eq([redeemed.id.to_s])
+    expect(rows.first[:created]).to eq(redeemed.reload.created_at.strftime('%m/%d/%Y'))
+    expect(rows.first[:created]).to match(%r{\A\d{2}/\d{2}/\d{4}\z})
+  end
 end
