@@ -227,6 +227,127 @@ RSpec.describe OrdersDatatable do
     end
   end
 
+  describe 'error paths' do
+    let(:row_error) { 'An error occurred while processing the datatable data. Please refresh the page.' }
+
+    def json_for(user)
+      described_class.new(params, current_user: user).as_json
+    end
+
+    before { allow(Rails.logger).to receive(:error).and_call_original }
+
+    # The rescue in #data once hid a real SQL failure: the page got one error
+    # row and a 200, and no spec failed. Pin exactly what it returns.
+    it 'replaces every row with one error row and logs the message when building a row raises' do
+      broken_id = general.id
+      allow_any_instance_of(OrderDecorator).to receive(:description_with_placed_date).and_wrap_original do |method|
+        raise StandardError, 'row exploded' if method.receiver.object.id == broken_id
+
+        method.call
+      end
+
+      json, = draw
+
+      expect(json[:recordsTotal]).to eq(3)
+      expect(json[:recordsFiltered]).to eq(3)
+      expect(json[:data]).to eq([{ error: 'true', message: row_error }])
+      expect(Rails.logger).to have_received(:error).with(a_string_including('row exploded'))
+    end
+
+    # get_raw_records carries its own rescue, but as_json never calls it: the
+    # counts and the page read Order.allowed_for through count_scope, which
+    # has no rescue, so a failing query escapes as_json (a 500) unlogged here.
+    it 'lets a failing orders query escape as_json without the get_raw_records log line' do
+      allow(Order).to receive(:allowed_for).and_raise(StandardError, 'query exploded')
+
+      expect { draw }.to raise_error(StandardError, 'query exploded')
+      expect(Rails.logger).not_to have_received(:error).with(a_string_including('Orders Datatable query'))
+    end
+
+    { 'no user' => -> {}, 'an unsaved user' => -> { User.new } }.each do |label, user|
+      it "shows an empty table with #{label}" do
+        expect(Order.count).to eq(3)
+
+        json = json_for(user.call)
+
+        expect(json[:recordsTotal]).to eq(0)
+        expect(json[:recordsFiltered]).to eq(0)
+        expect(json[:data]).to eq([])
+      end
+    end
+  end
+
+  # The Code column's filter reads a few words as order types; anything else
+  # is a substring of the performance code.
+  describe 'the Code filter' do
+    let!(:flex_pass) { FactoryBot.create(:flex_pass_order) }
+    let!(:membership) { FactoryBot.create(:membership_order) }
+    let!(:donation) { FactoryBot.create(:donation_order) }
+
+    # [page ids, the filtered count and the page-ids query]: the two
+    # statements the filter's condition goes into (the total count and the
+    # rows' visit counts carry none).
+    def code_filtered(term)
+      json, _, statements = draw('code' => term)
+      expect(json[:data].pluck(:error)).to all(be_nil)
+      ids = json[:data].pluck(:order_id).map(&:to_i)
+      expect(ids).to eq(ids.sort.reverse)
+      expect(json[:recordsFiltered]).to eq(ids.size)
+      filtered = statements.grep(/\ASELECT (COUNT\(\*\)|`orders`.`id`) FROM `orders` LEFT OUTER JOIN `performances`/)
+      expect(filtered.size).to eq(2)
+      [ids, filtered]
+    end
+
+    it 'has one order of each kind' do
+      expect([seated, general, bare, flex_pass, membership, donation].map(&:class))
+        .to eq([TicketOrder, TicketOrder, DonationOrder, FlexPassOrder, MembershipOrder, DonationOrder])
+      expect([flex_pass, membership, donation].map(&:performance_id)).to all(be_nil)
+    end
+
+    it 'matches donation orders for "donation"' do
+      ids, statements = code_filtered('donation')
+
+      expect(ids).to contain_exactly(bare.id, donation.id)
+      expect(statements).to all(include("orders.type LIKE 'Donation%Order'"))
+    end
+
+    it 'matches flex pass orders for "FlexPass", case-insensitively' do
+      ids, statements = code_filtered('FlexPass')
+
+      expect(ids).to eq([flex_pass.id])
+      expect(statements).to all(include("orders.type = 'FlexPassOrder'"))
+    end
+
+    %w[member Membership].each do |term|
+      it "matches membership orders for \"#{term}\"" do
+        ids, statements = code_filtered(term)
+
+        expect(ids).to eq([membership.id])
+        expect(statements).to all(include("orders.type = 'MembershipOrder'"))
+      end
+    end
+
+    # No DonationPledgeOrder model exists (Pledge#donation_pledge_order names
+    # it), so no row can carry that type: the branch is pinned by its SQL.
+    it 'asks for DonationPledgeOrder rows for "pledge"' do
+      ids, statements = code_filtered('pledge')
+
+      expect(ids).to eq([])
+      expect(statements).not_to be_empty
+      expect(statements).to all(include("orders.type = 'DonationPledgeOrder'"))
+    end
+
+    it 'matches only the ticket order whose performance code contains any other term' do
+      code = general.performance.performance_code
+      expect(seated.performance.performance_code).not_to include(code)
+
+      ids, statements = code_filtered(code.downcase)
+
+      expect(ids).to eq([general.id])
+      expect(statements).to all(include("performances.performance_code LIKE '%#{code.upcase}%'"))
+    end
+  end
+
   # Several orders per address, so orders tie on every name column and only
   # the orders.id tiebreak orders them; without it tied rows could change
   # places between LIMIT/OFFSET pages, repeating or dropping rows.
