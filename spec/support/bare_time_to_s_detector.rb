@@ -2,27 +2,26 @@
 
 # Guards against app code that prints a Time with a bare #to_s.
 #
-# On Rails 6.1, Time#to_s, DateTime#to_s and TimeWithZone#to_s with no
-# argument use Time::DATE_FORMATS[:default] ('%m/%d/%Y', config/environment.rb).
-# Rails 7.1 stops consulting :default for to_s, so every such call -- including
-# the implicit ones: "#{time}", Array#join, CSV rows, puts, ERB `<%= time %>`,
-# HAML `= time`, a Time passed as a form value or to I18n -- would silently
-# start printing "2026-09-28 19:30:00 -0500". Use
-# time.to_formatted_s(:default) (or a named format) instead.
+# On Rails 7.1+, Time#to_s, DateTime#to_s and TimeWithZone#to_s with no argument
+# no longer use Time::DATE_FORMATS[:default] ('%m/%d/%Y', config/environment.rb);
+# they print the ISO-style default, e.g. "2026-09-28 19:30:00 -0500". That
+# includes the implicit calls: "#{time}", Array#join, CSV rows, puts, ERB
+# `<%= time %>`, HAML `= time`, a Time passed as a form value or to I18n. Use
+# time.to_formatted_s(:default) (or a named format) so the house format prints.
 #
-# Loaded by spec/rails_helper.rb and features/support/bare_time_to_s.rb. It
-# records each call site in app/, lib/, sites/ or config/ that reaches a bare
-# to_s, and fails the run at the end if there are any. Set
+# This guard stays permanently so that no bare call creeps back in. It is
+# loaded by spec/rails_helper.rb and features/support/bare_time_to_s.rb, records
+# each call site in app/, lib/, sites/ or config/ that reaches a bare to_s, and
+# fails the RSpec or Cucumber run at the end if there are any. Set
 # BARE_TIME_TO_S=report to list them without failing.
 #
 # A call is attributed to the first frame outside Ruby's core and a short list
 # of pass-through libraries (the view/rendering stack, CSV, I18n). A call made
-# from inside any other gem (Active Record, Mail, loggers ...) is that gem's
-# business and is ignored, as are calls from spec/ and features/.
+# from inside any other gem (Active Record, Mail, loggers, ajax-datatables-rails
+# stringifying a cell ...) is that gem's business and is ignored, as are calls
+# from spec/ and features/. So format such values explicitly before handing
+# them to the gem.
 # HAML templates may report a line one below the `= value` that printed it.
-#
-# Remove this file (and its two requires) once the app is on Rails 7.1+, where
-# to_s no longer reads DATE_FORMATS[:default] and the question is moot.
 module BareTimeToSDetector
   ROOT = "#{Rails.root}/".freeze # rubocop:disable Rails/FilePath -- a prefix string, not a path to open
   APP_DIRS = %w[app/ lib/ sites/ config/].map { |dir| ROOT + dir }.freeze

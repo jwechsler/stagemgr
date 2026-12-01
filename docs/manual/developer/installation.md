@@ -49,9 +49,10 @@ values on that same first boot.
     container, and dotenv never overwrites a variable that is already set -- so
     the running container still has the blank value it started with, and
     `docker compose restart` does not change that. `docker compose up -d`
-    recreates the container with the new environment. Until you do,
-    `setup:doctor` reports `secret_key_base: ENV[...] is present but BLANK` and
-    sessions do not survive a restart.
+    recreates the container with the new environment. Until you do, the blank
+    `SECRET_KEY_BASE=` is treated as unset, so `setup:doctor` reports
+    `secret_key_base` as missing and Rails uses a generated key kept in
+    `tmp/local_secret.txt`.
 
 !!! note "Always `-u app`"
     `docker compose exec` runs as **root** by default, and anything root writes

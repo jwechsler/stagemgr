@@ -10,11 +10,12 @@ require_relative 'app_secrets'
 # this check is a running site that silently 401s, 500s on checkout, or serves
 # an unauthenticated Resque dashboard.
 #
-# secret_key_base is the one key Rails itself already guards: in production
-# `validate_secret_key_base` raises when it resolves to nothing (the
-# generate-a-random-one path is development/test only). Checking it here buys a
-# far better message. Rails 7.2 resolves it as ENV['SECRET_KEY_BASE'], then
-# credentials -- the same order AppSecrets reads, so AppSecrets alone decides it.
+# secret_key_base is the one key Rails itself already guards: in production,
+# when it resolves to nothing, Rails raises an ArgumentError (the
+# generate-a-random-one path is development/test only). Rails resolves it
+# lazily, so this check runs first on a web boot and gives a far better message.
+# Rails 7.2 resolves it as ENV['SECRET_KEY_BASE'], then credentials -- the same
+# order AppSecrets reads, so AppSecrets alone decides it.
 #
 # Wired from config/initializers/app_secrets.rb, production only. Loaded with
 # require_relative from config/application.rb (and Zeitwerk-ignored there).
