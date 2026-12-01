@@ -16,16 +16,16 @@ require 'cucumber/rails'
 require 'selenium-webdriver'
 require 'capybara'
 require Rails.root.join('spec/support/test_redis_cleanup')
+require Rails.root.join('spec/support/browser_processes')
 
-# Sweep any Firefox/geckodriver processes left over from a prior test run or
-# manual E2E session. Firefox 150 on macOS does not always exit when the
-# WebDriver session is closed; a stale browser holds the Marionette port and
-# causes the next geckodriver-spawned Firefox to exit silently with status 0,
-# poisoning every @javascript scenario in the run.
-BeforeAll do
-  system("pkill -9 -f 'Firefox.app/Contents/MacOS/firefox' >/dev/null 2>&1")
-  system('pkill -9 geckodriver >/dev/null 2>&1')
-end
+# Firefox 150 on macOS does not always exit when the WebDriver session is
+# closed. Kill the geckodriver and Firefox an earlier run in this checkout left
+# behind, and at exit whatever this run's own driver left (this at_exit is
+# registered before Capybara's, so it runs after Capybara has quit the
+# browser). Browsers of other checkouts and of the developer are left alone;
+# see spec/support/browser_processes.rb.
+BeforeAll { BrowserProcesses.sweep }
+at_exit { BrowserProcesses.sweep }
 
 # Configure Selenium driver for JavaScript tests
 Capybara.register_driver :selenium do |app|
@@ -47,7 +47,9 @@ Capybara.register_driver :selenium do |app|
   options.profile['network.stricttransportsecurity.preloadlist'] = false
   options.profile['security.cert_pinning.enforcement_level'] = 0
 
-  Capybara::Selenium::Driver.new(app, browser: :firefox, options: options)
+  service = Selenium::WebDriver::Service.firefox.extend(BrowserProcesses::RecordsService)
+  Capybara::Selenium::Driver.new(app, browser: :firefox, options: options, service: service)
+                            .extend(BrowserProcesses::RecordsBrowser)
 end
 
 # Use rack_test for non-JavaScript tests (fast), Selenium for @javascript tests

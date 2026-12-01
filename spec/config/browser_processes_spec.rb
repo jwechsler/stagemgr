@@ -1,0 +1,111 @@
+require 'rails_helper'
+require 'tmpdir'
+require Rails.root.join('spec/support/browser_processes')
+
+# Cucumber records the geckodriver and Firefox it starts and later kills only
+# those. These use `sleep` processes as stand-ins; no browser is started.
+RSpec.describe BrowserProcesses do
+  let(:dir) { Dir.mktmpdir }
+  let(:pidfile) { File.join(dir, 'pids', 'cucumber-browsers.pid') }
+  let(:spawned) { [] }
+
+  def spawn_sleeper
+    Process.spawn('sleep', '30').tap { |pid| spawned << pid }
+  end
+
+  def alive?(pid)
+    Process.waitpid(pid, Process::WNOHANG).nil?
+  end
+
+  after do
+    spawned.each do |pid|
+      Process.kill('KILL', pid)
+      Process.wait(pid)
+    rescue Errno::ESRCH, Errno::ECHILD
+      nil
+    end
+    FileUtils.remove_entry(dir)
+  end
+
+  describe '.record' do
+    it 'appends each pid to the pidfile, creating its directory' do
+      described_class.record(101, pidfile: pidfile)
+      described_class.record(202, pidfile: pidfile)
+
+      expect(File.read(pidfile).split).to eq(%w[101 202])
+    end
+
+    it 'ignores a missing pid' do
+      described_class.record(nil, pidfile: pidfile)
+
+      expect(File).not_to exist(pidfile)
+    end
+  end
+
+  describe '.sweep' do
+    it 'does nothing without a pidfile' do
+      expect { described_class.sweep(pidfile: pidfile) }.not_to raise_error
+    end
+
+    it 'kills a recorded browser process and removes the pidfile' do
+      pid = spawn_sleeper
+      described_class.record(pid, pidfile: pidfile)
+      allow(described_class).to receive(:browser_process?).with(pid).and_return(true)
+
+      described_class.sweep(pidfile: pidfile)
+
+      Process.wait(pid)
+      expect($CHILD_STATUS.termsig).to eq(Signal.list['KILL'])
+      expect(File).not_to exist(pidfile)
+    end
+
+    it 'leaves a recorded pid alone once it belongs to another program' do
+      pid = spawn_sleeper
+      described_class.record(pid, pidfile: pidfile)
+
+      described_class.sweep(pidfile: pidfile)
+
+      expect(alive?(pid)).to be(true)
+      expect(File).not_to exist(pidfile)
+    end
+
+    it 'skips a recorded pid that has already exited' do
+      pid = spawn_sleeper
+      Process.kill('KILL', pid)
+      Process.wait(pid)
+      described_class.record(pid, pidfile: pidfile)
+
+      expect { described_class.sweep(pidfile: pidfile) }.not_to raise_error
+    end
+  end
+
+  describe '.browser_process?' do
+    it 'accepts geckodriver and Firefox as ps names them on macOS and Linux' do
+      names = {
+        1 => '/opt/homebrew/bin/geckodriver',
+        2 => '/Applications/Firefox.app/Contents/MacOS/firefox',
+        3 => 'firefox-bin',
+        4 => 'geckodriver'
+      }
+      names.each { |pid, name| allow(described_class).to receive(:command_name).with(pid).and_return(name) }
+
+      expect(names.keys.map { |pid| described_class.browser_process?(pid) }).to all(be(true))
+    end
+
+    it 'rejects any other program' do
+      pid = spawn_sleeper
+
+      expect(described_class.command_name(pid)).to end_with('sleep')
+      expect(described_class.browser_process?(pid)).to be(false)
+    end
+
+    it 'rejects a pid with no process' do
+      pid = spawn_sleeper
+      Process.kill('KILL', pid)
+      Process.wait(pid)
+
+      expect(described_class.command_name(pid)).to be_nil
+      expect(described_class.browser_process?(pid)).to be(false)
+    end
+  end
+end
