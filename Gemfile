@@ -1,10 +1,10 @@
 source 'https://rubygems.org'
 # source 'https://rails-assets.org'
 
-gem 'rails', '~> 7.1.0'
+gem 'rails', '~> 7.2.0'
 # Pinned through the upgrade (Passenger/Rack 3 and Sinatra 3 in Resque::Server; plan R13).
 gem 'rack', '~> 2.2'
-# connection_pool 3 takes keyword arguments only; Rails 7.1's RedisCacheStore
+# connection_pool 3 takes keyword arguments only; Rails 7.2's RedisCacheStore
 # (rack-attack's store) still passes a positional hash and fails to boot.
 gem 'connection_pool', '~> 2.5'
 
@@ -21,8 +21,8 @@ gem 'simple_form', '~> 5.1'
 gem 'activemerchant'
 gem 'activeresource'
 gem 'audited'
-# 6.5.0 loads lazily (once Active Record has loaded) and allows Rails < 8.1; 6.6.0 drops Rails < 7.2, so it waits for the Rails 7.2 release.
-gem 'authlogic', '~> 6.5.0'
+# 6.6 requires Rails >= 7.2.
+gem 'authlogic', '~> 6.6.0'
 gem 'cancancan', '~> 3.3'
 gem 'scrypt'
 gem 'stripe'

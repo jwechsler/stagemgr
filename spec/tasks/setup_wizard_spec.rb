@@ -14,7 +14,7 @@ RSpec.describe Setup::Wizard do
 
     before do
       allow(wizard).to receive(:create_database_if_absent)
-      allow(ActiveRecord::Base.connection).to receive(:migration_context).and_return(migration_context)
+      allow(ActiveRecord::Base.connection_pool).to receive(:migration_context).and_return(migration_context)
       allow(ActiveRecord::Tasks::DatabaseTasks).to receive(:load_schema)
     end
 

@@ -218,7 +218,7 @@ module Setup
         say '  ✓ schema loaded from db/schema.rb'
       end
 
-      if ActiveRecord::Base.connection.migration_context.needs_migration?
+      if ActiveRecord::Base.connection_pool.migration_context.needs_migration?
         migrate_without_dumping_schema
         say '  ✓ pending migrations applied'
       else
