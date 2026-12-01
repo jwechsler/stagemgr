@@ -19,7 +19,7 @@ class FlexPassOrdersDatatable < DatatableBase
         description: order.decorate.description,
         amount: order.decorate.total_paid,
         status: order.decorate.status,
-        DT_RowID: order.id
+        DT_RowId: order.id
       }
     end
   end

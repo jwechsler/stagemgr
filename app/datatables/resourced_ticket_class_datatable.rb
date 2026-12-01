@@ -24,7 +24,7 @@ class ResourcedTicketClassDatatable < DatatableBase
         venues: record.decorate.venue_names,
         ticket_price: record.decorate.ticket_price,
         actions: record.decorate.dt_actions,
-        DT_RowID: record.id
+        DT_RowId: record.id
       }
     end
   end
