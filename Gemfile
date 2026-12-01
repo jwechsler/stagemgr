@@ -1,7 +1,9 @@
 source 'https://rubygems.org'
 # source 'https://rails-assets.org'
 
-gem 'rails', '~> 6.1'
+gem 'rails', '~> 7.0.0'
+# Pinned through the upgrade (Passenger/Rack 3 and Sinatra 3 in Resque::Server; plan R13).
+gem 'rack', '~> 2.2'
 
 gem 'bootsnap'
 gem 'jsbundling-rails'
