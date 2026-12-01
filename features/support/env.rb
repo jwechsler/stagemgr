@@ -25,7 +25,8 @@ require Rails.root.join('spec/support/browser_processes')
 # browser). Browsers of other checkouts and of the developer are left alone;
 # see spec/support/browser_processes.rb.
 BeforeAll { BrowserProcesses.sweep }
-at_exit { BrowserProcesses.sweep }
+cucumber_pid = Process.pid
+at_exit { BrowserProcesses.at_exit_sweep(owner_pid: cucumber_pid) }
 
 # Configure Selenium driver for JavaScript tests
 Capybara.register_driver :selenium do |app|
@@ -47,7 +48,7 @@ Capybara.register_driver :selenium do |app|
   options.profile['network.stricttransportsecurity.preloadlist'] = false
   options.profile['security.cert_pinning.enforcement_level'] = 0
 
-  service = Selenium::WebDriver::Service.firefox(port: BrowserProcesses.free_port)
+  service = Selenium::WebDriver::Service.firefox(**BrowserProcesses.service_options)
                                         .extend(BrowserProcesses::RecordsService)
   Capybara::Selenium::Driver.new(app, browser: :firefox, options: options, service: service)
                             .extend(BrowserProcesses::RecordsBrowser)

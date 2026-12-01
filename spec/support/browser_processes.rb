@@ -16,8 +16,9 @@ require 'socket'
 # has since handed to another program is left alone.
 #
 # geckodriver gives each Firefox a system-allocated Marionette port (no
-# --marionette-port is passed and no profile sets marionette.port), so a
-# stale browser from another checkout cannot hold this run's port.
+# --marionette-port is passed and no profile sets marionette.port), and
+# service_options asks for a system-allocated BiDi port, so another
+# checkout's browser cannot hold either of this run's ports.
 #
 # Loaded by features/support/env.rb; specced in
 # spec/config/browser_processes_spec.rb.
@@ -46,6 +47,29 @@ module BrowserProcesses
   end
 
   module_function
+
+  # Options for Selenium::WebDriver::Service.firefox.
+  #
+  # `--websocket-port 0` lets Firefox pick its WebDriver BiDi port. geckodriver
+  # otherwise tells every Firefox to listen on 9222; when two runs overlap,
+  # the second Firefox cannot bind it, gives up after five seconds and shuts
+  # itself down mid-navigation ("Browsing context has been discarded"), and
+  # every later scenario in that run fails with InvalidSessionIdError.
+  #
+  # GECKODRIVER_LOG=1 sends a debug log (ports, every command) to
+  # log/geckodriver.log.
+  def service_options(env: ENV, log_path: Rails.root.join('log/geckodriver.log'))
+    options = { port: free_port, args: %w[--websocket-port 0] }
+    return options if env['GECKODRIVER_LOG'].blank?
+
+    options.merge(log: log_path.to_s, args: options[:args] + %w[--log debug])
+  end
+
+  # Runs the sweep only in the process that registered it, so a forked child
+  # exiting cannot kill the parent run's browser.
+  def at_exit_sweep(owner_pid:, pid: Process.pid, pidfile: PIDFILE)
+    sweep(pidfile: pidfile) if pid == owner_pid
+  end
 
   # A port no one is listening on now, for this run's geckodriver. Selenium
   # would otherwise start at 4444 for every run on the machine.

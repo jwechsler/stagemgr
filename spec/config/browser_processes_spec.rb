@@ -79,6 +79,43 @@ RSpec.describe BrowserProcesses do
     end
   end
 
+  describe '.at_exit_sweep' do
+    it 'sweeps in the process that registered it' do
+      allow(described_class).to receive(:sweep)
+
+      described_class.at_exit_sweep(owner_pid: 42, pid: 42, pidfile: pidfile)
+
+      expect(described_class).to have_received(:sweep).with(pidfile: pidfile)
+    end
+
+    it 'leaves the browsers alone in a forked child' do
+      allow(described_class).to receive(:sweep)
+
+      described_class.at_exit_sweep(owner_pid: 42, pid: 43, pidfile: pidfile)
+
+      expect(described_class).not_to have_received(:sweep)
+    end
+  end
+
+  describe '.service_options' do
+    let(:log_path) { Pathname.new(File.join(dir, 'geckodriver.log')) }
+
+    it 'asks for a system-allocated BiDi port so overlapping runs do not share 9222' do
+      options = described_class.service_options(env: {}, log_path: log_path)
+
+      expect(options[:args]).to eq(%w[--websocket-port 0])
+      expect(options[:port]).to be_between(1, 65_535)
+      expect(options).not_to have_key(:log)
+    end
+
+    it 'adds a debug log when GECKODRIVER_LOG is set' do
+      options = described_class.service_options(env: { 'GECKODRIVER_LOG' => '1' }, log_path: log_path)
+
+      expect(options[:args]).to eq(%w[--websocket-port 0 --log debug])
+      expect(options[:log]).to eq(log_path.to_s)
+    end
+  end
+
   describe '.free_port' do
     it 'returns a port nothing is listening on' do
       port = described_class.free_port
