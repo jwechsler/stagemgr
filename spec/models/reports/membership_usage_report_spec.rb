@@ -422,4 +422,43 @@ RSpec.describe MembershipUsageReport do
       expect(rows.last).to include(Month: 'Total', Memberships: '', Collected: 80.to_money, Paid: 30.to_money)
     end
   end
+
+  describe 'session sql_mode' do
+    # Transactional tests pin one connection to the example, so this is the
+    # connection the report's queries ran on.
+    def session_sql_mode
+      ActiveRecord::Base.lease_connection.select_value('SELECT @@SESSION.sql_mode')
+    end
+
+    let!(:original_mode) { session_sql_mode }
+
+    before do
+      gold_order = create_membership_order_for(gold_offer, collected: 50.0, processed_on: in_may)
+      create_membership_payment_for(gold_order.membership, paid: 20.0, processed_on: in_may)
+    end
+
+    after do
+      conn = ActiveRecord::Base.lease_connection
+      conn.execute("SET @@SESSION.sql_mode = #{conn.quote(original_mode)}")
+    end
+
+    it 'is identical before and after create' do
+      rows = described_class.new(starting_date, ending_date).create.last
+      expect(rows.find { |row| row[:Offer] == 'Gold' }).to include(Paid: 20.to_money)
+      expect(session_sql_mode).to eq(original_mode)
+    end
+
+    it 'is restored when a query inside create raises' do
+      mode_at_failure = nil
+      allow(MembershipMetrics).to receive(:paid_payments) do
+        mode_at_failure = session_sql_mode
+        raise ActiveRecord::StatementInvalid, 'boom'
+      end
+
+      expect { described_class.new(starting_date, ending_date).create }
+        .to raise_error(ActiveRecord::StatementInvalid, 'boom')
+      expect(mode_at_failure.split(',')).not_to include('ONLY_FULL_GROUP_BY')
+      expect(session_sql_mode).to eq(original_mode)
+    end
+  end
 end

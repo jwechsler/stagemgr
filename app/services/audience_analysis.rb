@@ -379,7 +379,9 @@ class AudienceAnalysis
   end
 
   def attending_status_sql
-    Order::ATTENDING_STATUSES.map { |s| ActiveRecord::Base.with_connection { |c| c.quote(s) } }.join(',')
+    ActiveRecord::Base.with_connection do |c|
+      Order::ATTENDING_STATUSES.map { |s| c.quote(s) }.join(',')
+    end
   end
 
   def empty_result(anchor)

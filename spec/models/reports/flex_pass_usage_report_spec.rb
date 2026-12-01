@@ -162,4 +162,43 @@ RSpec.describe FlexPassUsageReport do
       expect(row).to include(expired_flex_passes: 1, recovered_amount: 100.to_money)
     end
   end
+
+  describe 'session sql_mode' do
+    # Transactional tests pin one connection to the example, so this is the
+    # connection the report's queries ran on.
+    def session_sql_mode
+      ActiveRecord::Base.lease_connection.select_value('SELECT @@SESSION.sql_mode')
+    end
+
+    let!(:original_mode) { session_sql_mode }
+
+    before { redeem_tickets_on(wit_order, count: 2, amount: 10) }
+
+    after do
+      conn = ActiveRecord::Base.lease_connection
+      conn.execute("SET @@SESSION.sql_mode = #{conn.quote(original_mode)}")
+    end
+
+    it 'is identical before and after create' do
+      expect(may_row(described_class.new(starting_date, ending_date).create)).to include(tickets_redeemed: 2)
+      expect(session_sql_mode).to eq(original_mode)
+    end
+
+    it 'is restored when a grouped query inside create raises' do
+      mode_at_failure = nil
+      allow(FlexPassPayment).to receive(:where).and_wrap_original do |original, *args, **kwargs|
+        original.call(*args, **kwargs).tap do |relation|
+          allow(relation).to receive(:group) do
+            mode_at_failure = session_sql_mode
+            raise ActiveRecord::StatementInvalid, 'boom'
+          end
+        end
+      end
+
+      expect { described_class.new(starting_date, ending_date).create }
+        .to raise_error(ActiveRecord::StatementInvalid, 'boom')
+      expect(mode_at_failure.split(',')).not_to include('ONLY_FULL_GROUP_BY')
+      expect(session_sql_mode).to eq(original_mode)
+    end
+  end
 end
