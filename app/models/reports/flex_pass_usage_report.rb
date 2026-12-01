@@ -24,8 +24,8 @@ class FlexPassUsageReport < Report
     # Redemption counts and paid-out dollars diverge for zero-dollar passes
     # (e.g. producer subscriptions): every use has a ticket count, but the
     # payment amount is 0 when the offer carries no price or payout.
-    # No ORDER BY: Payment's default created_at order is not in the GROUP BY, and months are sorted below.
-    by_month = pass_payments.group("DATE_FORMAT(processed_on, '%Y-%m')").reorder(nil)
+    # Grouped by month; the months are sorted in Ruby below.
+    by_month = pass_payments.group("DATE_FORMAT(processed_on, '%Y-%m')")
     tickets_redeemed = by_month.sum('number_of_tickets').to_h
     paid_amount = by_month.sum('amount').to_h
     paid_amount = (paid_amount.keys + tickets_redeemed.keys).uniq.index_with do |key|
