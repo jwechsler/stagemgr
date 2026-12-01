@@ -214,7 +214,7 @@ module Setup
     def prepare_database
       create_database_if_absent
       unless schema_loaded?
-        ActiveRecord::Tasks::DatabaseTasks.load_schema(database_config, ActiveRecord::Base.schema_format)
+        ActiveRecord::Tasks::DatabaseTasks.load_schema(database_config, ActiveRecord.schema_format)
         say '  ✓ schema loaded from db/schema.rb'
       end
 
@@ -231,11 +231,11 @@ module Setup
     # container boot, where the MySQL version and mysql2 build differ from
     # whoever generated the file and the "change" is pure noise in the diff.
     def migrate_without_dumping_schema
-      previous = ActiveRecord::Base.dump_schema_after_migration
-      ActiveRecord::Base.dump_schema_after_migration = false
+      previous = ActiveRecord.dump_schema_after_migration
+      ActiveRecord.dump_schema_after_migration = false
       Rake::Task['db:migrate'].invoke
     ensure
-      ActiveRecord::Base.dump_schema_after_migration = previous
+      ActiveRecord.dump_schema_after_migration = previous
     end
 
     def create_database_if_absent
