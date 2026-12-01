@@ -163,42 +163,64 @@ RSpec.describe FlexPassUsageReport do
     end
   end
 
-  describe 'session sql_mode' do
+  describe 'under ONLY_FULL_GROUP_BY' do
     # Transactional tests pin one connection to the example, so this is the
-    # connection the report's queries ran on.
+    # connection the report's queries run on.
     def session_sql_mode
       ActiveRecord::Base.lease_connection.select_value('SELECT @@SESSION.sql_mode')
     end
 
-    let!(:original_mode) { session_sql_mode }
-
-    before { redeem_tickets_on(wit_order, count: 2, amount: 10) }
-
-    after do
-      conn = ActiveRecord::Base.lease_connection
-      conn.execute("SET @@SESSION.sql_mode = #{conn.quote(original_mode)}")
-    end
-
-    it 'is identical before and after create' do
-      expect(may_row(described_class.new(starting_date, ending_date).create)).to include(tickets_redeemed: 2)
-      expect(session_sql_mode).to eq(original_mode)
-    end
-
-    it 'is restored when a grouped query inside create raises' do
-      mode_at_failure = nil
-      allow(FlexPassPayment).to receive(:where).and_wrap_original do |original, *args, **kwargs|
-        original.call(*args, **kwargs).tap do |relation|
-          allow(relation).to receive(:group) do
-            mode_at_failure = session_sql_mode
-            raise ActiveRecord::StatementInvalid, 'boom'
-          end
-        end
+    def create_capturing_sql(offer_ids)
+      statements = []
+      callback = ->(*, payload) { statements << payload[:sql] }
+      rows = ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+        described_class.new(Date.new(2026, 4, 1), Date.new(2026, 6, 30), offer_ids).create.last
       end
+      [rows, statements]
+    end
 
-      expect { described_class.new(starting_date, ending_date).create }
-        .to raise_error(ActiveRecord::StatementInvalid, 'boom')
-      expect(mode_at_failure.split(',')).not_to include('ONLY_FULL_GROUP_BY')
-      expect(session_sql_mode).to eq(original_mode)
+    def redeem_on(order, processed_on, count:, amount:)
+      order.payments << FactoryBot.build(:flex_pass_payment, flex_pass: order.flex_pass,
+                                                             number_of_tickets: count, amount: amount,
+                                                             processed_on: processed_on)
+    end
+
+    # Created out of month order, so neither creation order nor insertion
+    # order can stand in for the month sort.
+    before do
+      redeem_on(roving_order, Time.zone.local(2026, 6, 12, 12), count: 3, amount: 0)
+      redeem_on(wit_order, Time.zone.local(2026, 4, 20, 12), count: 1, amount: 5)
+      redeem_on(wit_order, in_may, count: 2, amount: 10)
+      roving_order.flex_pass.update!(expiration_date: Date.new(2026, 6, 15))
+    end
+
+    def redemptions_by_month(rows)
+      rows.map { |row| row.slice(:month, :tickets_redeemed, :tickets_paid_out) }
+    end
+
+    {
+      'no offer filter' => {
+        offer_ids: ->(_spec) {},
+        expected: [{ month: '2026-04', tickets_redeemed: 1, tickets_paid_out: 5.to_money },
+                   { month: '2026-05', tickets_redeemed: 2, tickets_paid_out: 10.to_money },
+                   { month: '2026-06', tickets_redeemed: 3, tickets_paid_out: 0.to_money }]
+      },
+      'an offer filter' => {
+        offer_ids: ->(spec) { [spec.wit_offer.id] },
+        expected: [{ month: '2026-04', tickets_redeemed: 1, tickets_paid_out: 5.to_money },
+                   { month: '2026-05', tickets_redeemed: 2, tickets_paid_out: 10.to_money }]
+      }
+    }.each do |label, example|
+      it "reports each month in order without changing the session sql_mode with #{label}" do
+        original_mode = session_sql_mode
+        expect(original_mode.split(',')).to include('ONLY_FULL_GROUP_BY')
+
+        rows, statements = create_capturing_sql(example[:offer_ids].call(self))
+
+        expect(redemptions_by_month(rows)).to eq(example[:expected])
+        expect(statements.grep(/SET\s+(@@)?(SESSION\s+)?sql_mode/i)).to be_empty
+        expect(session_sql_mode).to eq(original_mode)
+      end
     end
   end
 end

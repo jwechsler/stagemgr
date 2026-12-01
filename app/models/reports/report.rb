@@ -3,8 +3,6 @@ require 'csv'
 class Report
   include NotifyOnCompletion
 
-  ONLY_FULL_GROUP_BY_FLAG = 'ONLY_FULL_GROUP_BY'.freeze
-
   attr_accessor :headers, :data
   attr_reader :reporting_user_id
 
@@ -98,49 +96,5 @@ class Report
     return [headers, data] if reporting_user_id.nil?
 
     save_report_to_filestore(file_name)
-  end
-
-  # Runs the block with ONLY_FULL_GROUP_BY removed from this session's
-  # sql_mode, for legacy report queries that group by a derived month but
-  # order by the raw column, which MySQL rejects under that flag. An ensure
-  # puts back the exact original sql_mode however the block exits, so a
-  # relaxed connection never returns to the pool. with_connection yields the
-  # connection already leased to this thread, or leases one until the block
-  # ends, so every model query in the block runs on it. Materialise every
-  # result (sum, count, pluck, to_h) inside the block: a lazy relation that
-  # escapes would run strict after the restore.
-  def without_only_full_group_by
-    ActiveRecord::Base.with_connection do |conn|
-      original = conn.select_value('SELECT @@SESSION.sql_mode')
-      conn.execute("SET SESSION sql_mode = #{conn.quote(relaxed_sql_mode(original))}")
-      block_error = nil
-      begin
-        yield
-      rescue Exception => e # rubocop:disable Lint/RescueException -- recorded and re-raised unchanged
-        block_error = e
-        raise
-      ensure
-        restore_sql_mode(conn, original, block_error)
-      end
-    end
-  end
-
-  private
-
-  def relaxed_sql_mode(sql_mode)
-    sql_mode.split(',').reject { |flag| flag.casecmp?(ONLY_FULL_GROUP_BY_FLAG) }.join(',')
-  end
-
-  # If the restore fails the session may still be relaxed, so the connection
-  # is discarded rather than checked back in. An exception from the block
-  # keeps propagating (the restore failure is logged); otherwise the restore
-  # failure is raised.
-  def restore_sql_mode(conn, original, block_error)
-    conn.execute("SET SESSION sql_mode = #{conn.quote(original)}")
-  rescue StandardError => e
-    conn.throw_away!
-    raise unless block_error
-
-    Rails.logger.error("Report: could not restore sql_mode, connection discarded: #{e.class}: #{e.message}")
   end
 end

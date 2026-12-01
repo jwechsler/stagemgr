@@ -20,8 +20,8 @@ class MembershipUsageReport < Report
   end
 
   def create
-    # Relaxed sql_mode, restored on exit (see Report#without_only_full_group_by).
-    monthly, by_offer = without_only_full_group_by { [monthly_totals, offer_breakouts] }
+    monthly = monthly_totals
+    by_offer = offer_breakouts
 
     detail_rows = []
     months(monthly).each do |month|

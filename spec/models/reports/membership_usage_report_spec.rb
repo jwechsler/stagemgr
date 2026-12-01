@@ -423,42 +423,50 @@ RSpec.describe MembershipUsageReport do
     end
   end
 
-  describe 'session sql_mode' do
+  describe 'under ONLY_FULL_GROUP_BY' do
+    let(:library_offer) { FactoryBot.create(:membership_offer, :timed, name: 'Library Pass') }
+
     # Transactional tests pin one connection to the example, so this is the
-    # connection the report's queries ran on.
+    # connection the report's queries run on.
     def session_sql_mode
       ActiveRecord::Base.lease_connection.select_value('SELECT @@SESSION.sql_mode')
     end
 
-    let!(:original_mode) { session_sql_mode }
+    def create_capturing_sql(offer_ids)
+      statements = []
+      callback = ->(*, payload) { statements << payload[:sql] }
+      rows = ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+        described_class.new(starting_date, ending_date, nil, offer_ids).create.last
+      end
+      [rows, statements]
+    end
 
     before do
       gold_order = create_membership_order_for(gold_offer, collected: 50.0, processed_on: in_may)
       create_membership_payment_for(gold_order.membership, paid: 20.0, processed_on: in_may)
+      silver_order = create_membership_order_for(silver_offer, collected: 30.0, processed_on: in_may)
+      create_membership_payment_for(silver_order.membership, paid: 10.0, processed_on: in_may)
+      library_pass = FactoryBot.create(:library_pass, membership_offer: library_offer,
+                                                      member_since: Date.new(2026, 5, 3))
+      create_membership_payment_for(library_pass, paid: 24.0, processed_on: in_may)
     end
 
-    after do
-      conn = ActiveRecord::Base.lease_connection
-      conn.execute("SET @@SESSION.sql_mode = #{conn.quote(original_mode)}")
-    end
+    {
+      'no offer filter' => ->(_spec) {},
+      'one offer selected' => ->(spec) { [spec.gold_offer.id] },
+      'several offers selected' => ->(spec) { [spec.gold_offer.id, spec.silver_offer.id] },
+      'a timed offer selected' => ->(spec) { [spec.library_offer.id] }
+    }.each do |label, offer_ids|
+      it "runs every query without changing the session sql_mode with #{label}" do
+        original_mode = session_sql_mode
+        expect(original_mode.split(',')).to include('ONLY_FULL_GROUP_BY')
 
-    it 'is identical before and after create' do
-      rows = described_class.new(starting_date, ending_date).create.last
-      expect(rows.find { |row| row[:Offer] == 'Gold' }).to include(Paid: 20.to_money)
-      expect(session_sql_mode).to eq(original_mode)
-    end
+        rows, statements = create_capturing_sql(offer_ids.call(self))
 
-    it 'is restored when a query inside create raises' do
-      mode_at_failure = nil
-      allow(MembershipMetrics).to receive(:paid_payments) do
-        mode_at_failure = session_sql_mode
-        raise ActiveRecord::StatementInvalid, 'boom'
+        expect(rows.find { |row| row[:Month] == '2026-05' }).to be_present
+        expect(statements.grep(/SET\s+(@@)?(SESSION\s+)?sql_mode/i)).to be_empty
+        expect(session_sql_mode).to eq(original_mode)
       end
-
-      expect { described_class.new(starting_date, ending_date).create }
-        .to raise_error(ActiveRecord::StatementInvalid, 'boom')
-      expect(mode_at_failure.split(',')).not_to include('ONLY_FULL_GROUP_BY')
-      expect(session_sql_mode).to eq(original_mode)
     end
   end
 end

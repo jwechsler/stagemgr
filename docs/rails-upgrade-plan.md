@@ -519,7 +519,7 @@ full Cucumber suite green locally). What it took beyond the four steps:
 2. Remove `config/secrets.yml` and the `Rails.application.secrets` shim in
    `lib/required_secrets.rb` (`SECRET_KEY_BASE` is read natively), and update its spec.
 3. Replace `ActiveRecord::Base.connection` with `with_connection` or
-   `lease_connection` where it's easy, such as the reports that toggle `sql_mode`.
+   `lease_connection` where it's easy.
 
 **Done 2026-12-01** (Rails 7.2.3, authlogic 6.6.0, activeresource 6.2.0, responders 3.2.1,
 simple_form 5.4.1; rack still 2.2; `load_defaults 6.1`; `new_framework_defaults_7_2.rb` fully
@@ -536,15 +536,19 @@ commented out). RSpec in CI mode and the full Cucumber suite are green. No new m
   and `OrdersDatatable` builds its sorts from ordering nodes, which are not scanned. `Order#seats`
   is the only association whose name collides with another table; do not add another without
   checking its eager-loaded, string-ordered queries.
-- `ActiveRecord::Base.connection` became `with_connection` for one-shot queries and
-  `lease_connection` where a report changes `sql_mode`. Other uses are left as they are.
+- `ActiveRecord::Base.connection` became `with_connection` for one-shot queries. Other uses are
+  left as they are.
+- The flex pass and membership usage reports no longer change `sql_mode`. The flex pass report
+  removed `ONLY_FULL_GROUP_BY` and never restored it, leaving a pooled connection relaxed for the
+  life of the process. Its two monthly sums now carry no `ORDER BY`, so every report query is valid
+  under the strict mode, and the specs assert that no report issues `SET sql_mode`.
 - The `connection_pool` 2.x pin is still needed on 7.2, and `cache_format_version = 7.0` is
   accepted without a deprecation.
 - Declined `app:update` changes left for later, on top of the 2b list:
   `config.active_record.attributes_for_inspect = [:id]` in production and the `:email` entry in
   `filter_parameters`.
-- Noticed, not part of the upgrade: `flex_pass_usage_report.rb` relaxes `sql_mode` without
-  restoring it, and `Pledge#donation_pledge_order` names a class that does not exist.
+- Noticed, not part of the upgrade: `Pledge#donation_pledge_order` names a class that does not
+  exist.
 
 **Release 2 deploy.** Before the window, run the `@javascript` Cucumber features
 locally and do a full pass of §5 against the branch in Docker. Deploy with
@@ -690,9 +694,7 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
   parallel.
 
 ### Codebase optimizations the upgrade enables
-- **Reports and exports:** `ActiveRecord::Base.with_connection` for the
-  `SET sql_mode` toggles in `MembershipUsageReport`/`FlexPassUsageReport`
-  (scoped, leak-free). `in_order_of` (7.0) replaces hand-rolled `ORDER BY FIELD(...)` SQL such as
+- **Reports and exports:** `in_order_of` (7.0) replaces hand-rolled `ORDER BY FIELD(...)` SQL such as
   `app/datatables/membership_datatable.rb:4`.
 - **N+1 detection:** `strict_loading` (6.1+, improved in 7.x) on the
   order/line-item/seat-assignment graph during checkout and exports. It turns
