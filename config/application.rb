@@ -46,10 +46,9 @@ module Stagemgr
     # are not collapsed.
     namespaced_model_dirs = %w[address concerns lgl].map { |dir| Rails.root.join("app/models/#{dir}/").to_s }
     Rails.autoloaders.main.collapse(Dir[Rails.root.join('app/models/*/')] - namespaced_model_dirs)
-    config.autoload_paths << "#{config.root}/lib"
-    # config.eager_load_paths << "#{config.root}/lib"
-
-    Rails.autoloaders.main.ignore("#{config.root}/lib/tasks")
+    # lib/ is autoloaded and, new with this call, eager loaded in production;
+    # tasks and templates hold no autoloadable constants.
+    config.autoload_lib(ignore: %w[tasks templates])
     Rails.autoloaders.main.ignore(Rails.root.join('lib/extensions/my_emma_patches.rb'))
     Rails.autoloaders.main.ignore(Rails.root.join('lib/validates_credit_card.rb'))
     # Needed by config/initializers/site_theme.rb at boot, so loaded once there.
