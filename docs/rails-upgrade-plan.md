@@ -532,9 +532,10 @@ commented out). RSpec in CI mode and the full Cucumber suite are green. No new m
 - **Join aliases.** 7.2 reads a table named in an order string as a reference to the association
   of that name. `Order#seats` points at `seat_assignments`, so `eager_load(seats: :seat)` ordered
   by `"seats.location"` aliased `seat_assignments` as `seats` and failed with an unknown column:
-  the admin orders table sorted by Seats showed an error row. Fixed in `OrdersDatatable` with
-  ordering nodes. `Order#seats` is the only association whose name collides with another table;
-  do not add another without checking its eager-loaded, string-ordered queries.
+  the admin orders table sorted by Seats showed an error row. That sort has since been removed,
+  and `OrdersDatatable` builds its sorts from ordering nodes, which are not scanned. `Order#seats`
+  is the only association whose name collides with another table; do not add another without
+  checking its eager-loaded, string-ordered queries.
 - `ActiveRecord::Base.connection` became `with_connection` for one-shot queries and
   `lease_connection` where a report changes `sql_mode`. Other uses are left as they are.
 - The `connection_pool` 2.x pin is still needed on 7.2, and `cache_format_version = 7.0` is

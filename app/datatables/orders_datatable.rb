@@ -19,7 +19,10 @@ class OrdersDatatable < DatatableBase
       # source is the filter's key only (the gem requires one; filter_by_name
       # does the matching). The sort columns are SORT_COLUMNS[:name].
       name: { source: 'Address.last_first_name', cond: filter_by_name },
-      seats: { source: 'Seat.location', cond: filter_by_seats, use_regex: false },
+      # Filter only: a row's seats are in no particular order, so the column
+      # does not sort. source is the filter's key only (the gem expects one;
+      # filter_by_seats does the matching).
+      seats: { source: 'Seat.location', cond: filter_by_seats, use_regex: false, orderable: false },
       status: { source: 'Order.status', cond: filter_by_status },
       visits: { searchable: false, orderable: false },
       total: { searchable: false, orderable: false },
@@ -72,36 +75,25 @@ class OrdersDatatable < DatatableBase
   end
 
   def order_rows(scope)
-    rows = scope.eager_load(:address, performance: :production)
-    # A seats sort orders by seats.location, which only a seats join provides.
-    sorted_by_seats? ? rows.eager_load(seats: :seat) : rows.preload(seats: :seat)
-  end
-
-  def sorted_by_seats?
-    datatable.orders.any? { |order| order.column&.column_name == :seats }
+    scope.eager_load(:address, performance: :production).preload(seats: :seat)
   end
 
   # Deferred join. Sorting the full eager-load (every column of orders,
   # addresses, performances and productions) made MySQL filesort 250k wide
   # rows: 2.7 s for a Name sort. Picking the page's ids from a narrow join
   # lets it walk an index instead (Name: addresses (last_name, first_name)),
-  # and only those rows are then loaded. The Seats sort keeps the gem's path:
-  # it needs the seats join, which multiplies rows, and is fast enough
-  # (~0.9 s).
+  # and only those rows are then loaded.
   def retrieve_records
-    return super if sorted_by_seats?
-
     ids = page_order_ids
     by_id = order_rows(Order.where(id: ids)).index_by(&:id)
     ids.filter_map { |id| by_id[id] }
   end
 
-  # Rails 7.2 reads a table named in an order string ("seats.location") as a
-  # reference to the association of that name, so eager_load(seats: :seat)
-  # aliased seat_assignments AS seats and the real seats table as
-  # seats_seat_assignments. An ordering node over raw SQL is not scanned for
-  # references, so the joins keep their table names. Every sort is built
-  # this way (sort_nodes); do not fold it back into the gem's string order.
+  # Rails 7.2 reads a table named in an order string as a reference to the
+  # association of that name; an ordering node over raw SQL is not scanned
+  # for references. Nodes are also how one sort covers several columns
+  # (SORT_COLUMNS), so build every sort through sort_nodes rather than the
+  # gem's string order.
   def sort_records(records)
     records.order(sort_nodes)
   end
