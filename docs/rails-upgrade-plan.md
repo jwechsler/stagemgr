@@ -483,6 +483,35 @@ full Cucumber suite green locally). What it took beyond the four steps:
    existing `autoload_paths` and ignore list.
 5. Verify site-theme reloading and the `ext_site_wrapper` symlink.
 
+**Done 2026-11-30** (Rails 7.1.6, rspec-rails 7.1.1, exception_notification 5.0.1; rack still
+2.2; `load_defaults 6.1`; `new_framework_defaults_7_1.rb` fully commented out). RSpec (plain and
+`CI=1`) and the full Cucumber suite are green. No new Active Storage migrations.
+
+- `connection_pool` is pinned to 2.x. Version 3 takes keyword arguments only and Rails 7.1's
+  `RedisCacheStore` (rack-attack's store) fails at boot. Lift the pin with the Rails version that
+  supports connection_pool 3.
+- `config.active_support.cache_format_version = 7.0`. The 6.1 format is deprecated in 7.1 and gone
+  in 7.2. Entries are readable both ways between 7.0 and 7.2, but not by 6.1: see the Release 2
+  deploy note on rollback.
+- Rails 7.1 reads `ENV['SECRET_KEY_BASE']` in every environment and rejects an empty string, so
+  a blank value is dropped at boot (the `AppSecrets` rule) and the development and test blocks
+  left `config/secrets.yml`; local environments use Rails' generated `tmp/local_secret.txt`.
+- `yaml_column_permitted_classes` lists classes, not class names. 7.1 dumps YAML columns with
+  `safe_dump`, which ignores names: an audited `Date` change on an order raised
+  `Psych::DisallowedClass`. `spec/config/audit_yaml_serialization_spec.rb` guards the list. A
+  Symbol or `ActiveSupport::Duration` in `audited_changes` would raise; nothing writes one today.
+- `show_exceptions = :none` in test; `fixture_path` removed (there are no fixtures); the
+  framework defaults spec dropped the removed `legacy_connection_handling` and
+  `urlsafe_csrf_tokens` settings.
+- `config.autoload_lib(ignore: %w[tasks templates])` adopted; `lib/` is now eager loaded too.
+  The per-file ignores stay.
+- Date formats: no `to_s(:format)` call sites remain, the detector found no bare `Time#to_s`, and
+  the Chartkick chart data (keys become strings inside the gem) is keyed by strings everywhere.
+- On dev (Docker): a changed file under `sites/<slug>/views/` is picked up without a restart, and
+  public pages render through the `ext_site_wrapper` symlink.
+- Declined `app:update` changes left for later: `enable_reloading` in place of `cache_classes`,
+  `raise_on_missing_callback_actions`, `verbose_enqueue_logs`, `assume_ssl`, `RAILS_LOG_LEVEL`.
+
 **2c. → 7.2**
 
 1. Bump `rails ~> 7.2.0` and run `app:update`. Bump authlogic to 6.6, activeresource to 6.2,
@@ -494,7 +523,9 @@ full Cucumber suite green locally). What it took beyond the four steps:
 
 **Release 2 deploy.** Before the window, run the `@javascript` Cucumber features
 locally and do a full pass of §5 against the branch in Docker. Deploy with
-`load_defaults 6.1`. Rollback is a pure code redeploy of Release 1.
+`load_defaults 6.1`. Rollback is a code redeploy of Release 1 plus `bin/rails tmp:cache:clear`:
+Rails 6.1 cannot read cache entries written in the 7.0 format (the rack-attack counters in Redis
+are short-lived and expire on their own).
 
 **Defaults flips (after about a week's soak).** These are small deploys, each a few settings,
 walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
