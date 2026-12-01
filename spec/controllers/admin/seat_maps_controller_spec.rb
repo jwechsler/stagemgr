@@ -116,6 +116,27 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
         expect(preview.scan('<circle').length).to eq(3)
       end
 
+      it 'wraps the SVG preview in a link to the seat map editor, the same destination as the label' do
+        seat_map.update!(base_image_map: uploaded_png(100, 60))
+
+        get :index, params: datatable_params, format: :json
+        expect(response).to be_successful
+
+        row = row_for(seat_map)
+        label_href = Nokogiri::HTML.fragment(row['label']).at_css('a')['href']
+        preview = Nokogiri::HTML.fragment(row['preview'])
+        links = preview.css('a')
+        expect(links.size).to eq(1)
+        expect(preview.element_children.map(&:name)).to eq(['a'])
+
+        link = links.first
+        expect(link['href']).to eq(label_href)
+        expect(link['href']).to end_with("/seat_maps/#{seat_map.id}/editor")
+        expect(link.css('svg').size).to eq(1)
+        expect(link['title']).to eq("Open #{seat_map.label} in the editor")
+        expect(link['aria-label']).to eq("Open #{seat_map.label} in the editor")
+      end
+
       it 'fills the seats of a zoned map with their zone colour' do
         seat_map.update!(base_image_map: uploaded_png(100, 60), present_as_zoned: true)
 
@@ -141,11 +162,13 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
         expect(Nokogiri::HTML.fragment(preview).css('circle').pluck('class').uniq).to eq(['seat available'])
       end
 
-      it 'renders a blank preview when no base image is attached' do
+      it 'renders a blank preview with no editor link when no base image is attached' do
         seat_map # create it, no attachment
 
         get :index, params: datatable_params, format: :json
-        expect(row_for(seat_map)['preview']).to eq('')
+        preview = row_for(seat_map)['preview']
+        expect(preview).to eq('')
+        expect(Nokogiri::HTML.fragment(preview).css('a')).to be_empty
       end
     end
 
