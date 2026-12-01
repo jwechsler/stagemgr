@@ -34,5 +34,14 @@ RSpec.describe Order, type: :model do
 
       expect([payments.first.id, payments.last.id]).to eq(ids.minmax)
     end
+
+    it 'reads payments in id order even when a lower id has a later created_at' do
+      early, late = Array.new(2) { |i| FactoryBot.create(:cash_payment, order: order, payment_type: cash, amount: i + 1) }
+      early.update_columns(created_at: written_at + 1.day)
+      late.update_columns(created_at: written_at)
+
+      expect(Order.find(order.id).payments.map(&:id)).to eq([early.id, late.id])
+      expect(Order.preload(:payments).find(order.id).payments.map(&:id)).to eq([early.id, late.id])
+    end
   end
 end

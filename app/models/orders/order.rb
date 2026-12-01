@@ -28,9 +28,8 @@ class Order < ApplicationRecord
                                  inverse_of: :orders_as_recipient
 
   # Payments are read oldest first, by id (.first/.last are the lowest and
-  # highest id). The order lives on this association, not in a default scope
-  # on Payment, so class-level and grouped queries carry no ORDER BY; a grouped
-  # query through this association needs .reorder(nil) (or Payment.where(order_id:)).
+  # highest id). Payment itself has no default order; a grouped query through
+  # this association needs .reorder(nil) (or Payment.where(order_id:)).
   has_many :payments, -> { order(:id) }, inverse_of: :order
   has_many :tasks, class_name: 'OrderTask', dependent: :destroy, inverse_of: :order
   has_many :seats, foreign_key: :order_uuid, primary_key: :uuid, class_name: 'SeatAssignment', inverse_of: :order

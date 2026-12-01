@@ -183,7 +183,7 @@ RSpec.describe 'TicketOrder#exchange_and_refund_from!' do
   # Equal tenders tie on amount in create_offset_payments and
   # eligible_refund_offsets, so the refund sequence, and with it each Stripe
   # idempotency key, falls back on the order payments are read in.
-  context 'when the original was paid with two equal cards written in the same second' do
+  context 'when the original was paid with two equal cards' do
     def split_card_original(written_at)
       original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
                                    payment_type: FactoryBot.create(:credit_card_payment_type))
@@ -210,7 +210,7 @@ RSpec.describe 'TicketOrder#exchange_and_refund_from!' do
       [calls, exchange]
     end
 
-    it 'refunds the lower-id card first, as refund-0, and the other as refund-1' do
+    it 'refunds the lower-id card first, as refund-0, and the other as refund-1, when both were written in the same second' do
       second = Time.zone.local(2025, 3, 4, 19, 30, 15)
       original, cards = split_card_original([second, second])
       paid = original.total_paid
@@ -222,6 +222,16 @@ RSpec.describe 'TicketOrder#exchange_and_refund_from!' do
 
       expect(calls).to eq([[half_cents, 'pi_first', 'exch-uuid-refund-0'],
                            [rest_cents, 'pi_second', 'exch-uuid-refund-1']])
+      expect(RefundPayment.where(payment_id: cards.map(&:id)).order(:id).map(&:payment_id)).to eq(cards.map(&:id))
+    end
+
+    it 'still refunds the lower-id card first when it was written later' do
+      second = Time.zone.local(2025, 3, 4, 19, 30, 15)
+      original, cards = split_card_original([second + 1.day, second])
+
+      calls, = refund_calls_for_exchange_of(original)
+
+      expect(calls.map { |_cents, txn, key| [txn, key] }).to eq([%w[pi_first exch-uuid-refund-0], %w[pi_second exch-uuid-refund-1]])
       expect(RefundPayment.where(payment_id: cards.map(&:id)).order(:id).map(&:payment_id)).to eq(cards.map(&:id))
     end
   end

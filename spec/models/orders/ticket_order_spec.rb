@@ -1014,6 +1014,18 @@ RSpec.describe TicketOrder do
       expect(flattened).to have_attributes(note: 'first', amount: 6)
     end
 
+    it "flattens onto the lowest-id payment even when it was written later" do
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      cash = FactoryBot.create(:cash_payment_type)
+      early, late = %w[first second].map do |note|
+        FactoryBot.create(:cash_payment, order: order, payment_type: cash, amount: 1, note: note)
+      end
+      early.update_columns(created_at: Time.zone.local(2025, 3, 5, 19, 30, 15))
+      late.update_columns(created_at: Time.zone.local(2025, 3, 4, 19, 30, 15))
+
+      expect(TicketOrder.find(order.id).flatten_payments[cash.id]).to have_attributes(note: 'first', amount: 2)
+    end
+
     it "writes only the copied tasks for each split order, with no address-of-record task of its own" do
       original_order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
       expect(original_order.tasks.count).to eql(2)

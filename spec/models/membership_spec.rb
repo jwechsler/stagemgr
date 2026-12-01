@@ -365,5 +365,17 @@ RSpec.describe Membership do
       expect(Membership.preload(:membership_payments).find(membership.id).membership_payments.map(&:id))
         .to eq(payments.map(&:id).sort)
     end
+
+    it 'reads membership payments in id order even when a lower id has a later created_at' do
+      membership = FactoryBot.create(:library_pass)
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      early, late = Array.new(2) do
+        FactoryBot.create(:membership_payment, order: order, membership: membership, number_of_tickets: 1)
+      end
+      early.update_columns(created_at: Time.zone.local(2025, 3, 5, 19, 30, 15))
+      late.update_columns(created_at: Time.zone.local(2025, 3, 4, 19, 30, 15))
+
+      expect(Membership.find(membership.id).membership_payments.map(&:id)).to eq([early.id, late.id])
+    end
   end
 end
