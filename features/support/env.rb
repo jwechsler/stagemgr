@@ -15,6 +15,7 @@ require 'cucumber/rails'
 
 require 'selenium-webdriver'
 require 'capybara'
+require Rails.root.join('spec/support/test_redis_cleanup')
 
 # Sweep any Firefox/geckodriver processes left over from a prior test run or
 # manual E2E session. Firefox 150 on macOS does not always exit when the
@@ -97,7 +98,7 @@ Before do
   DatabaseCleaner.start
   ActionMailer::Base.deliveries.clear
   begin
-    Resque.redis.redis.flushdb
+    TestRedisCleanup.clear!
   rescue StandardError
     # non-fatal: clear stale jobs when Redis is available
   end
