@@ -80,7 +80,7 @@ class MembershipDatatable < DatatableBase
     case column.data
     when 'status' then STATUS_PRIORITY_SQL
     when 'start' then START_SQL
-    when 'duration' then format(DURATION_SQL, today: Membership.connection.quote(Date.current))
+    when 'duration' then format(DURATION_SQL, today: Membership.with_connection { |c| c.quote(Date.current) })
     end
   end
 end

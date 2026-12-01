@@ -162,7 +162,7 @@ RSpec.describe Setup::Wizard do
     # the wizard would announce "✓ created" and then collapse further down with
     # something unrelated-looking.
     it 'verifies the database is really usable after creating it' do
-      allow(ActiveRecord::Base).to receive(:connection).and_raise(ActiveRecord::NoDatabaseError)
+      allow(ActiveRecord::Base).to receive(:with_connection).and_raise(ActiveRecord::NoDatabaseError)
       allow(ActiveRecord::Tasks::DatabaseTasks).to receive(:create)
       allow(ActiveRecord::Base).to receive(:establish_connection)
 

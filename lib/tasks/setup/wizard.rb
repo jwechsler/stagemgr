@@ -239,14 +239,14 @@ module Setup
     end
 
     def create_database_if_absent
-      ActiveRecord::Base.connection.select_value('SELECT 1')
+      ActiveRecord::Base.with_connection { |c| c.select_value('SELECT 1') }
     rescue ActiveRecord::NoDatabaseError
       ActiveRecord::Tasks::DatabaseTasks.create(database_config)
       # Prove it: DatabaseTasks.create prints and swallows some failures, and
       # "✓ created" followed by a wall of confusing errors is worse than the
       # real exception here.
       ActiveRecord::Base.establish_connection(database_config)
-      ActiveRecord::Base.connection.select_value('SELECT 1')
+      ActiveRecord::Base.with_connection { |c| c.select_value('SELECT 1') }
       say "  ✓ created database '#{database_config.database}'"
     end
 
@@ -255,7 +255,7 @@ module Setup
     end
 
     def schema_loaded?
-      ActiveRecord::Base.connection.table_exists?(ActiveRecord::Base.schema_migrations_table_name)
+      ActiveRecord::Base.with_connection { |c| c.table_exists?(ActiveRecord::Base.schema_migrations_table_name) }
     end
 
     # Makes a freshly written .env value visible to the rest of this process.

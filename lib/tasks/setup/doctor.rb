@@ -192,7 +192,7 @@ module Setup
 
     def check_database
       name = ActiveRecord::Base.connection_db_config.database
-      ActiveRecord::Base.connection.select_value('SELECT 1')
+      ActiveRecord::Base.with_connection { |c| c.select_value('SELECT 1') }
       pending = ActiveRecord::Base.connection_pool.migration_context.needs_migration?
       record OK, "database '#{name}' reachable"
       record FAIL, 'there are pending migrations — run `bundle exec rails db:migrate`' if pending

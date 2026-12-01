@@ -20,12 +20,14 @@ class MembershipUsageReport < Report
   end
 
   def create
-    ActiveRecord::Base.connection.execute("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));")
+    # Mode change must hit the connection later report queries use: lease_connection, not with_connection.
+    ActiveRecord::Base.lease_connection.execute("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));")
 
     monthly = monthly_totals
     by_offer = offer_breakouts
 
-    ActiveRecord::Base.connection.execute("SET sql_mode=CONCAT(@@sql_mode, ',ONLY_FULL_GROUP_BY');")
+    # Mode change must hit the connection later report queries use: lease_connection, not with_connection.
+    ActiveRecord::Base.lease_connection.execute("SET sql_mode=CONCAT(@@sql_mode, ',ONLY_FULL_GROUP_BY');")
 
     detail_rows = []
     months(monthly).each do |month|

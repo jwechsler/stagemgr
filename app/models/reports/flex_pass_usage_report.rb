@@ -14,7 +14,8 @@ class FlexPassUsageReport < Report
   end
 
   def create
-    ActiveRecord::Base.connection.execute("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));")
+    # Mode change must hit the connection later report queries use: lease_connection, not with_connection.
+    ActiveRecord::Base.lease_connection.execute("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));")
 
     pass_payments = FlexPassPayment.where('processed_on >= :start and processed_on <= :end',
                                           start: starting_date, end: ending_date)
