@@ -47,7 +47,8 @@ Capybara.register_driver :selenium do |app|
   options.profile['network.stricttransportsecurity.preloadlist'] = false
   options.profile['security.cert_pinning.enforcement_level'] = 0
 
-  service = Selenium::WebDriver::Service.firefox.extend(BrowserProcesses::RecordsService)
+  service = Selenium::WebDriver::Service.firefox(port: BrowserProcesses.free_port)
+                                        .extend(BrowserProcesses::RecordsService)
   Capybara::Selenium::Driver.new(app, browser: :firefox, options: options, service: service)
                             .extend(BrowserProcesses::RecordsBrowser)
 end

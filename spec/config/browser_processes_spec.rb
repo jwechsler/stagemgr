@@ -79,6 +79,15 @@ RSpec.describe BrowserProcesses do
     end
   end
 
+  describe '.free_port' do
+    it 'returns a port nothing is listening on' do
+      port = described_class.free_port
+
+      expect(port).to be_between(1, 65_535)
+      expect { TCPServer.new('127.0.0.1', port).close }.not_to raise_error
+    end
+  end
+
   describe '.browser_process?' do
     it 'accepts geckodriver and Firefox as ps names them on macOS and Linux' do
       names = {

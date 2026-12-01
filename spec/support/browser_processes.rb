@@ -2,6 +2,7 @@
 
 require 'fileutils'
 require 'open3'
+require 'socket'
 
 # Tracks the geckodriver and Firefox processes this checkout's Cucumber run
 # starts, so the run can clean up after itself without touching a browser
@@ -45,6 +46,15 @@ module BrowserProcesses
   end
 
   module_function
+
+  # A port no one is listening on now, for this run's geckodriver. Selenium
+  # would otherwise start at 4444 for every run on the machine.
+  def free_port
+    server = TCPServer.new('127.0.0.1', 0)
+    server.addr[1]
+  ensure
+    server&.close
+  end
 
   def record(pid, pidfile: PIDFILE)
     return unless pid.is_a?(Integer) && pid.positive?
