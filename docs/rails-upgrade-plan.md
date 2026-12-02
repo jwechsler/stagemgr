@@ -155,7 +155,7 @@ Likelihood/impact are for this codebase specifically.
 | R9 | **Monkey patches interacting with new framework code** (`Hash#deep_merge`, `validates_credit_card` reopening `ActiveRecord::Validations`, HWIA `to_yaml` used by audited). | Medium | Medium | Delete `hash_extensions.rb` (equivalent to ActiveSupport); keep the others under spec coverage; re-run audited specs every hop. |
 | R10 | **Test coverage gaps.** Cucumber `@javascript` scenarios don't run in CI; the legacy `test/` dir (65 files) is never run; no precompile or eager-load check. Green CI can overstate safety for JS-heavy admin pages (seat maps, order entry, reseating). | High | Medium | Release 1a adds precompile + eager-load checks to CI and a written manual smoke checklist; run `@javascript` features locally (Docker has Firefox + geckodriver) before each deploy. |
 | R11 | **Mixed-version Resque jobs at cutover.** Jobs enqueued by old code run on new workers. | Low (arguments are plain IDs/strings) | Low–Medium | Pause the scheduler, let queues drain, deploy, restart workers (`bin/deploy` already restarts them). |
-| R12 | **Rollback difficulty**, which is larger per release because Releases 2 and 3 each span several Rails versions. | Low | Medium | Rails upgrades here need no data migrations; `db/schema.rb` only changes its version header. Each release deploys with `load_defaults` held back, so until defaults are flipped, rollback is redeploying the previous release (`git revert` + `bin/deploy`). Flip the cookie digest last within 7.0's defaults, because rolling back past it logs users out. Keep ActiveStorage migrations (if `rails app:update` generates any) in a separate, forward-compatible deploy. |
+| R12 | **Rollback difficulty**, which is larger per release because Releases 2 and 3 each span several Rails versions. | Low | Medium | Rails upgrades here need no data migrations; `db/schema.rb` changes its dump notation, not its columns. Each release deploys with `load_defaults` held back, so until defaults are flipped, rollback is redeploying the previous release (`git revert` + `bin/deploy`). Flip the cookie digest last within 7.0's defaults, because rolling back past it logs users out. Schema migrations that ship with a release must be forward-compatible with the previous release's code, so a rollback leaves them applied (Release 2 ships three; see its deploy note). |
 | R13 | **Passenger / Rack compatibility.** Rails 7.1+ allows Rack 3; old Passenger versions don't support Rack 3. | Low–Medium | High (site down) | Pin `rack ~> 2.2` through the upgrade (Rails 8.x still permits it; Sinatra 3 in `Resque::Server` also wants Rack 2); move to Rack 3 only after confirming the Passenger version. |
 | R14 | **Framework defaults flipped wholesale** cause subtle behavior changes (e.g. `has_many_inversing`, `button_to` generating `<button>`, belongs_to strictness already on). | Medium | Medium | Releases deploy with defaults held back; `new_framework_defaults_X_Y.rb` settings are then flipped in small groups, each its own CI run and small deploy, before bumping `load_defaults`. |
 | R15 | **Long-lived upgrade branches diverge** from `master` while ticketing work continues, and a multi-version release is harder to bisect in production. | Medium | Medium | Everything version-independent ships in Release 1 on 6.1, so the upgrade branches stay short. Keep one commit per minor version (bisectable), merge `master` into the branch weekly, and limit branch life to 3–4 weeks. |
@@ -454,6 +454,23 @@ leave them fully commented out.
 3. Convert the enum to `enum :admission, ADMISSIONS, prefix: true`.
 4. Fix every new deprecation until CI is green.
 
+Done 2026-11-30 on `rails-7.2` (Rails 7.0.10; RSpec, RSpec with `CI=1` and the
+full Cucumber suite green locally). What it took beyond the four steps:
+
+- `app:update` overwrites were all declined except `config.server_timing` in
+  development and `config.eager_load = ENV['CI'].present?` in test.
+- The 7.0 Active Storage update migration (nullable blob `checksum`) ships with
+  Release 2. `db/schema.rb` was re-dumped once by 7.0 (header and datetime
+  precision notation only).
+- `ActiveRecord::Associations::Preloader.new.preload` is gone in 7.0
+  (`Preloader.new(records:, associations:).call`); it crashed the
+  sales-by-performance report.
+- Two datatable cells held a raw `Time` (`created` on the address/membership and
+  flex pass orders tables). The datatables gem stringifies cells itself, so the
+  bare-`Time#to_s` detector, which ignores calls made inside other gems, never
+  saw them. All 22 datatables were swept; treat any other gem that stringifies
+  app values the same way before 2b.
+
 **2b. → 7.1**
 
 1. Bump `rails ~> 7.1.0`, run `app:update`, and bump rspec-rails to 7.1 and
@@ -466,6 +483,35 @@ leave them fully commented out.
    existing `autoload_paths` and ignore list.
 5. Verify site-theme reloading and the `ext_site_wrapper` symlink.
 
+**Done 2026-11-30** (Rails 7.1.6, rspec-rails 7.1.1, exception_notification 5.0.1; rack still
+2.2; `load_defaults 6.1`; `new_framework_defaults_7_1.rb` fully commented out). RSpec (plain and
+`CI=1`) and the full Cucumber suite are green. No new Active Storage migrations.
+
+- `connection_pool` is pinned to 2.x. Version 3 takes keyword arguments only and Rails 7.1's
+  `RedisCacheStore` (rack-attack's store) fails at boot. Lift the pin with the Rails version that
+  supports connection_pool 3.
+- `config.active_support.cache_format_version = 7.0`. The 6.1 format is deprecated in 7.1 and gone
+  in 7.2. Entries are readable both ways between 7.0 and 7.2, but not by 6.1: see the Release 2
+  deploy note on rollback.
+- Rails 7.1 reads `ENV['SECRET_KEY_BASE']` in every environment and rejects an empty string, so
+  a blank value is dropped at boot (the `AppSecrets` rule) and the development and test blocks
+  left `config/secrets.yml`; local environments use Rails' generated `tmp/local_secret.txt`.
+- `yaml_column_permitted_classes` lists classes, not class names. 7.1 dumps YAML columns with
+  `safe_dump`, which ignores names: an audited `Date` change on an order raised
+  `Psych::DisallowedClass`. `spec/config/audit_yaml_serialization_spec.rb` guards the list. A
+  Symbol or `ActiveSupport::Duration` in `audited_changes` would raise; nothing writes one today.
+- `show_exceptions = :none` in test; `fixture_path` removed (there are no fixtures); the
+  framework defaults spec dropped the removed `legacy_connection_handling` and
+  `urlsafe_csrf_tokens` settings.
+- `config.autoload_lib(ignore: %w[tasks templates])` adopted; `lib/` is now eager loaded too.
+  The per-file ignores stay.
+- Date formats: no `to_s(:format)` call sites remain, the detector found no bare `Time#to_s`, and
+  the Chartkick chart data (keys become strings inside the gem) is keyed by strings everywhere.
+- On dev (Docker): a changed file under `sites/<slug>/views/` is picked up without a restart, and
+  public pages render through the `ext_site_wrapper` symlink.
+- Declined `app:update` changes left for later: `enable_reloading` in place of `cache_classes`,
+  `raise_on_missing_callback_actions`, `verbose_enqueue_logs`, `assume_ssl`, `RAILS_LOG_LEVEL`.
+
 **2c. → 7.2**
 
 1. Bump `rails ~> 7.2.0` and run `app:update`. Bump authlogic to 6.6, activeresource to 6.2,
@@ -473,11 +519,51 @@ leave them fully commented out.
 2. Remove `config/secrets.yml` and the `Rails.application.secrets` shim in
    `lib/required_secrets.rb` (`SECRET_KEY_BASE` is read natively), and update its spec.
 3. Replace `ActiveRecord::Base.connection` with `with_connection` or
-   `lease_connection` where it's easy, such as the reports that toggle `sql_mode`.
+   `lease_connection` where it's easy.
+
+**Done 2026-12-01** (Rails 7.2.3, authlogic 6.6.0, activeresource 6.2.0, responders 3.2.1,
+simple_form 5.4.1; rack still 2.2; `load_defaults 6.1`; `new_framework_defaults_7_2.rb` fully
+commented out). RSpec in CI mode and the full Cucumber suite are green. The 7.2 hop itself adds no migrations;
+the release ships three (see the Release 2 deploy note).
+
+- `config/secrets.yml` and the `Rails.application.secrets` fallback in `lib/required_secrets.rb`
+  are gone. Production must supply `SECRET_KEY_BASE` in the environment or credentials.
+- 7.2 removed `connection.migration_context`; `setup:wizard` and `setup:doctor` take it from the
+  connection pool. The doctor rescued the error and would have called every database unreachable.
+- **Join aliases.** 7.2 reads a table named in an order string as a reference to the association
+  of that name. `Order#seats` points at `seat_assignments`, so `eager_load(seats: :seat)` ordered
+  by `"seats.location"` aliased `seat_assignments` as `seats` and failed with an unknown column:
+  the admin orders table sorted by Seats showed an error row. That sort has since been removed,
+  and `OrdersDatatable` builds its sorts from ordering nodes, which are not scanned. `Order#seats`
+  is the only association whose name collides with another table; do not add another without
+  checking its eager-loaded, string-ordered queries.
+- `ActiveRecord::Base.connection` became `with_connection` for one-shot queries. Other uses are
+  left as they are.
+- The flex pass and membership usage reports no longer change `sql_mode`. The flex pass report
+  removed `ONLY_FULL_GROUP_BY` and never restored it, leaving a pooled connection relaxed for the
+  life of the process. Its two monthly sums now carry no `ORDER BY`, so every report query is valid
+  under the strict mode, and the specs assert that no report issues `SET sql_mode`.
+- The `connection_pool` 2.x pin is still needed on 7.2, and `cache_format_version = 7.0` is
+  accepted without a deprecation.
+- Declined `app:update` changes left for later, on top of the 2b list:
+  `config.active_record.attributes_for_inspect = [:id]` in production and the `:email` entry in
+  `filter_parameters`.
+- Noticed, not part of the upgrade: `Pledge#donation_pledge_order` names a class that does not
+  exist.
 
 **Release 2 deploy.** Before the window, run the `@javascript` Cucumber features
 locally and do a full pass of §5 against the branch in Docker. Deploy with
-`load_defaults 6.1`. Rollback is a pure code redeploy of Release 1.
+`load_defaults 6.1`. `bin/deploy` runs three migrations: Active Storage's blob `checksum` becomes
+nullable (the stock 7.0 update migration), `addresses` gains a `(last_name, first_name)` index for
+the orders table's Name sort, and the single-column `last_name` index it replaces is dropped. On
+dev's 115,000 addresses the index took 0.4 s to add.
+
+Rollback is a code redeploy of Release 1 plus `bin/rails tmp:cache:clear`: Rails 6.1 cannot read
+cache entries written in the 7.0 format (the rack-attack counters in Redis are short-lived and
+expire on their own). Leave the three migrations applied; do not run `db:rollback`. The Release 1
+code is unaffected by a nullable checksum, the composite index serves every lookup the old index
+did, and nothing refers to either index by name. `db/schema.rb` on the Release 1 code will then
+differ from the database by those lines, which matters only if a migration is run from that code.
 
 **Defaults flips (after about a week's soak).** These are small deploys, each a few settings,
 walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
@@ -617,9 +703,7 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
   parallel.
 
 ### Codebase optimizations the upgrade enables
-- **Reports and exports:** `ActiveRecord::Base.with_connection` for the
-  `SET sql_mode` toggles in `MembershipUsageReport`/`FlexPassUsageReport`
-  (scoped, leak-free). `in_order_of` (7.0) replaces hand-rolled `ORDER BY FIELD(...)` SQL such as
+- **Reports and exports:** `in_order_of` (7.0) replaces hand-rolled `ORDER BY FIELD(...)` SQL such as
   `app/datatables/membership_datatable.rb:4`.
 - **N+1 detection:** `strict_loading` (6.1+, improved in 7.x) on the
   order/line-item/seat-assignment graph during checkout and exports. It turns
@@ -650,9 +734,11 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
 ## 7. Open questions (answer before the relevant phase)
 
 1. **Passenger:** runs under Nginx (answered 2026-11-19; `passenger_ruby` is set
-   in `/etc/nginx/sites-available/stagemgr`, see 1c's deploy checklist). Version
-   still open: run `passenger --version` on the box. It decides when Rack 3 is
-   safe (R13). *(Before Release 2.)*
+   in `/etc/nginx/sites-available/stagemgr`, see 1c's deploy checklist). Version answered 2026-11-30: Phusion Passenger
+   6.2.1, running Ruby 3.3.12 since the Release 2026-11e deploy. Confirm
+   against Passenger's release notes that 6.2.1 supports Rack 3 before lifting
+   the `rack ~> 2.2` pin (R13); the pin stays through the upgrade regardless,
+   for Sinatra 3 in `Resque::Server`.
 2. **Ruby on the box:** answered 2026-11-19. rbenv in `/home/deploy/.rbenv` on an
    x86_64 Linux cloud VM (4 vCPU / 8 GB), user `deploy`, checkout at
    `/home/deploy/stagemgr`; 3.3.12 is installed alongside 3.2.11. Under 3.3.12
@@ -663,12 +749,12 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
    build.
 4. **MySQL and Redis on the box:** exact versions. MySQL 8.0 went EOL in April 2026;
    8.4 LTS is the forward path (independent of Rails).
-5. **Process supervision:** how the Resque workers and scheduler are started on
-   the Linux host, and what restarts them after a reboot: systemd units, monit,
-   or only the `nohup` scripts (`script/resque-worker`, `script/scheduler`)? The
-   answer also decides which Ruby they run after the Ruby 3.3 deploy: anything
-   that bypasses the rbenv shim in the checkout stays on 3.2.11. *(Before the
-   Ruby 3.3 deploy.)*
+5. **Process supervision:** answered 2026-11-30. The Resque workers and
+   scheduler are started by `script/resque-worker` and `script/scheduler`, which
+   run `bundle exec rake` from the checkout and so take their Ruby from the
+   rbenv shim and `.ruby-version`. The box's startup scripts load the rbenv
+   shims too, so the workers come up on 3.3.12 both from `bin/deploy` and after
+   a reboot.
 6. **Production host:** what the stress test of the 4 vCPU / 8 GB VM shows, and
    whether production moves to a dedicated machine in 2027 (undecided). See R6.
 7. **Backups:** how `storage/` (ActiveStorage, local disk) and MySQL are backed up

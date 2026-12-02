@@ -21,7 +21,7 @@ class SpecialOfferDatatable < DatatableBase
         number_of_uses: special_offer.number_of_uses,
         status: special_offer.status,
         expires: (special_offer.auto_expire.nil? ? 'n/a' : special_offer.auto_expire.to_s),
-        DT_RowID: special_offer.id
+        DT_RowId: special_offer.id
       }
     end
   end

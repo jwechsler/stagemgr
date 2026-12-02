@@ -49,9 +49,10 @@ values on that same first boot.
     container, and dotenv never overwrites a variable that is already set -- so
     the running container still has the blank value it started with, and
     `docker compose restart` does not change that. `docker compose up -d`
-    recreates the container with the new environment. Until you do,
-    `setup:doctor` reports `secret_key_base: ENV[...] is present but BLANK` and
-    sessions do not survive a restart.
+    recreates the container with the new environment. Until you do, the blank
+    `SECRET_KEY_BASE=` is treated as unset, so `setup:doctor` reports
+    `secret_key_base` as missing and Rails uses a generated key kept in
+    `tmp/local_secret.txt`.
 
 !!! note "Always `-u app`"
     `docker compose exec` runs as **root** by default, and anything root writes
@@ -195,9 +196,9 @@ whatever `.env` says now.
 
 ### Parallel worktrees
 
-RSpec and Cucumber truncate every table between examples, so two checkouts
-running specs against the same test database break each other's runs. To work
-on several branches at once, give each its own git worktree and test database:
+RSpec and Cucumber truncate every table between examples, so two runs against
+the same test database break each other. Give each branch you work on at once
+its own git worktree, and with it its own test database:
 
 ```sh
 bin/worktree-setup <name> [branch] [base]   # ../stagemgr-<name>, base defaults to the current release branch
@@ -216,6 +217,24 @@ above.
 
 `worktree-teardown` refuses a worktree with uncommitted changes unless you
 pass `--force`, and keeps the branch.
+
+Nothing else a test run uses is shared between checkouts, so RSpec and
+Cucumber can run in several worktrees at the same time:
+
+- Redis is in-process in the test environment (`fakeredis`, loaded from the
+  `Gemfile`), so no run sees another's Resque jobs, nor development's.
+- Each Cucumber run starts its own geckodriver on a free port, chosen and
+  bound under a machine-wide lock so two runs starting together cannot pick
+  the same one, and its Firefox gets its own Marionette and WebDriver BiDi ports
+  (a second Firefox on BiDi's default 9222 shuts itself down). Set
+  `GECKODRIVER_LOG=1` to write a geckodriver debug log to
+  `log/geckodriver.log`. The run records both
+  processes in its checkout's `tmp/pids/cucumber-browsers.pid` and, at start
+  and at exit, kills only the ones listed there; other checkouts' browsers and
+  your own Firefox are left alone.
+
+Two runs in the **same** checkout must still not overlap: they share its test
+database.
 
 ### What lives where
 

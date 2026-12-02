@@ -203,11 +203,12 @@ config/credentials/production.yml.enc exists but no decryption key was found
 every credential reads as missing until the key is in place.
 ```
 
-!!! warning "One thing the check cannot rescue"
-    If `secret_key_base` itself is missing in production, Rails' own
-    `validate_secret_key_base` raises before this check -- and before
-    `setup:doctor` can print anything. You get Rails' terse message, not ours.
-    The Docker entrypoint prints a hint pointing here when `setup:doctor` fails
-    at that point; on bare metal, if production will not boot at all and the
-    error mentions `secret_key_base`, start by setting `SECRET_KEY_BASE` or
-    installing the credentials key.
+!!! note "`secret_key_base` is checked first"
+    Rails resolves `secret_key_base` lazily, so on a production web boot this
+    check reports a missing `secret_key_base` first, with the message above. A
+    blank `SECRET_KEY_BASE=` line counts as missing. Rake tasks and consoles are
+    exempt from the check; `setup:doctor` reports the key as missing. The Docker
+    entrypoint runs `setup:doctor` before serving production traffic and prints
+    the same remedy when it fails; on bare metal, if production will not boot
+    and the error mentions `secret_key_base`, start by setting
+    `SECRET_KEY_BASE` or installing the credentials key.

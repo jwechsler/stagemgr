@@ -180,6 +180,111 @@ RSpec.describe 'TicketOrder#exchange_and_refund_from!' do
     end
   end
 
+  # Equal tenders tie on amount in create_offset_payments and
+  # eligible_refund_offsets, so the refund sequence, and with it each Stripe
+  # idempotency key, falls back on the order payments are read in.
+  context 'when the original was paid with two equal cards' do
+    def split_card_original(written_at)
+      original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
+                                   payment_type: FactoryBot.create(:credit_card_payment_type))
+      half = original.total_due / 2
+      cards = %w[pi_first pi_second].map do |txn|
+        FactoryBot.create(:credit_card_payment, order: original, amount: half,
+                                                transaction_id: txn, confirmation_code: txn)
+      end
+      expect(Payment.where(order_id: original.id, type: 'CreditCardPayment').count).to eq(2)
+      cards.zip(written_at).each { |card, at| card.update_columns(created_at: at) }
+      settle!(original.reload)
+      [original, cards]
+    end
+
+    def refund_calls_for_exchange_of(original)
+      exchange = cheaper_exchange_for(original)
+      calls = []
+      allow(gateway).to receive(:refund) do |cents, txn, options|
+        calls << [cents, txn, options[:idempotency_key]]
+        double('response', success?: true, authorization: "re_#{txn}")
+      end
+      expect(original.total_paid - exchange.total_due).to be > original.total_paid / 2
+      exchange.exchange_and_refund_from!(original)
+      [calls, exchange]
+    end
+
+    it 'refunds the lower-id card first, as refund-0, and the other as refund-1, when both were written in the same second' do
+      second = Time.zone.local(2025, 3, 4, 19, 30, 15)
+      original, cards = split_card_original([second, second])
+      paid = original.total_paid
+
+      calls, exchange = refund_calls_for_exchange_of(original)
+
+      half_cents = (cards.first.amount * 100).to_i
+      rest_cents = ((paid - exchange.total_due - cards.first.amount) * 100).to_i
+
+      expect(calls).to eq([[half_cents, 'pi_first', 'exch-uuid-refund-0'],
+                           [rest_cents, 'pi_second', 'exch-uuid-refund-1']])
+      expect(RefundPayment.where(payment_id: cards.map(&:id)).order(:id).map(&:payment_id)).to eq(cards.map(&:id))
+    end
+
+    it 'still refunds the lower-id card first when it was written later' do
+      second = Time.zone.local(2025, 3, 4, 19, 30, 15)
+      original, cards = split_card_original([second + 1.day, second])
+
+      calls, = refund_calls_for_exchange_of(original)
+
+      expect(calls.map { |_cents, txn, key| [txn, key] }).to eq([%w[pi_first exch-uuid-refund-0], %w[pi_second exch-uuid-refund-1]])
+      expect(RefundPayment.where(payment_id: cards.map(&:id)).order(:id).map(&:payment_id)).to eq(cards.map(&:id))
+    end
+  end
+
+  # Ruby's sort is not stable: on this platform it keeps equal keys in place
+  # up to seven elements and reorders them from eight, so the eight-tender
+  # examples fail without an explicit tie-break.
+  context 'when the original was paid with several equal tenders' do
+    def equal_tenders_on(order, count, factory, amount)
+      Array.new(count) do |i|
+        FactoryBot.create(factory, order: order, amount: amount, transaction_id: "pi_#{i}", confirmation_code: "pi_#{i}")
+      end
+    end
+
+    it 'refunds three equal cards in id order, as refund-0, refund-1 and refund-2' do
+      original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
+                                   payment_type: FactoryBot.create(:credit_card_payment_type))
+      third = (original.total_due / 3).round(2)
+      cards = equal_tenders_on(original, 3, :credit_card_payment, third)
+      settle!(original.reload)
+      exchange = cheaper_exchange_for(original)
+      expect(original.total_paid - exchange.total_due).to be > 2 * third
+      calls = []
+      allow(gateway).to receive(:refund) do |cents, txn, options|
+        calls << [cents, txn, options[:idempotency_key]]
+        double('response', success?: true, authorization: "re_#{txn}")
+      end
+
+      exchange.exchange_and_refund_from!(original)
+
+      expect(calls.map { |_cents, txn, key| [txn, key] })
+        .to eq([%w[pi_0 exch-uuid-refund-0], %w[pi_1 exch-uuid-refund-1], %w[pi_2 exch-uuid-refund-2]])
+      expect(calls.first(2).map(&:first)).to eq([(third * 100).to_i] * 2)
+      expect(RefundPayment.where(payment_id: cards.map(&:id)).order(:id).map(&:payment_id)).to eq(cards.map(&:id))
+    end
+
+    it 'offsets eight equal payments in id order' do
+      original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      tenders = equal_tenders_on(original, 8, :cash_payment, 5)
+
+      offsets = TicketOrder.find(original.id).create_offset_payments
+
+      expect(offsets.map(&:payment_id)).to eq(tenders.map(&:id))
+    end
+
+    it 'takes eight equal refund offsets in the order given' do
+      original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      offsets = equal_tenders_on(original, 8, :cash_payment, 5).map(&:new_exchange_offset_payment)
+
+      expect(original.send(:eligible_refund_offsets, offsets).map(&:payment_id)).to eq(offsets.map(&:payment_id))
+    end
+  end
+
   context 'when the original carried an exchange service fee the theater keeps' do
     it 'refunds only the ticket difference and leaves the fee on the original' do
       original = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :with_twenty_dollar_service_item)

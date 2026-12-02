@@ -685,8 +685,10 @@ end
     end
   end
 
+  # Largest first; equal amounts keep the order payments are read in (id),
+  # which Ruby's unstable sort would not guarantee on its own.
   def create_offset_payments
-    sorted = payments.sort { |a, b| b.amount <=> a.amount }
+    sorted = payments.each_with_index.sort { |(a, i), (b, j)| [b.amount, i] <=> [a.amount, j] }.map(&:first)
     service_fee = service_line_items.sum(:amount)
     []
     offsets = sorted.map do |p|

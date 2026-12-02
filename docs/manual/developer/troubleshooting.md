@@ -36,9 +36,10 @@ credentials. But:
 !!! danger "Delete the line, do not empty it"
     A blank line shadows nothing today and will shadow a real secret the moment
     someone types a character into it. `setup:doctor` warns about every blank
-    variable it finds -- five in a `.env` copied straight from the template,
-    four once `SECRET_KEY_BASE` has been generated --
-    and that warning is there to be acted on, not lived with.
+    variable it finds -- four in a `.env` copied straight from the template --
+    and that warning is there to be acted on, not lived with. `SECRET_KEY_BASE`
+    is the one exception: a blank `SECRET_KEY_BASE=` is treated as unset at
+    boot, so `setup:doctor` reports it as missing, not as blank.
 
 Diagnose in a console:
 
@@ -69,20 +70,22 @@ an empty hash, so *every* credential silently reads as `nil`. `setup:doctor` and
 `.enc`, or `config/master.key`, or `RAILS_MASTER_KEY` in the environment -- of the
 web process **and** the workers.
 
-### `setup:doctor` says `secret_key_base` is BLANK right after the wizard
+### `setup:doctor` says `secret_key_base` is missing right after the wizard
 
 In Docker, `setup:wizard` wrote the generated key into `.env`, but Compose only
 reads `.env` when it **creates** a container and dotenv never overwrites a
 variable that is already set -- so the running container still holds the blank
-value it started with. `docker compose restart` will not fix it;
+value it started with, which is treated as unset (outside production Rails then
+uses a generated key in `tmp/local_secret.txt`). `docker compose restart` will
+not fix it;
 `docker compose up -d` recreates the container with the new environment. The
 same applies to any other value the wizard writes, such as the Stripe keys.
 
 ### Production will not boot and the error mentions `secret_key_base`
 
-Rails' own `validate_secret_key_base` raises before any of this app's checks
-run, so you get Rails' terse message rather than a useful one. Set
-`SECRET_KEY_BASE` (see `.env.example`), or install encrypted credentials plus
+On a production web boot this app's own check reports `secret_key_base` as
+missing, with the full instructions, before Rails resolves the key. A blank
+`SECRET_KEY_BASE=` line counts as missing. Set `SECRET_KEY_BASE` (see `.env.example`), or install encrypted credentials plus
 their key, and restart. `bundle exec rails secret` generates a value;
 `rake setup:secret_key_base` writes one into `.env`.
 

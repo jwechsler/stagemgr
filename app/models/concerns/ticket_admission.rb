@@ -15,7 +15,7 @@ module TicketAdmission
   ADMISSIONS = { in_person: 'in_person', virtual: 'virtual', other: 'other' }.freeze
 
   included do
-    enum admission: ADMISSIONS, _prefix: true
+    enum :admission, ADMISSIONS, prefix: true
   end
 
   def prints_ticket?

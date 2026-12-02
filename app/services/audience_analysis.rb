@@ -233,7 +233,7 @@ class AudienceAnalysis
         )
     SQL
 
-    Set.new(ActiveRecord::Base.connection.select_values(cohort_sql).map(&:to_i))
+    Set.new(ActiveRecord::Base.with_connection { |c| c.select_values(cohort_sql).map(&:to_i) })
   end
 
   # Returns { address_id => Set[production_id] } — the set of OTHER
@@ -271,7 +271,7 @@ class AudienceAnalysis
     SQL
 
     grouped = Hash.new { |h, k| h[k] = Set.new }
-    ActiveRecord::Base.connection.select_rows(sql).each do |addr_id, prod_id|
+    ActiveRecord::Base.with_connection { |c| c.select_rows(sql) }.each do |addr_id, prod_id|
       grouped[addr_id.to_i] << prod_id.to_i
     end
     grouped
@@ -292,7 +292,7 @@ class AudienceAnalysis
     SQL
 
     result = {}
-    ActiveRecord::Base.connection.select_rows(sql).each do |prod_id, theater_id, min_d, max_d|
+    ActiveRecord::Base.with_connection { |c| c.select_rows(sql) }.each do |prod_id, theater_id, min_d, max_d|
       mind = min_d.is_a?(String) ? Date.parse(min_d) : min_d
       maxd = max_d.is_a?(String) ? Date.parse(max_d) : max_d
       result[prod_id.to_i] = [mind, maxd, theater_id.to_i]
@@ -379,7 +379,9 @@ class AudienceAnalysis
   end
 
   def attending_status_sql
-    Order::ATTENDING_STATUSES.map { |s| ActiveRecord::Base.connection.quote(s) }.join(',')
+    ActiveRecord::Base.with_connection do |c|
+      Order::ATTENDING_STATUSES.map { |s| c.quote(s) }.join(',')
+    end
   end
 
   def empty_result(anchor)

@@ -18,7 +18,7 @@ class SpecialFeatureDatatable < DatatableBase
         description: record.decorate.description,
         status: record.decorate.status,
         actions: record.decorate.dt_actions,
-        DT_RowID: record.id
+        DT_RowId: record.id
       }
     end
   end

@@ -111,3 +111,50 @@ Feature: Membership Administration
      And I press "Update Membership offer"
      And I go to the new membership order for membership offer "Monthly Membership"
     Then I should not see "is not active"
+
+  @javascript
+  Scenario: The memberships list shows each membership
+    Given member "Pat Member" holds an Active membership "MEM100" on "Monthly Membership" since "2025-01-15"
+      And I am an administrator
+      And I am logged in
+     When I go to the admin memberships page
+      And I wait for the datatable to load
+     Then the memberships list should show "MEM100" with:
+       | Member Code | MEM100             |
+       | Offer       | Monthly Membership |
+       | Member      | Pat Member         |
+       | Status      | Active             |
+       | Start       | 01/15/2025         |
+      And the memberships list should show the months "MEM100" has been a member
+      And the memberships list should offer "Edit" for "MEM100"
+
+  @javascript
+  Scenario: The status filter narrows the memberships list
+    Given member "Pat Member" holds an Active membership "MEM100" on "Monthly Membership" since "2025-01-15"
+      And member "Sam Lapsed" holds a Suspended membership "MEM200" on "Monthly Membership" since "2025-03-01"
+      And I am an administrator
+      And I am logged in
+     When I go to the admin memberships page
+      And I wait for the datatable to load
+     Then the memberships list should include "MEM100"
+      And the memberships list should include "MEM200"
+     When I filter the memberships list by status "Suspended"
+     Then the memberships list should include "MEM200"
+      And the memberships list should not include "MEM100"
+     When I filter the memberships list by status "All"
+     Then the memberships list should include "MEM100"
+      And the memberships list should include "MEM200"
+
+  @javascript
+  Scenario: Box office users can see and edit memberships in the list
+    Given member "Pat Member" holds an Active membership "MEM100" on "Monthly Membership" since "2025-01-15"
+      And I am a box office user
+      And I am logged in
+     When I go to the admin memberships page
+      And I wait for the datatable to load
+     Then the memberships list should show "MEM100" with:
+       | Member Code | MEM100             |
+       | Offer       | Monthly Membership |
+       | Member      | Pat Member         |
+       | Status      | Active             |
+      And the memberships list should offer "Edit" for "MEM100"

@@ -18,11 +18,11 @@ class AddressesOrdersDatatable < DatatableBase
       records.map do |order|
         {
           order: order.decorate.id,
-          created: order.decorate.created_at,
+          created: order.decorate.created_at.to_formatted_s(:default),
           description: order.decorate.description,
           amount: order.decorate.total_paid,
           status: order.decorate.status,
-          DT_RowID: order.id
+          DT_RowId: order.id
         }
       end
     end
