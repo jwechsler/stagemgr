@@ -4303,9 +4303,10 @@ give it) into <code>.env</code>. Compose only reads <code>.env</code> when it <s
 container, and dotenv never overwrites a variable that is already set -- so
 the running container still has the blank value it started with, and
 <code>docker compose restart</code> does not change that. <code>docker compose up -d</code>
-recreates the container with the new environment. Until you do,
-<code>setup:doctor</code> reports <code>secret_key_base: ENV[...] is present but BLANK</code> and
-sessions do not survive a restart.</p>
+recreates the container with the new environment. Until you do, the blank
+<code>SECRET_KEY_BASE=</code> is treated as unset, so <code>setup:doctor</code> reports
+<code>secret_key_base</code> as missing and Rails uses a generated key kept in
+<code>tmp/local_secret.txt</code>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Always <code>-u app</code></p>
@@ -4480,9 +4481,9 @@ is the default <code>DATABASE_USER</code>. Substitute your own if you changed ei
 and note the values are whatever the volume was <strong>initialized</strong> with, not
 whatever <code>.env</code> says now.</p>
 <h3 id="parallel-worktrees">Parallel worktrees<a class="headerlink" href="#parallel-worktrees" title="Permanent link">&para;</a></h3>
-<p>RSpec and Cucumber truncate every table between examples, so two checkouts
-running specs against the same test database break each other's runs. To work
-on several branches at once, give each its own git worktree and test database:</p>
+<p>RSpec and Cucumber truncate every table between examples, so two runs against
+the same test database break each other. Give each branch you work on at once
+its own git worktree, and with it its own test database:</p>
 <div class="highlight"><pre><span></span><code>bin/worktree-setup<span class="w"> </span>&lt;name&gt;<span class="w"> </span><span class="o">[</span>branch<span class="o">]</span><span class="w"> </span><span class="o">[</span>base<span class="o">]</span><span class="w">   </span><span class="c1"># ../stagemgr-&lt;name&gt;, base defaults to the current release branch</span>
 bin/worktree-teardown<span class="w"> </span>&lt;name&gt;<span class="w"> </span><span class="o">[</span>--force<span class="o">]</span><span class="w">      </span><span class="c1"># drops its database, removes the worktree</span>
 </code></pre></div>
@@ -4497,6 +4498,23 @@ in the main checkout's <code>vendor/bundle</code>, and need the <code>stagemgr_t
 above.</p>
 <p><code>worktree-teardown</code> refuses a worktree with uncommitted changes unless you
 pass <code>--force</code>, and keeps the branch.</p>
+<p>Nothing else a test run uses is shared between checkouts, so RSpec and
+Cucumber can run in several worktrees at the same time:</p>
+<ul>
+<li>Redis is in-process in the test environment (<code>fakeredis</code>, loaded from the
+  <code>Gemfile</code>), so no run sees another's Resque jobs, nor development's.</li>
+<li>Each Cucumber run starts its own geckodriver on a free port, chosen and
+  bound under a machine-wide lock so two runs starting together cannot pick
+  the same one, and its Firefox gets its own Marionette and WebDriver BiDi ports
+  (a second Firefox on BiDi's default 9222 shuts itself down). Set
+  <code>GECKODRIVER_LOG=1</code> to write a geckodriver debug log to
+  <code>log/geckodriver.log</code>. The run records both
+  processes in its checkout's <code>tmp/pids/cucumber-browsers.pid</code> and, at start
+  and at exit, kills only the ones listed there; other checkouts' browsers and
+  your own Firefox are left alone.</li>
+</ul>
+<p>Two runs in the <strong>same</strong> checkout must still not overlap: they share its test
+database.</p>
 <h3 id="what-lives-where">What lives where<a class="headerlink" href="#what-lives-where" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The checkout is bind-mounted at <code>/var/www/stagemgr</code>. <code>config/*.yml</code>, <code>.env</code>,

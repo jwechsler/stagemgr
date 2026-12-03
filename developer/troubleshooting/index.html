@@ -3900,10 +3900,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#setupdoctor-says-secret_key_base-is-blank-right-after-the-wizard" class="md-nav__link">
+  <a href="#setupdoctor-says-secret_key_base-is-missing-right-after-the-wizard" class="md-nav__link">
     <span class="md-ellipsis">
       
-        setup:doctor says secret_key_base is BLANK right after the wizard
+        setup:doctor says secret_key_base is missing right after the wizard
       
     </span>
   </a>
@@ -4436,9 +4436,10 @@ credentials. But:</p>
 <p class="admonition-title">Delete the line, do not empty it</p>
 <p>A blank line shadows nothing today and will shadow a real secret the moment
 someone types a character into it. <code>setup:doctor</code> warns about every blank
-variable it finds -- five in a <code>.env</code> copied straight from the template,
-four once <code>SECRET_KEY_BASE</code> has been generated --
-and that warning is there to be acted on, not lived with.</p>
+variable it finds -- four in a <code>.env</code> copied straight from the template --
+and that warning is there to be acted on, not lived with. <code>SECRET_KEY_BASE</code>
+is the one exception: a blank <code>SECRET_KEY_BASE=</code> is treated as unset at
+boot, so <code>setup:doctor</code> reports it as missing, not as blank.</p>
 </div>
 <p>Diagnose in a console:</p>
 <div class="highlight"><pre><span></span><code><span class="no">AppSecrets</span><span class="o">.</span><span class="n">source</span><span class="p">(</span><span class="ss">:postmark_api_token</span><span class="p">)</span><span class="w">      </span><span class="c1"># :env, :credentials, :server_yml or :none</span>
@@ -4459,17 +4460,19 @@ an empty hash, so <em>every</em> credential silently reads as <code>nil</code>. 
 <code>RequiredSecrets</code> both call this out by name. Put the matching <code>.key</code> next to the
 <code>.enc</code>, or <code>config/master.key</code>, or <code>RAILS_MASTER_KEY</code> in the environment -- of the
 web process <strong>and</strong> the workers.</p>
-<h3 id="setupdoctor-says-secret_key_base-is-blank-right-after-the-wizard"><code>setup:doctor</code> says <code>secret_key_base</code> is BLANK right after the wizard<a class="headerlink" href="#setupdoctor-says-secret_key_base-is-blank-right-after-the-wizard" title="Permanent link">&para;</a></h3>
+<h3 id="setupdoctor-says-secret_key_base-is-missing-right-after-the-wizard"><code>setup:doctor</code> says <code>secret_key_base</code> is missing right after the wizard<a class="headerlink" href="#setupdoctor-says-secret_key_base-is-missing-right-after-the-wizard" title="Permanent link">&para;</a></h3>
 <p>In Docker, <code>setup:wizard</code> wrote the generated key into <code>.env</code>, but Compose only
 reads <code>.env</code> when it <strong>creates</strong> a container and dotenv never overwrites a
 variable that is already set -- so the running container still holds the blank
-value it started with. <code>docker compose restart</code> will not fix it;
+value it started with, which is treated as unset (outside production Rails then
+uses a generated key in <code>tmp/local_secret.txt</code>). <code>docker compose restart</code> will
+not fix it;
 <code>docker compose up -d</code> recreates the container with the new environment. The
 same applies to any other value the wizard writes, such as the Stripe keys.</p>
 <h3 id="production-will-not-boot-and-the-error-mentions-secret_key_base">Production will not boot and the error mentions <code>secret_key_base</code><a class="headerlink" href="#production-will-not-boot-and-the-error-mentions-secret_key_base" title="Permanent link">&para;</a></h3>
-<p>Rails' own <code>validate_secret_key_base</code> raises before any of this app's checks
-run, so you get Rails' terse message rather than a useful one. Set
-<code>SECRET_KEY_BASE</code> (see <code>.env.example</code>), or install encrypted credentials plus
+<p>On a production web boot this app's own check reports <code>secret_key_base</code> as
+missing, with the full instructions, before Rails resolves the key. A blank
+<code>SECRET_KEY_BASE=</code> line counts as missing. Set <code>SECRET_KEY_BASE</code> (see <code>.env.example</code>), or install encrypted credentials plus
 their key, and restart. <code>bundle exec rails secret</code> generates a value;
 <code>rake setup:secret_key_base</code> writes one into <code>.env</code>.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
