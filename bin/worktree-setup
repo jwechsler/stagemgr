@@ -9,8 +9,10 @@
 # this checkout's installed gems and node_modules, gets copies of the
 # gitignored config files, and gets its own test database,
 # stagemgr_test_<name>, recorded in .env.test.local so rspec and cucumber pick
-# it up automatically. The suites truncate every table between examples, so
-# two checkouts must never share a test database.
+# it up automatically. The test environment's Redis is in-process and each
+# Cucumber run kills only the browsers it started, so rspec and cucumber can
+# run in several worktrees at once. The suites truncate every table between
+# examples, so two runs in the same checkout must not overlap.
 #
 # Needs the stagemgr_test% grant described in
 # docs/manual/developer/installation.md. Remove with bin/worktree-teardown.

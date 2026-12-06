@@ -422,4 +422,51 @@ RSpec.describe MembershipUsageReport do
       expect(rows.last).to include(Month: 'Total', Memberships: '', Collected: 80.to_money, Paid: 30.to_money)
     end
   end
+
+  describe 'under ONLY_FULL_GROUP_BY' do
+    let(:library_offer) { FactoryBot.create(:membership_offer, :timed, name: 'Library Pass') }
+
+    # Transactional tests pin one connection to the example, so this is the
+    # connection the report's queries run on.
+    def session_sql_mode
+      ActiveRecord::Base.lease_connection.select_value('SELECT @@SESSION.sql_mode')
+    end
+
+    def create_capturing_sql(offer_ids)
+      statements = []
+      callback = ->(*, payload) { statements << payload[:sql] }
+      rows = ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+        described_class.new(starting_date, ending_date, nil, offer_ids).create.last
+      end
+      [rows, statements]
+    end
+
+    before do
+      gold_order = create_membership_order_for(gold_offer, collected: 50.0, processed_on: in_may)
+      create_membership_payment_for(gold_order.membership, paid: 20.0, processed_on: in_may)
+      silver_order = create_membership_order_for(silver_offer, collected: 30.0, processed_on: in_may)
+      create_membership_payment_for(silver_order.membership, paid: 10.0, processed_on: in_may)
+      library_pass = FactoryBot.create(:library_pass, membership_offer: library_offer,
+                                                      member_since: Date.new(2026, 5, 3))
+      create_membership_payment_for(library_pass, paid: 24.0, processed_on: in_may)
+    end
+
+    {
+      'no offer filter' => ->(_spec) {},
+      'one offer selected' => ->(spec) { [spec.gold_offer.id] },
+      'several offers selected' => ->(spec) { [spec.gold_offer.id, spec.silver_offer.id] },
+      'a timed offer selected' => ->(spec) { [spec.library_offer.id] }
+    }.each do |label, offer_ids|
+      it "runs every query without changing the session sql_mode with #{label}" do
+        original_mode = session_sql_mode
+        expect(original_mode.split(',')).to include('ONLY_FULL_GROUP_BY')
+
+        rows, statements = create_capturing_sql(offer_ids.call(self))
+
+        expect(rows.find { |row| row[:Month] == '2026-05' }).to be_present
+        expect(statements.grep(/SET\s+(@@)?(SESSION\s+)?sql_mode/i)).to be_empty
+        expect(session_sql_mode).to eq(original_mode)
+      end
+    end
+  end
 end

@@ -124,6 +124,48 @@ RSpec.describe Setup::Doctor do
     end
   end
 
+  # check_database rescues StandardError, so an API slip in the check itself
+  # (Rails 7.2 moved migration_context from the connection to the pool) reads
+  # as "database not reachable" rather than as an error. The healthy example
+  # therefore runs against the real test database with nothing stubbed.
+  describe 'the database' do
+    let(:database_name) { ActiveRecord::Base.connection_db_config.database }
+
+    it 'reports the real, migrated test database as reachable and nothing else' do
+      doctor.send(:check_database)
+
+      expect(output.string).to include("[  ok  ] database '#{database_name}' reachable")
+      expect(output.string).not_to include('FAIL', 'not reachable', 'NoMethodError')
+      expect(doctor).to be_healthy
+    end
+
+    it 'fails on pending migrations while still reporting the database reachable' do
+      # Only needs_migration? is faked: the pool still builds its real
+      # MigrationContext (a new one on every call), so a wrong seam still fails.
+      allow(ActiveRecord::Base.connection_pool).to receive(:migration_context).and_wrap_original do |original|
+        original.call.tap { |context| allow(context).to receive(:needs_migration?).and_return(true) }
+      end
+
+      doctor.send(:check_database)
+
+      expect(output.string).to include("[  ok  ] database '#{database_name}' reachable")
+      expect(output.string).to include('[ FAIL ] there are pending migrations — run `bundle exec rails db:migrate`')
+      expect(doctor).not_to be_healthy
+    end
+
+    it 'fails with the first line of the error when the server cannot be reached' do
+      allow(ActiveRecord::Base).to receive(:with_connection)
+        .and_raise(ActiveRecord::ConnectionNotEstablished, "Can't connect to MySQL server\nsecond line")
+
+      doctor.send(:check_database)
+
+      expect(output.string).to eq(
+        "[ FAIL ] database not reachable (ActiveRecord::ConnectionNotEstablished: Can't connect to MySQL server)\n"
+      )
+      expect(doctor).not_to be_healthy
+    end
+  end
+
   describe 'the public layout' do
     it 'fails when server.yml points at a template that does not resolve' do
       allow(doctor).to receive(:server_config).and_return('ext_site_wrapper' => 'no_such_layout')

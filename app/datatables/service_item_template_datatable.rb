@@ -20,7 +20,7 @@ class ServiceItemTemplateDatatable < DatatableBase
         amount: service_item_template.decorate.amount,
         facility_fee: service_item_template.decorate.facility_fee,
         actions: service_item_template.decorate.dt_actions,
-        DT_RowID: service_item_template.id
+        DT_RowId: service_item_template.id
       }
     end
   end

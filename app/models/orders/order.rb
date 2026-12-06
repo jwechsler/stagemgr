@@ -27,7 +27,10 @@ class Order < ApplicationRecord
   belongs_to :recipient_address, class_name: 'Address', required: false,
                                  inverse_of: :orders_as_recipient
 
-  has_many :payments, inverse_of: :order
+  # Payments are read oldest first, by id (.first/.last are the lowest and
+  # highest id). Payment itself has no default order; a grouped query through
+  # this association needs .reorder(nil) (or Payment.where(order_id:)).
+  has_many :payments, -> { order(:id) }, inverse_of: :order
   has_many :tasks, class_name: 'OrderTask', dependent: :destroy, inverse_of: :order
   has_many :seats, foreign_key: :order_uuid, primary_key: :uuid, class_name: 'SeatAssignment', inverse_of: :order
   has_one :special_offer_line_item, inverse_of: :order

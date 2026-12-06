@@ -250,4 +250,29 @@ RSpec.describe Admin::ReportsController, type: :controller do
       end
     end
   end
+
+  describe '#daily_box_office_receipts' do
+    # One payment was entered on 3/12 but processed on 3/10, and one processed
+    # with another at the same moment has the higher id but the earlier
+    # created_at: rows still follow processed_on, then id.
+    it 'sorts payments by processed date then id with one total row per day' do
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets)
+      cash = FactoryBot.create(:cash_payment_type)
+      at = ->(day, hour) { Time.zone.local(2025, 3, day, hour) }
+      [[at[10, 12], at[10, 12], 1], [at[11, 12], at[11, 12], 2], [at[12, 12], at[12, 12], 4],
+       [at[10, 13], at[12, 18], 8], [at[11, 12], at[10, 9], 16]].each do |processed_on, created_at, amount|
+        FactoryBot.create(:cash_payment, order: order, payment_type: cash, amount: amount, processed_on: processed_on)
+                  .update_columns(created_at: created_at)
+      end
+      expect(Payment.where(order_id: order.id, type: 'CashPayment').count).to eq(5)
+
+      post :daily_box_office_receipts, params: { start_day: '2025-03-10', end_day: '2025-03-12', download_csv: '1' }
+
+      rows = assigns(:report_data).map do |row|
+        summary = row[:display_class] == :report_summary_row
+        summary ? [row[:processed_on], row['Cash'].to_f] : row['Cash'].to_f
+      end
+      expect(rows).to eq([1.0, 8.0, ['03/10/2025', 9.0], 2.0, 16.0, ['03/11/2025', 18.0], 4.0, ['03/12/2025', 4.0]])
+    end
+  end
 end

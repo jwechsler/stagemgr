@@ -266,7 +266,7 @@ class MembershipAnalysis
   def collected_by_membership
     MembershipMetrics.collected_payments(starting_date, payments_end)
                      .where(membership_offer_id: offer_ids)
-                     .reorder(nil).group('memberships.id').sum('payments.amount')
+                     .group('memberships.id').sum('payments.amount')
   end
 
   # Net redemptions per membership: MembershipPayment rows (refunds and older
@@ -274,10 +274,10 @@ class MembershipAnalysis
   def redeemed_by_membership
     paid = MembershipMetrics.paid_payments(starting_date, payments_end)
                             .where(membership_id: membership_ids_subquery)
-                            .reorder(nil).group(:membership_id).sum(:amount)
+                            .group(:membership_id).sum(:amount)
     offsets = MembershipMetrics.redemption_exchange_offsets(starting_date, payments_end)
                                .where(source_payments: { membership_id: membership_ids_subquery })
-                               .reorder(nil).group('source_payments.membership_id').sum('payments.amount')
+                               .group('source_payments.membership_id').sum('payments.amount')
     paid.merge(offsets) { |_id, paid_amount, offset_amount| paid_amount + offset_amount }
   end
 
@@ -291,7 +291,6 @@ class MembershipAnalysis
                      .joins(:order, :membership)
                      .where(orders: { status: Order::FINALIZED_STATUSES })
                      .where(memberships: { membership_offer_id: offer_ids })
-                     .reorder(nil)
                      .distinct
                      .pluck('payments.order_id', 'memberships.membership_offer_id')
   end

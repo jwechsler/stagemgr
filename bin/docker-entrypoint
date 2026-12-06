@@ -155,16 +155,16 @@ as_app_ruby "bundle exec rake setup:config" ||
 # ── 4. production gate ───────────────────────────────────────────────────────
 # Before yarn and esbuild on purpose. In production the first thing to boot
 # Rails should be the one command whose job is to explain what is wrong: a
-# missing secret otherwise surfaces several minutes later as a bare
-# "secret_key_base for production environment must be a type of String" out of
-# some unrelated asset task.
+# missing secret otherwise surfaces several minutes later as a bare Rails
+# "Missing `secret_key_base` for 'production' environment, set this string
+# with `bin/rails credentials:edit`" out of some unrelated asset task.
 if is_production; then
   echo "==> rake setup:doctor (production gate)..."
   as_app_ruby "bundle exec rake setup:doctor" || {
     echo "    setup:doctor could not certify this install; refusing to serve production traffic." >&2
-    echo "    If the error above is about secret_key_base, Rails could not boot at all:" >&2
-    echo "    set SECRET_KEY_BASE (see .env.example), or ship encrypted credentials plus" >&2
-    echo "    RAILS_MASTER_KEY, and restart." >&2
+    echo "    If the doctor lists secret_key_base as missing (a blank SECRET_KEY_BASE= line" >&2
+    echo "    counts as missing), set SECRET_KEY_BASE (see .env.example), or ship encrypted" >&2
+    echo "    credentials plus RAILS_MASTER_KEY, and restart." >&2
     exit 1
   }
 fi

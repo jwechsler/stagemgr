@@ -10,13 +10,12 @@ require_relative 'app_secrets'
 # this check is a running site that silently 401s, 500s on checkout, or serves
 # an unauthenticated Resque dashboard.
 #
-# secret_key_base is the one key Rails itself already guards: in production
-# `validate_secret_key_base` raises when it resolves to nothing (the
-# generate-a-random-one path is development/test only). Checking it here buys a
-# far better message, and #legacy_secret_key_base? is defence in depth only --
-# config/secrets.yml's production block reads ENV['SECRET_KEY_BASE'], the same
-# variable AppSecrets already looks at, so it can only matter if that file is
-# edited to hold a literal.
+# secret_key_base is the one key Rails itself already guards: in production,
+# when it resolves to nothing, Rails raises an ArgumentError (the
+# generate-a-random-one path is development/test only). Rails resolves it
+# lazily, so this check runs first on a web boot and gives a far better message.
+# Rails 7.2 resolves it as ENV['SECRET_KEY_BASE'], then credentials -- the same
+# order AppSecrets reads, so AppSecrets alone decides it.
 #
 # Wired from config/initializers/app_secrets.rb, production only. Loaded with
 # require_relative from config/application.rb (and Zeitwerk-ignored there).
@@ -130,19 +129,7 @@ module RequiredSecrets
     end
 
     def present_secret?(name)
-      return true if AppSecrets[name]
-      # Rails 6.1 resolves production secret_key_base as ENV || credentials ||
-      # secrets.yml, and config/secrets.yml is still load-bearing here, so a key
-      # only present there still counts.
-      return legacy_secret_key_base? if name == :secret_key_base
-
-      false
-    end
-
-    def legacy_secret_key_base?
-      present?(Rails.application.secrets[:secret_key_base])
-    rescue StandardError
-      false
+      AppSecrets[name] ? true : false
     end
 
     def stripe?(server_config)

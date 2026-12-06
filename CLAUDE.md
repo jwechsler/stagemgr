@@ -47,10 +47,13 @@ stagemgr.theaterwit.org) and `README.md`. The essentials:
 
 - **Format dates and times explicitly**: `time.to_formatted_s(:hour_min)`, never
   `to_s(:hour_min)`, and never a bare `Time#to_s` (including `"#{time}"`,
-  `= time` in HAML, a Time in a CSV row). Rails 7.1 ignores both, so output
-  would silently change. `spec/support/bare_time_to_s_detector.rb` fails RSpec
+  `= time` in HAML, a Time in a CSV row). On Rails 7.1+ `to_s(:hour_min)`
+  raises, and a bare `to_s` prints `2026-09-28 19:30:00 -0500`, not the house
+  `%m/%d/%Y` format. `spec/support/bare_time_to_s_detector.rb` fails RSpec
   and Cucumber on a bare call from app code (`BARE_TIME_TO_S=report` to list
-  without failing). Deprecations raise in the test environment.
+  without failing). It cannot see a call made inside a gem, so format a Time
+  before handing it to one: a datatable cell, a chart key. Deprecations raise
+  in the test environment.
 
 ## Agent workflow
 - The main session is the architect and orchestrator. It plans, splits work into small

@@ -205,11 +205,12 @@ module ExchangeRefundable
     end
   end
 
-  # Offsets of cash, check or card payments, largest first. Positive offsets
-  # (from an earlier negative payment on the original) are never refundable.
+  # Offsets of cash, check or card payments, largest first; equal offsets keep
+  # their given order (Ruby's sort is not stable). Positive offsets (from an
+  # earlier negative payment on the original) are never refundable.
   def eligible_refund_offsets(offsets)
     offsets.select { |offset| offset.amount.negative? && offset.source_payment.is_a?(CurrencyPayment) }
-           .sort_by(&:amount)
+           .each_with_index.sort_by { |offset, index| [offset.amount, index] }.map(&:first)
   end
 
   # A refund of the original's own tender is left unattached (order: nil):
