@@ -530,9 +530,11 @@ class Admin::ReportsController < Admin::ApplicationController
 
     current_date = start_day - 1.week
 
-    payments = Payment.order('processed_on').where('processed_on >=:start_day and processed_on < :end_day',
-                                                   { start_day: start_day.to_time(:local),
-                                                     end_day: (end_day + 1.day).to_time(:local) })
+    # One day-total row per day depends on this order: a total is emitted each
+    # time processed_on's date changes between consecutive rows.
+    payments = Payment.reorder(:processed_on, :id).where('processed_on >=:start_day and processed_on < :end_day',
+                                                         { start_day: start_day.to_time(:local),
+                                                           end_day: (end_day + 1.day).to_time(:local) })
 
     # Pre-collect all payment types for this date range
     payment_types = []

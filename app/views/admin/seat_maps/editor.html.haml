@@ -45,6 +45,10 @@
   .editor-status-bar
     %span#dirty-indicator{style: 'display:none'} ● unsaved changes
     %span#editor-status.editor-status
+  -# Filled in by seat_map_editor/zone_key.js: one entry per zone, then the lock.
+  %ul.zone-key#zone-key{ 'aria-label': 'Zone key' }
+
+  #seatmap-editor
   .editor-hints
     Cmd-click on a Mac, or Ctrl-click on Windows or Linux, on the map adds a seat there.
     Drag seats to move them (selections move together). Drag on the background to select a group.
@@ -53,9 +57,5 @@
     Enter applies it at once, Escape cancels. Ctrl+Z undoes the last change.
     Pick a Feature to stamp it on the selection; empty the Block box and leave it to remove a block.
     Nothing is written until you press Save.
-  -# Filled in by seat_map_editor/zone_key.js: one entry per zone, then the lock.
-  %ul.zone-key#zone-key{ 'aria-label': 'Zone key' }
-
-  #seatmap-editor
 
 = javascript_include_tag 'seat_map_editor'

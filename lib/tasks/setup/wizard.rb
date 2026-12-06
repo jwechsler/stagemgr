@@ -214,11 +214,11 @@ module Setup
     def prepare_database
       create_database_if_absent
       unless schema_loaded?
-        ActiveRecord::Tasks::DatabaseTasks.load_schema(database_config, ActiveRecord::Base.schema_format)
+        ActiveRecord::Tasks::DatabaseTasks.load_schema(database_config, ActiveRecord.schema_format)
         say '  ✓ schema loaded from db/schema.rb'
       end
 
-      if ActiveRecord::Base.connection.migration_context.needs_migration?
+      if ActiveRecord::Base.connection_pool.migration_context.needs_migration?
         migrate_without_dumping_schema
         say '  ✓ pending migrations applied'
       else
@@ -231,22 +231,22 @@ module Setup
     # container boot, where the MySQL version and mysql2 build differ from
     # whoever generated the file and the "change" is pure noise in the diff.
     def migrate_without_dumping_schema
-      previous = ActiveRecord::Base.dump_schema_after_migration
-      ActiveRecord::Base.dump_schema_after_migration = false
+      previous = ActiveRecord.dump_schema_after_migration
+      ActiveRecord.dump_schema_after_migration = false
       Rake::Task['db:migrate'].invoke
     ensure
-      ActiveRecord::Base.dump_schema_after_migration = previous
+      ActiveRecord.dump_schema_after_migration = previous
     end
 
     def create_database_if_absent
-      ActiveRecord::Base.connection.select_value('SELECT 1')
+      ActiveRecord::Base.with_connection { |c| c.select_value('SELECT 1') }
     rescue ActiveRecord::NoDatabaseError
       ActiveRecord::Tasks::DatabaseTasks.create(database_config)
       # Prove it: DatabaseTasks.create prints and swallows some failures, and
       # "✓ created" followed by a wall of confusing errors is worse than the
       # real exception here.
       ActiveRecord::Base.establish_connection(database_config)
-      ActiveRecord::Base.connection.select_value('SELECT 1')
+      ActiveRecord::Base.with_connection { |c| c.select_value('SELECT 1') }
       say "  ✓ created database '#{database_config.database}'"
     end
 
@@ -255,7 +255,7 @@ module Setup
     end
 
     def schema_loaded?
-      ActiveRecord::Base.connection.table_exists?(ActiveRecord::Base.schema_migrations_table_name)
+      ActiveRecord::Base.with_connection { |c| c.table_exists?(ActiveRecord::Base.schema_migrations_table_name) }
     end
 
     # Makes a freshly written .env value visible to the rest of this process.

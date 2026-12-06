@@ -8,7 +8,7 @@ class MembershipRedemptionsDatatable < AddressesOrdersDatatable
 
   def data
     paid = membership_paid_by_order(records.map(&:id))
-    super.map { |row| row.merge(membership_paid: ActiveSupport::NumberHelper.number_to_currency(paid.fetch(row[:DT_RowID], 0))) }
+    super.map { |row| row.merge(membership_paid: ActiveSupport::NumberHelper.number_to_currency(paid.fetch(row[:DT_RowId], 0))) }
   end
 
   # Exchanged and refunded orders stay listed (their status says so). A
@@ -30,6 +30,6 @@ class MembershipRedemptionsDatatable < AddressesOrdersDatatable
   end
 
   def membership_paid_by_order(order_ids)
-    redemptions.where(order_id: order_ids).reorder(nil).group(:order_id).sum(:amount)
+    redemptions.where(order_id: order_ids).group(:order_id).sum(:amount)
   end
 end

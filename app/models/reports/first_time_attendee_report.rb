@@ -128,8 +128,10 @@ class FirstTimeAttendeeReport < MailingList
                          today: Date.current,
                          start_date: start_date }]
     )
-    ActiveRecord::Base.connection.select_all(sql).to_h do |row|
-      [row['address_id'], row['first_attended_date']]
+    ActiveRecord::Base.with_connection do |c|
+      c.select_all(sql).to_h do |row|
+        [row['address_id'], row['first_attended_date']]
+      end
     end
   end
 
@@ -141,8 +143,10 @@ class FirstTimeAttendeeReport < MailingList
                             attended_statuses: Order::ATTENDING_STATUSES,
                             today: Date.current }]
     )
-    ActiveRecord::Base.connection.select_all(sql).to_h do |row|
-      [row['address_id'], row['theater_name']]
+    ActiveRecord::Base.with_connection do |c|
+      c.select_all(sql).to_h do |row|
+        [row['address_id'], row['theater_name']]
+      end
     end
   end
 end

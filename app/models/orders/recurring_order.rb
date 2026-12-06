@@ -2,7 +2,7 @@ module RecurringOrder
   extend ActiveSupport::Concern
 
   included do
-    has_many :recurring_payments, foreign_key: :order_id
+    has_many :recurring_payments, -> { order(:id) }, foreign_key: :order_id
     accepts_nested_attributes_for :recurring_payments
   end
 

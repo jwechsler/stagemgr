@@ -31,7 +31,7 @@ class AdvanceSalesRows
     sql = to_sql(theater_ids: theater_ids, seasons: seasons, before_season: before_season,
                  production_ids: production_ids, performance_ids: performance_ids, from_date: from_date,
                  include_external: include_external)
-    ActiveRecord::Base.connection.select_all(sql).map { |h| build_row(h) }
+    ActiveRecord::Base.with_connection { |c| c.select_all(sql).map { |h| build_row(h) } }
   end
 
   # The sanitized SQL fetch runs; exposed for EXPLAIN and debugging.
@@ -52,8 +52,9 @@ class AdvanceSalesRows
   # time-zone tables CONVERT_TZ returns NULL and fetch falls back to the raw
   # storage-zone date; the spec asserts this so CI fails loudly instead.
   def self.time_zone_tables_loaded?
-    conn = ActiveRecord::Base.connection
-    conn.select_value("SELECT CONVERT_TZ('2000-01-01 00:00:00', 'UTC', #{conn.quote(app_time_zone)})").present?
+    ActiveRecord::Base.with_connection do |conn|
+      conn.select_value("SELECT CONVERT_TZ('2000-01-01 00:00:00', 'UTC', #{conn.quote(app_time_zone)})").present?
+    end
   end
 
   # created_at is written in the process's system zone (default_timezone

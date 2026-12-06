@@ -19,8 +19,16 @@ require_relative '../lib/required_secrets'
 
 module Stagemgr
   class Application < Rails::Application
+    # A blank SECRET_KEY_BASE counts as absent, the same rule AppSecrets applies
+    # (lib/app_secrets.rb). Rails 7.1 would otherwise reject the empty string
+    # that an unfilled .env supplies instead of falling through to credentials.
+    ENV.delete('SECRET_KEY_BASE') if ENV['SECRET_KEY_BASE'].blank?
+
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 6.1
+    # Rails 7.1 deprecates the 6.1 cache format (raises in test); 7.0 is readable by 7.0 and 7.1 both ways.
+    # Belongs to the post-Release-2 defaults flips (new_framework_defaults_7_0.rb).
+    config.active_support.cache_format_version = 7.0
 
     # Held at the pre-6.1 value. The flip is one of the Rails 7.2 release's
     # defaults deploys (docs/rails-upgrade-plan.md, Release 2). On 6.1 the
@@ -38,10 +46,9 @@ module Stagemgr
     # are not collapsed.
     namespaced_model_dirs = %w[address concerns lgl].map { |dir| Rails.root.join("app/models/#{dir}/").to_s }
     Rails.autoloaders.main.collapse(Dir[Rails.root.join('app/models/*/')] - namespaced_model_dirs)
-    config.autoload_paths << "#{config.root}/lib"
-    # config.eager_load_paths << "#{config.root}/lib"
-
-    Rails.autoloaders.main.ignore("#{config.root}/lib/tasks")
+    # lib/ is autoloaded and, new with this call, eager loaded in production;
+    # tasks and templates hold no autoloadable constants.
+    config.autoload_lib(ignore: %w[tasks templates])
     Rails.autoloaders.main.ignore(Rails.root.join('lib/extensions/my_emma_patches.rb'))
     Rails.autoloaders.main.ignore(Rails.root.join('lib/validates_credit_card.rb'))
     # Needed by config/initializers/site_theme.rb at boot, so loaded once there.
@@ -147,8 +154,8 @@ module Stagemgr
 
     # manage yaml deserialization of audit records for ruby type safety workaround
     config.active_record.yaml_column_permitted_classes =
-      %w[String Integer NilClass Float Time Date FalseClass Hash Array DateTime TrueClass BigDecimal
-         ActiveSupport::TimeWithZone ActiveSupport::TimeZone ActiveSupport::HashWithIndifferentAccess]
+      [String, Integer, NilClass, Float, Time, Date, FalseClass, Hash, Array, DateTime, TrueClass, BigDecimal,
+       ActiveSupport::TimeWithZone, ActiveSupport::TimeZone, ActiveSupport::HashWithIndifferentAccess]
     # limit Audits to 25 changes
     Audited.max_audits = 25
 

@@ -144,6 +144,6 @@ class SalesByPerformanceReport < Report
   # Loads allocations and their ticket classes in bulk for the max ticket
   # price lookup; works for both a relation and an array of performances.
   def preload_ticket_class_allocations(performances)
-    ActiveRecord::Associations::Preloader.new.preload(performances.to_a, ticket_class_allocations: :ticket_class)
+    ActiveRecord::Associations::Preloader.new(records: performances.to_a, associations: { ticket_class_allocations: :ticket_class }).call
   end
 end

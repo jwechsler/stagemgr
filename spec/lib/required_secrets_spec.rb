@@ -18,7 +18,6 @@ RSpec.describe RequiredSecrets do
     allow(AppSecrets).to receive(:[]) { |name| 'value' if present.include?(name) }
     allow(AppSecrets).to receive(:blank_env?).and_return(false)
     allow(AppSecrets).to receive(:credentials_status).and_return(:ok)
-    allow(Rails.application).to receive(:secrets).and_return({})
   end
 
   # Everything a fully configured Stripe/Postmark deployment resolves.
@@ -67,20 +66,10 @@ RSpec.describe RequiredSecrets do
         .to eq(%i[stripe_secret_key postmark_api_token])
     end
 
-    # Rails 6.1 resolves production secret_key_base as ENV || credentials ||
-    # secrets.yml, and config/secrets.yml is still in the tree.
-    it 'accepts a secret key base that only config/secrets.yml supplies' do
-      configure_secrets
-      allow(Rails.application).to receive(:secrets).and_return(secret_key_base: 'from_secrets_yml')
+    it 'lists a secret key base that no source supplies' do
+      configure_secrets(:stripe_secret_key, :postmark_api_token)
 
-      expect(described_class.missing(server_config: bogus_sendmail)).to be_empty
-    end
-
-    it 'does not accept a blank secret key base from config/secrets.yml' do
-      configure_secrets
-      allow(Rails.application).to receive(:secrets).and_return(secret_key_base: '  ')
-
-      expect(described_class.missing(server_config: bogus_sendmail)).to eq([:secret_key_base])
+      expect(described_class.missing(server_config: stripe_postmark)).to eq([:secret_key_base])
     end
   end
 

@@ -4,14 +4,25 @@ class OrdersDatatable < DatatableBase
   # listing never works out a balance per row.
   NEEDS_REVIEW = 'Needs review'.freeze
 
+  # Columns whose sort is not their source column. The Name column's source
+  # (addresses.last_first_name) is a run-together search key with no
+  # separator, so sorting by it put "Aaronson, Holly" (AARONSONHOLLY) before
+  # "Aaron, Sonia" (AARONSONIA). It sorts by last name, then first name.
+  SORT_COLUMNS = { name: %w[addresses.last_name addresses.first_name] }.freeze
+
   def view_columns
     # Declare strings in this format: ModelName.column_name
     # or in aliased_join_table.column_name format
     @view_columns ||= {
       id: { source: 'Order.id' },
       code: { source: 'Performance.performance_code', cond: filter_by_code },
+      # source is the filter's key only (the gem requires one; filter_by_name
+      # does the matching). The sort columns are SORT_COLUMNS[:name].
       name: { source: 'Address.last_first_name', cond: filter_by_name },
-      seats: { source: 'Seat.location', cond: filter_by_seats, use_regex: false },
+      # Filter only: a row's seats are in no particular order, so the column
+      # does not sort. source is the filter's key only (the gem expects one;
+      # filter_by_seats does the matching).
+      seats: { source: 'Seat.location', cond: filter_by_seats, use_regex: false, orderable: false },
       status: { source: 'Order.status', cond: filter_by_status },
       visits: { searchable: false, orderable: false },
       total: { searchable: false, orderable: false },
@@ -64,32 +75,54 @@ class OrdersDatatable < DatatableBase
   end
 
   def order_rows(scope)
-    rows = scope.eager_load(:address, performance: :production)
-    # A seats sort orders by seats.location, which only a seats join provides.
-    sorted_by_seats? ? rows.eager_load(seats: :seat) : rows.preload(seats: :seat)
-  end
-
-  def sorted_by_seats?
-    datatable.orders.any? { |order| order.column&.column_name == :seats }
+    scope.eager_load(:address, performance: :production).preload(seats: :seat)
   end
 
   # Deferred join. Sorting the full eager-load (every column of orders,
   # addresses, performances and productions) made MySQL filesort 250k wide
   # rows: 2.7 s for a Name sort. Picking the page's ids from a narrow join
-  # lets it walk an index instead (Name: ~1 ms), and only those rows are then
-  # loaded. The Seats sort keeps the gem's path: it needs the seats join,
-  # which multiplies rows, and is fast enough (~0.9 s).
+  # sorts only the few columns the sort names (see tiebreaker for what a
+  # Name sort costs), and only that page's rows are then loaded.
   def retrieve_records
-    return super if sorted_by_seats?
-
     ids = page_order_ids
     by_id = order_rows(Order.where(id: ids)).index_by(&:id)
     ids.filter_map { |id| by_id[id] }
   end
 
+  # Rails 7.2 reads a table named in an order string as a reference to the
+  # association of that name; an ordering node over raw SQL is not scanned
+  # for references. Nodes are also how one sort covers several columns
+  # (SORT_COLUMNS), so build every sort through sort_nodes rather than the
+  # gem's string order.
+  def sort_records(records)
+    records.order(sort_nodes)
+  end
+
+  # One ordering node per sort column, in the sorted column's direction:
+  # the column's own sort_query unless SORT_COLUMNS lists others. All
+  # columns of one sort, and the tiebreak after them, share the sorted
+  # column's direction.
+  def sort_nodes
+    applied_sorts.flat_map do |order|
+      SORT_COLUMNS.fetch(order.column.column_name, [order.column.sort_query]).map do |sql|
+        ordering(sql, order.direction)
+      end
+    end
+  end
+
+  # The requested sorts this draw applies: a sort on a column that does not
+  # sort (seats) is dropped.
+  def applied_sorts
+    @applied_sorts ||= datatable.orders.select { |order| order.column&.orderable? }
+  end
+
+  def ordering(sql, direction)
+    direction == 'DESC' ? Arel.sql(sql).desc : Arel.sql(sql).asc
+  end
+
   def page_order_ids
     ids = narrow_scope.where(build_conditions)
-    ids = sort_records(ids).order(Arel.sql(tiebreaker)) if datatable.orderable?
+    ids = sort_records(ids).order(tiebreaker) if datatable.orderable?
     ids = paginate_records(ids) if datatable.paginate?
     ids.pluck(:id)
   end
@@ -116,16 +149,22 @@ class OrdersDatatable < DatatableBase
     end
   end
 
-  # Makes the page order total, so rows neither repeat nor go missing across
-  # pages. A Name sort breaks ties on addresses.id: the name index carries
-  # the address id, so MySQL still walks it, whereas orders.id would force a
-  # filesort (~150 ms). Orders sharing an address then come in the join's
-  # address_owns_orders index order (ascending id).
+  # Ends every page order on orders.id, in the primary sort's direction, so
+  # the order is total by construction: rows neither repeat nor go missing
+  # across LIMIT/OFFSET pages. A Name primary puts addresses.id before it, so
+  # two patrons with the same name do not interleave.
+  #
+  # The cost, measured on dev (253,679 orders, query cache off): an
+  # unfiltered Name sort was 0.3 ms a page as a pure walk of the
+  # (last_name, first_name) index with addresses.id alone, and is ~135 ms
+  # (page 1) to ~155 ms (200 pages in) with orders.id, because MySQL sorts a
+  # temporary table of every order. Chosen deliberately so that paging never
+  # repeats or drops a row.
   def tiebreaker
-    primary = datatable.orders.find { |order| order.column&.orderable? }
+    primary = applied_sorts.first
     direction = primary&.direction || 'ASC'
-    column = primary&.column&.column_name == :name ? 'addresses.id' : 'orders.id'
-    "#{column} #{direction}"
+    columns = primary&.column&.column_name == :name ? %w[addresses.id orders.id] : %w[orders.id]
+    columns.map { |sql| ordering(sql, direction) }
   end
 
   # The gem counts by running count(:all) on get_raw_records, which turns

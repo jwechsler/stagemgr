@@ -218,8 +218,8 @@ RSpec.describe Admin::MembershipsController, type: :controller do
       get :show, params: redemption_params, format: :json
 
       rows = response.parsed_body['data']
-      expect(rows.pluck('DT_RowID').map(&:to_i)).to contain_exactly(redeemed.id, exchanged.id)
-      expect(rows.find { |row| row['DT_RowID'].to_i == redeemed.id }['membership_paid']).to eq('$17.50')
+      expect(rows.pluck('DT_RowId').map(&:to_i)).to contain_exactly(redeemed.id, exchanged.id)
+      expect(rows.find { |row| row['DT_RowId'].to_i == redeemed.id }['membership_paid']).to eq('$17.50')
     end
   end
 

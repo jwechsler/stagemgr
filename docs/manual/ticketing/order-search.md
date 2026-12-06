@@ -63,7 +63,7 @@ The orders list uses a paginated data table with the following features:
 
 ### Sorting
 
-- Click any column header to sort by that column
+- Click the ID, Code, Name or Status column header to sort by that column; Name sorts by last name, then first name
 - Click again to reverse the sort order
 - A sort indicator arrow shows the current sort column and direction
 - Default sort is typically by order ID (newest first)

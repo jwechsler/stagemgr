@@ -14,8 +14,6 @@ class FlexPassUsageReport < Report
   end
 
   def create
-    ActiveRecord::Base.connection.execute("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));")
-
     pass_payments = FlexPassPayment.where('processed_on >= :start and processed_on <= :end',
                                           start: starting_date, end: ending_date)
     if flex_pass_offer_ids.present?
@@ -26,12 +24,10 @@ class FlexPassUsageReport < Report
     # Redemption counts and paid-out dollars diverge for zero-dollar passes
     # (e.g. producer subscriptions): every use has a ticket count, but the
     # payment amount is 0 when the offer carries no price or payout.
-    tickets_redeemed = pass_payments.group("DATE_FORMAT(processed_on, '%Y-%m')")
-                                    .reorder(:processed_on)
-                                    .sum('number_of_tickets').to_h
-    paid_amount = pass_payments.group("DATE_FORMAT(processed_on, '%Y-%m')")
-                               .reorder(:processed_on)
-                               .sum('amount').to_h
+    # Grouped by month; the months are sorted in Ruby below.
+    by_month = pass_payments.group("DATE_FORMAT(processed_on, '%Y-%m')")
+    tickets_redeemed = by_month.sum('number_of_tickets').to_h
+    paid_amount = by_month.sum('amount').to_h
     paid_amount = (paid_amount.keys + tickets_redeemed.keys).uniq.index_with do |key|
       { tickets_paid_out: paid_amount[key] || 0.0, tickets_redeemed: tickets_redeemed[key] || 0 }
     end
