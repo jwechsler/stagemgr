@@ -32,7 +32,8 @@ RSpec.describe AudienceAnalysis do
   end
 
   def shared_venue
-    @shared_venue ||= Venue.create!(name: "TestVenue-#{SecureRandom.hex(3)}", ordinal_sort: 1)
+    @shared_venue ||= FactoryBot.create(:venue, name: "TestVenue-#{SecureRandom.hex(3)}",
+                                                ordinal_sort: 1, seat_map_count: 0)
   end
 
   def make_ticket_class(production, complimentary:)

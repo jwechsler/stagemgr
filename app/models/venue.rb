@@ -2,6 +2,8 @@ class Venue < ApplicationRecord
   validates :name, :ordinal_sort, presence: true
   has_many :productions, inverse_of: :venue
   has_many :seat_maps, inverse_of: :venue
+  belongs_to :location
+  has_and_belongs_to_many :visit_blocks, join_table: 'visit_blocks_venues' # rubocop:disable Rails/HasAndBelongsToMany
 
   # SQL mirror of Production#first_playing_date before its 10-years-out default.
   FIRST_PLAYING_SQL = 'COALESCE(productions.first_preview_at, productions.press_opening_at, productions.opening_at)'.freeze
@@ -24,6 +26,11 @@ class Venue < ApplicationRecord
       prods = [future_prods.first] unless future_prods.empty?
     end
     prods
+  end
+
+  # A venue away from the house's own building.
+  def external?
+    !location.home?
   end
 
   def <=>(other)

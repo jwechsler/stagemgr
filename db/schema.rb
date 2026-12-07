@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_01_130000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_07_100200) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -278,6 +278,19 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_130000) do
     t.index ["order_id"], name: "line_items_oid_i"
     t.index ["seat_assignment_id"], name: "index_line_items_on_seat_assignment_id", unique: true
     t.index ["ticket_class_id"], name: "line_items_to_ticket_class"
+  end
+
+  create_table "locations", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "street_address"
+    t.string "city_state_zip"
+    t.string "pickup_point", default: "box office", null: false
+    t.string "pickup_window_text"
+    t.integer "doors_open_minutes_before"
+    t.boolean "home", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_locations_on_name", unique: true
   end
 
   create_table "membership_offer_tags", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -841,7 +854,27 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_130000) do
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
     t.string "ordinal_sort"
-    t.boolean "external", default: false, null: false
+    t.bigint "location_id", null: false
+    t.index ["location_id"], name: "index_venues_on_location_id"
+  end
+
+  create_table "visit_blocks", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "location_id", null: false
+    t.string "title"
+    t.string "kind", default: "text", null: false
+    t.text "body"
+    t.integer "position", default: 0, null: false
+    t.string "status", default: "Active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["location_id"], name: "index_visit_blocks_on_location_id"
+  end
+
+  create_table "visit_blocks_venues", id: false, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "visit_block_id", null: false
+    t.integer "venue_id", null: false
+    t.index ["venue_id"], name: "index_visit_blocks_venues_on_venue_id"
+    t.index ["visit_block_id", "venue_id"], name: "index_visit_blocks_venues_on_visit_block_id_and_venue_id", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -862,4 +895,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_130000) do
   add_foreign_key "productions", "festivals", on_delete: :nullify
   add_foreign_key "rate_of_sales", "productions"
   add_foreign_key "theater_tags", "theaters", on_delete: :cascade
+  add_foreign_key "venues", "locations"
+  add_foreign_key "visit_blocks", "locations"
+  add_foreign_key "visit_blocks_venues", "venues"
+  add_foreign_key "visit_blocks_venues", "visit_blocks"
 end

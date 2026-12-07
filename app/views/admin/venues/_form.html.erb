@@ -2,7 +2,7 @@
     <%= token_tag %>
     <%= f.input :name %>
     <%= f.input :ordinal_sort %>
-    <%= f.input :external, as: :boolean, label: "External venue" %>
+    <%= f.association :location, collection: Location.order(:name), required: true, include_blank: true %>
     <%= f.button :submit %>
 
 <%- end %>

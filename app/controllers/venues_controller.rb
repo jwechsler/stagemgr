@@ -79,7 +79,7 @@ class VenuesController < ApplicationController
   def set_now_playing_productions
     festival_members = []
     @now_playing_productions = []
-    Venue.all.sort.each do |venue|
+    Venue.includes(:location).sort.each do |venue|
       # Grouped festival members never occupy the venue's slot (current show,
       # else next up) — they render in the festival block instead, and the
       # venue contributes no thumb of its own while the festival holds it.

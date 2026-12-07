@@ -3,6 +3,10 @@
 = content_for :breadcrumbs do
   = render "shared/components/breadcrumb", items: [{ label: "Venues", path: admin_venues_path }, { label: @venue.name }]
 
+%p
+  %strong Location:
+  = @venue.location.name
+
 - if @venue.external?
   = render "shared/components/callout", variant: "primary" do
     %strong External Venue

@@ -44,6 +44,34 @@ RSpec.describe Venue, type: :model do
     rows
   end
 
+  describe 'location' do
+    it 'is required' do
+      unplaced = FactoryBot.build(:venue, location: nil)
+
+      expect(unplaced).not_to be_valid
+      expect(unplaced.errors[:location]).to be_present
+    end
+
+    it 'defaults to the home location in the factory' do
+      expect(venue.location).to eq(Location.home)
+    end
+  end
+
+  describe '#external?' do
+    it 'is false for a venue at the home location' do
+      home = FactoryBot.create(:location, home: true)
+
+      expect(FactoryBot.create(:venue, location: home)).not_to be_external
+    end
+
+    it 'is true for a venue at any other location' do
+      FactoryBot.create(:location, home: true)
+      away = FactoryBot.create(:location)
+
+      expect(FactoryBot.create(:venue, location: away)).to be_external
+    end
+  end
+
   context 'with current, closed, hidden, future, undated and off-time productions' do
     let!(:current) { play(**dated(Date.current - 1.week, Date.current + 1.week)) }
     let!(:closed) { play(**dated(Date.current - 2.months, Date.current - 1.month)) }
