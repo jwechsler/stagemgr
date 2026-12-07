@@ -103,13 +103,16 @@ module Setup
       say ''
       say 'Next steps: a theme overrides views by shadowing them. Copy the generic file, then edit the copy:'
       say ''
-      say '    cp app/views/order_mailer/_transportation_instructions.html.haml \\'
+      say '    cp app/views/order_mailer/_seating_policy.html.haml \\'
       say "       sites/#{slug}/views/order_mailer/"
       say ''
       say 'An override replaces the generic file completely and stops receiving later fixes to it, so'
       say "override the smallest file that has the words you want to change. sites/#{slug}/README.md lists"
       say 'the usual candidates; sites/README.md explains what belongs in a theme and what belongs in the'
       say '`theater:` block of config/server.yml instead.'
+      say ''
+      say 'Directions, parking, dining and similar visit information are not views: write them in'
+      say "sites/#{slug}/visit_blocks.yml and load them once with `rake setup:visit_blocks`."
     end
 
     def copy_site(source, slug)

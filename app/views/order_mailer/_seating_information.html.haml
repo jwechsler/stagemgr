@@ -1,7 +1,6 @@
 - if order.performance.production.has_reserved_seating?
   %p
-    You have reserved
-    = order.performance.production.treat_as_special_event? ? "seating for this performance." : "seats."
+    You have reserved seats.
     - seat_locations = order.seats.map { |sa| sa.seat.location }.sort
     Your #{seat_locations.one? ? 'seat is' : 'seats are'} #{seat_locations.join(', ')}.
     - wheelchair_seating_sentences(order).each do |sentence|

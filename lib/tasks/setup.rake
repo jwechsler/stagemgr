@@ -76,6 +76,16 @@ namespace :setup do
     wizard.call.demo_data
   end
 
+  desc "Load the site theme's visit_blocks.yml into the home location (once; never overwrites)"
+  task visit_blocks: :environment do
+    require_relative 'setup/visit_blocks'
+    begin
+      Setup::VisitBlocks.new.run
+    rescue Setup::VisitBlocks::Error => e
+      abort "setup:visit_blocks: #{e.message}"
+    end
+  end
+
   desc 'Check that this install is configured well enough to serve traffic (exits 1 on problems)'
   task doctor: :environment do
     require_relative 'setup/doctor'

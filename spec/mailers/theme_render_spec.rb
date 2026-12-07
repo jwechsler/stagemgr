@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('lib/tasks/setup/visit_blocks')
 
 # A smoke test over every customer-facing email, rendered twice: once with no
 # site theme (the generic copy every new install gets) and once with the
@@ -64,6 +65,15 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
   let(:address) do
     FactoryBot.create(:address, email: 'patron@example.com',
                                 full_name: 'Pat Patron', first_name: 'Pat', last_name: 'Patron')
+  end
+  # The house's building, which the :venue factory places every venue in. Its
+  # name and address head the visit section, so they must not look like any
+  # real house's. It has no visit blocks here: the theme pass loads its own
+  # from the theme's visit_blocks.yml, which is where the theme's seating
+  # block (and so its _seating_policy override) comes from.
+  let!(:home_location) do
+    FactoryBot.create(:location, home: true, name: 'Main Building', street_address: '100 Main St',
+                                 city_state_zip: 'Springfield, IL 62701', doors_open_minutes_before: 30)
   end
   let(:venue) { FactoryBot.create(:venue) }
   let(:payment_type) { FactoryBot.create(:cash_payment_type) }
@@ -134,10 +144,10 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
       end
     end
 
-    it 'names the house from the Default theater row' do
+    it 'names the venue location in the visit heading' do
       body = OrderMailer.ticket_confirmation(ticket_order).body.decoded
 
-      expect(body).to include("About your visit to #{house.name}")
+      expect(body).to include("About your visit to #{home_location.name}")
     end
 
     it 'uses the generic donation subject' do
@@ -146,6 +156,9 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
   end
 
   describe "the 'theaterwit' theme" do
+    # The visit copy is data, seeded from the theme the way an install gets it.
+    before { Setup::VisitBlocks.new(slug: 'theaterwit', out: StringIO.new).run }
+
     it 'renders every customer-facing email' do
       SiteTheme.with_theme('theaterwit') do
         render_all.each do |name, message|
@@ -160,7 +173,6 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
     it 'keeps the copy its overrides exist to carry' do
       SiteTheme.with_theme('theaterwit') do
         confirmation = OrderMailer.ticket_confirmation(ticket_order).body.decoded
-        expect(confirmation).to include('Kubo')
         expect(confirmation).to include('tears and recriminations')
 
         donation = OrderMailer.donation_thank_you(donation_order)
@@ -169,6 +181,26 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
         expect(donation.body.decoded).to include('Jeremy Wechsler')
 
         expect(OrderMailer.membership_confirmation(membership_order).body.decoded).to include('storefront theaters')
+      end
+    end
+
+    it 'keeps the dining advice in the confirmation' do
+      SiteTheme.with_theme('theaterwit') do
+        confirmation = OrderMailer.ticket_confirmation(ticket_order).body.decoded
+        expect(confirmation).to include('Kubo')
+
+        # The seed file's blocks, in its display order.
+        positions = [
+          'behind Kubo restaurant',
+          'href="http://www.kubochicago.com"',
+          'tears and recriminations',
+          '<h5>Bar</h5>'
+        ].map do |text|
+          expect(confirmation).to include(text)
+          confirmation.index(text)
+        end
+        expect(positions).to eq(positions.sort)
+        expect(confirmation.scan('tears and recriminations').size).to eq(1)
       end
     end
 

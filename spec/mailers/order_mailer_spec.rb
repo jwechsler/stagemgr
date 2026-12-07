@@ -1,144 +1,210 @@
 require 'rails_helper'
 
 RSpec.describe OrderMailer, type: :mailer do
-  describe 'emails for different production types' do
+  describe 'emails for different production types and locations' do
     # Theater.default_theater drives every proper noun in the mail, and the
     # :theater factory names its theaters from a sequence -- so the house is
     # created first, by name, or the copy under test is whatever ran before it.
     let!(:house) { FactoryBot.create(:theater, name: 'House Theater') }
+    # The house's own building. The :venue factory puts every venue here unless
+    # a spec says otherwise, so it is created first with an address and the
+    # visit blocks a patron of the house receives.
+    let!(:home_location) do
+      FactoryBot.create(:location, home: true, name: 'Main Building', street_address: '100 Main St',
+                                   city_state_zip: 'Springfield, IL 62701', doors_open_minutes_before: 30)
+    end
+    let!(:getting_here_block) do
+      FactoryBot.create(:visit_block, location: home_location, title: 'Getting Here',
+                                      body: 'Take the **Red Line** to [Main St](https://transit.example.com/main).')
+    end
+    let!(:seating_policy_block) { FactoryBot.create(:visit_block, :seating_policy, location: home_location) }
     let(:theater) { FactoryBot.create(:theater) }
     let(:venue) { FactoryBot.create(:venue) }
     let(:address) { FactoryBot.create(:address, email: 'customer@example.com') }
     let(:payment_type) { FactoryBot.create(:cash_payment_type) }
 
-    # Create a regular Primetime production
-    let(:regular_production) do
-      FactoryBot.create(:production,
-                        theater: theater,
-                        venue: venue,
-                        name: 'Regular Play',
-                        production_class: Production::PRIMETIME)
+    def production_at(venue, name:, production_class: Production::PRIMETIME)
+      FactoryBot.create(:production, theater: theater, venue: venue, name: name,
+                                     production_class: production_class)
     end
 
-    # Create an External production
+    def processed_order_for(production)
+      performance = FactoryBot.create(:performance, production: production)
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
+                                performance: performance, address: address, payment_type: payment_type)
+      order.hold_under = 'Test Customer'
+      order.status = Order::PROCESSED
+      order.save!
+      order
+    end
+
+    def body_text(mail)
+      Nokogiri::HTML(mail.body.decoded).text.squish
+    end
+
+    # The visit section alone: from its heading to the legal footer, so the
+    # house address in the contact footer cannot satisfy an assertion about it.
+    def visit_section(mail)
+      body_text(mail)[/About your visit to.*?(?=And The Obligatory Legal Speak)/].to_s
+    end
+
+    let(:regular_production) { production_at(venue, name: 'Regular Play') }
+    let(:regular_performance) { regular_order.performance }
+    let(:regular_order) { processed_order_for(regular_production) }
+
     let(:external_production) do
-      FactoryBot.create(:production,
-                        theater: theater,
-                        venue: venue,
-                        name: 'External Event',
-                        production_class: Production::EXTERNAL)
+      production_at(venue, name: 'External Event', production_class: Production::EXTERNAL)
     end
+    let(:external_order) { processed_order_for(external_production) }
 
-    # Create a Conference production
     let(:conference_production) do
-      FactoryBot.create(:production,
-                        theater: theater,
-                        venue: venue,
-                        name: 'Conference Event',
-                        production_class: Production::CONFERENCE)
+      production_at(venue, name: 'Conference Event', production_class: Production::CONFERENCE)
+    end
+    let(:conference_order) { processed_order_for(conference_production) }
+
+    let(:annex) do
+      FactoryBot.create(:location, name: 'Annex Hall', street_address: '200 Side St',
+                                   city_state_zip: 'Springfield, IL 62702', pickup_point: 'front desk',
+                                   doors_open_minutes_before: 15)
+    end
+    let(:annex_order) do
+      FactoryBot.create(:visit_block, location: annex, title: 'Parking at the Annex',
+                                      body: 'Park in the **north lot**.')
+      FactoryBot.create(:visit_block, :seating_policy, location: annex)
+      processed_order_for(production_at(FactoryBot.create(:venue, location: annex), name: 'Annex Play'))
     end
 
-    # Performance for the regular production
-    let(:regular_performance) do
-      FactoryBot.create(:performance,
-                        production: regular_production)
-    end
+    shared_examples 'the home location visit section' do
+      it 'names the home location and prints its address' do
+        section = visit_section(mail)
 
-    # Performance for the external production
-    let(:external_performance) do
-      FactoryBot.create(:performance,
-                        production: external_production)
-    end
+        expect(section).to start_with("About your visit to #{home_location.name}")
+        expect(section).to include('100 Main St, Springfield, IL 62701')
+      end
 
-    # Performance for the conference production
-    let(:conference_performance) do
-      FactoryBot.create(:performance,
-                        production: conference_production)
-    end
+      it 'renders a text block as its title and its markdown body' do
+        expect(visit_section(mail)).to include('Getting Here', 'Take the Red Line to Main St.')
+        expect(mail.body.decoded).to include('<strong>Red Line</strong>')
+        expect(mail.body.decoded).to include('href="https://transit.example.com/main"')
+      end
 
-    # Order for regular production
-    let(:regular_order) do
-      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
-                                performance: regular_performance,
-                                address: address,
-                                payment_type: payment_type)
-      order.hold_under = 'Test Customer'
-      order.status = Order::PROCESSED
-      order.save!
-      order
-    end
+      it 'renders the seating policy block with the doors time from the location' do
+        section = visit_section(mail)
 
-    # Order for external production
-    let(:external_order) do
-      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
-                                performance: external_performance,
-                                address: address,
-                                payment_type: payment_type)
-      order.hold_under = 'Test Customer'
-      order.status = Order::PROCESSED
-      order.save!
-      order
-    end
+        expect(section).to include('Seating and Admission')
+        expect(section).to include('Doors open 30 minutes before curtain time.')
+      end
 
-    # Order for conference production
-    let(:conference_order) do
-      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets,
-                                performance: conference_performance,
-                                address: address,
-                                payment_type: payment_type)
-      order.hold_under = 'Test Customer'
-      order.status = Order::PROCESSED
-      order.save!
-      order
+      it 'names the location pickup point' do
+        expect(body_text(mail)).to include('will be waiting at the box office under Test Customer')
+      end
     end
 
     describe '#ticket_confirmation' do
-      it 'includes box office references for regular productions' do
-        mail = OrderMailer.ticket_confirmation(regular_order)
+      context 'with a production at the home location' do
+        let(:mail) { OrderMailer.ticket_confirmation(regular_order) }
 
-        expect(mail.body.encoded).to include('box office')
-        expect(mail.body.encoded).to include('Seating and Admission')
-        expect(mail.body.encoded).to include("About your visit to #{house.name}")
-        expect(mail.body.encoded).to include('Getting Here')
+        it_behaves_like 'the home location visit section'
       end
 
-      it 'excludes box office references for external productions' do
-        mail = OrderMailer.ticket_confirmation(external_order)
+      context 'with an External production at the home location' do
+        let(:mail) { OrderMailer.ticket_confirmation(external_order) }
 
-        expect(mail.body.encoded).not_to include('box office')
-        expect(mail.body.encoded).not_to include('About your visit')
-        expect(mail.body.encoded).not_to include('Seating and Admission')
-        expect(mail.body.encoded).not_to include('Getting Here')
+        it_behaves_like 'the home location visit section'
       end
 
-      it 'excludes box office references for conference productions' do
-        mail = OrderMailer.ticket_confirmation(conference_order)
+      # Conference is not a performing class, so its confirmation is the
+      # generic one (use_ticket_email_templates?), which has no visit section.
+      it 'sends a Conference production the generic confirmation without a visit section' do
+        text = body_text(OrderMailer.ticket_confirmation(conference_order))
 
-        expect(mail.body.encoded).not_to include('box office')
-        expect(mail.body.encoded).not_to include('About your visit')
-        expect(mail.body.encoded).not_to include('Seating and Admission')
-        expect(mail.body.encoded).not_to include('Getting Here')
+        expect(text).not_to include('About your visit')
+        expect(text).not_to include('Seating and Admission')
+      end
+
+      it 'uses the other location name, address, blocks and pickup point for a venue there' do
+        mail = OrderMailer.ticket_confirmation(annex_order)
+        section = visit_section(mail)
+
+        expect(section).to start_with('About your visit to Annex Hall')
+        expect(section).to include('200 Side St, Springfield, IL 62702')
+        expect(section).to include('Parking at the Annex', 'Park in the north lot.')
+        expect(section).to include('Seating and Admission', 'Doors open 15 minutes before curtain time.')
+        expect(mail.body.decoded).to include('<strong>north lot</strong>')
+        expect(body_text(mail)).to include('will be waiting at the front desk under Test Customer')
+      end
+
+      it 'leaves the home location blocks and address out of another location visit section' do
+        section = visit_section(OrderMailer.ticket_confirmation(annex_order))
+
+        expect(section).to be_present
+        expect(section).not_to include('Getting Here')
+        expect(section).not_to include('Red Line')
+        expect(section).not_to include('100 Main St')
+        expect(section).not_to include(home_location.name)
+      end
+
+      it 'omits the visit section for a location with no address and no blocks' do
+        bare = FactoryBot.create(:location, name: 'Bare Hall')
+        order = processed_order_for(production_at(FactoryBot.create(:venue, location: bare), name: 'Bare Play'))
+
+        text = body_text(OrderMailer.ticket_confirmation(order))
+
+        expect(text).not_to include('About your visit')
+        expect(text).not_to include('Seating and Admission')
+        expect(text).to include('will be waiting at the box office')
+      end
+
+      it 'leaves out a block limited to another venue at the same location' do
+        balcony_venue = FactoryBot.create(:venue)
+        FactoryBot.create(:visit_block, location: home_location, title: 'Balcony Access',
+                                        body: 'Take the **east stairs**.',
+                                        venue_scope: VisitBlock::SOME_VENUES, venues: [balcony_venue])
+
+        section = visit_section(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(section).to include('Getting Here')
+        expect(section).not_to include('Balcony Access')
+        expect(section).not_to include('east stairs')
+      end
+
+      it 'includes a block limited to the production venue' do
+        FactoryBot.create(:visit_block, location: home_location, title: 'Main Stage Access',
+                                        body: 'Use the **west doors**.',
+                                        venue_scope: VisitBlock::SOME_VENUES, venues: [venue])
+
+        expect(visit_section(OrderMailer.ticket_confirmation(regular_order))).to include('Main Stage Access')
+      end
+
+      it 'leaves out an inactive block' do
+        FactoryBot.create(:visit_block, :inactive, location: home_location, title: 'Retired Advice',
+                                                   body: 'Bring a **lantern**.')
+
+        section = visit_section(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(section).not_to include('Retired Advice')
+        expect(section).not_to include('lantern')
+      end
+
+      it 'renders the blocks in position order' do
+        after_show = FactoryBot.create(:visit_block, location: home_location, title: 'After the Show',
+                                                     body: 'Stay for a **drink**.')
+        after_show.move_up!
+
+        section = visit_section(OrderMailer.ticket_confirmation(regular_order))
+        positions = ['Getting Here', 'After the Show', 'Seating and Admission'].map { |text| section.index(text) }
+
+        expect(positions).to all(be_present)
+        expect(positions).to eq(positions.sort)
       end
 
       it 'still includes performance details for all production types' do
-        # Regular production
-        regular_mail = OrderMailer.ticket_confirmation(regular_order)
-        expect(regular_mail.subject).to include(regular_order.performance.production.name)
-        # Check for date format in a way that's robust against HTML formatting
-        date_format = regular_order.performance.performance_date.strftime('%A, %B')
-        expect(regular_mail.body.encoded).to include(date_format)
+        [regular_order, external_order, conference_order].each do |order|
+          mail = OrderMailer.ticket_confirmation(order)
 
-        # External production
-        external_mail = OrderMailer.ticket_confirmation(external_order)
-        expect(external_mail.subject).to include(external_order.performance.production.name)
-        date_format = external_order.performance.performance_date.strftime('%A, %B')
-        expect(external_mail.body.encoded).to include(date_format)
-
-        # Conference production
-        conference_mail = OrderMailer.ticket_confirmation(conference_order)
-        expect(conference_mail.subject).to include(conference_order.performance.production.name)
-        date_format = conference_order.performance.performance_date.strftime('%A, %B')
-        expect(conference_mail.body.encoded).to include(date_format)
+          expect(mail.subject).to include(order.performance.production.name)
+          expect(mail.body.encoded).to include(order.performance.performance_date.strftime('%A, %B'))
+        end
       end
 
       # Literal strings on purpose: pins the rendered format, so a Rails bump
@@ -154,55 +220,67 @@ RSpec.describe OrderMailer, type: :mailer do
     end
 
     describe '#performance_reminder' do
-      it 'includes box office references for regular productions' do
-        mail = OrderMailer.performance_reminder(regular_order, nil, nil, true)
+      shared_examples 'a reminder at the home location' do
+        it_behaves_like 'the home location visit section'
 
-        expect(mail.body.encoded).to include('box office')
-        expect(mail.body.encoded).to include('See you at the theater')
-        expect(mail.body.encoded).to include("About your visit to #{house.name}")
-        expect(mail.body.encoded).to include('Seating and Admission')
-        expect(mail.body.encoded).to include('Getting Here')
+        it 'closes with see you at the theater' do
+          expect(body_text(mail)).to include('See you at the theater!')
+        end
       end
 
-      it 'excludes box office references for external productions' do
-        mail = OrderMailer.performance_reminder(external_order, nil, nil, true)
+      context 'with a production at the home location' do
+        let(:mail) { OrderMailer.performance_reminder(regular_order, nil, nil, true) }
 
-        expect(mail.body.encoded).not_to include('box office')
-        expect(mail.body.encoded).not_to include('See you at the theater')
-        expect(mail.body.encoded).not_to include('About your visit')
-        expect(mail.body.encoded).not_to include('Seating and Admission')
-        expect(mail.body.encoded).not_to include('Getting Here')
+        it_behaves_like 'a reminder at the home location'
       end
 
-      it 'excludes box office references for conference productions' do
-        mail = OrderMailer.performance_reminder(conference_order, nil, nil, true)
+      context 'with an External production at the home location' do
+        let(:mail) { OrderMailer.performance_reminder(external_order, nil, nil, true) }
 
-        expect(mail.body.encoded).not_to include('box office')
-        expect(mail.body.encoded).not_to include('See you at the theater')
-        expect(mail.body.encoded).not_to include('About your visit')
-        expect(mail.body.encoded).not_to include('Seating and Admission')
-        expect(mail.body.encoded).not_to include('Getting Here')
+        it_behaves_like 'a reminder at the home location'
+      end
+
+      # Conference is not a performing class, so its reminder is the generic
+      # one (use_ticket_email_templates?): ticket details, no visit section.
+      it 'sends a Conference production the generic reminder without a visit section' do
+        text = body_text(OrderMailer.performance_reminder(conference_order, nil, nil, true))
+
+        expect(text).not_to include('About your visit')
+        expect(text).not_to include('See you at the theater!')
+      end
+
+      it 'uses the other location name, address, blocks and pickup point for a venue there' do
+        mail = OrderMailer.performance_reminder(annex_order, nil, nil, true)
+        section = visit_section(mail)
+
+        expect(section).to start_with('About your visit to Annex Hall')
+        expect(section).to include('200 Side St, Springfield, IL 62702', 'Parking at the Annex')
+        expect(section).to include('Seating and Admission', 'Doors open 15 minutes before curtain time.')
+        expect(section).not_to include('Getting Here')
+        expect(section).not_to include('100 Main St')
+        expect(body_text(mail)).to include('will be waiting at the front desk under Test Customer')
+        expect(body_text(mail)).to include('See you at the theater!')
+      end
+
+      it 'keeps the pickup sentence but no visit section for a location with no address and no blocks' do
+        bare = FactoryBot.create(:location, name: 'Bare Hall')
+        order = processed_order_for(production_at(FactoryBot.create(:venue, location: bare), name: 'Bare Play'))
+
+        text = body_text(OrderMailer.performance_reminder(order, nil, nil, true))
+
+        expect(text).not_to include('About your visit')
+        expect(text).to include('will be waiting at the box office under Test Customer')
+        expect(text).to include('See you at the theater!')
       end
 
       it 'still includes essential performance information for all production types' do
-        # Regular production
-        regular_mail = OrderMailer.performance_reminder(regular_order, nil, nil, true)
-        expect(regular_mail.subject).to include(regular_order.performance.production.name)
-        # Test for performance time in a way that's more robust against HTML formatting
-        time_format = regular_order.performance.performance_time.strftime('%l:%M').strip
-        expect(regular_mail.body.encoded).to match(/#{time_format}\s*(AM|PM)/i)
+        [regular_order, external_order, conference_order].each do |order|
+          mail = OrderMailer.performance_reminder(order, nil, nil, true)
+          time_format = order.performance.performance_time.strftime('%l:%M').strip
 
-        # External production
-        external_mail = OrderMailer.performance_reminder(external_order, nil, nil, true)
-        expect(external_mail.subject).to include(external_order.performance.production.name)
-        time_format = external_order.performance.performance_time.strftime('%l:%M').strip
-        expect(external_mail.body.encoded).to match(/#{time_format}\s*(AM|PM)/i)
-
-        # Conference production
-        conference_mail = OrderMailer.performance_reminder(conference_order, nil, nil, true)
-        expect(conference_mail.subject).to include(conference_order.performance.production.name)
-        time_format = conference_order.performance.performance_time.strftime('%l:%M').strip
-        expect(conference_mail.body.encoded).to match(/#{time_format}\s*(AM|PM)/i)
+          expect(mail.subject).to include(order.performance.production.name)
+          expect(mail.body.encoded).to match(/#{time_format}\s*(AM|PM)/i)
+        end
       end
     end
 
@@ -251,7 +329,7 @@ RSpec.describe OrderMailer, type: :mailer do
           text = text_of(OrderMailer.ticket_confirmation(regular_order))
 
           expect(text).to include('will be waiting at the box office under Test Customer')
-          expect(text).to include("About your visit to #{house.name}")
+          expect(text).to include("About your visit to #{home_location.name}")
           expect(text).to include('there is no late seating available for this performance.')
           expect(text).not_to include('virtual ticket')
         end
@@ -274,7 +352,7 @@ RSpec.describe OrderMailer, type: :mailer do
 
           expect(text).to include('will be waiting at the box office')
           expect(text).to include('Your 1 virtual ticket for Regular Play')
-          expect(text).to include("About your visit to #{house.name}")
+          expect(text).to include("About your visit to #{home_location.name}")
           expect(text).to include(stream_note)
           expect(text.scan('the total charge was').size).to be <= 1
           expect(text).not_to include('Access details are in the notes')
@@ -351,7 +429,7 @@ RSpec.describe OrderMailer, type: :mailer do
 
           expect(text).to include('Just a reminder, you have')
           expect(text).to include('You also have 1 virtual ticket for this performance.')
-          expect(text).to include("About your visit to #{house.name}")
+          expect(text).to include("About your visit to #{home_location.name}")
           expect(text).to include('See you at the theater!')
         end
 

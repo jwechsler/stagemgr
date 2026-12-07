@@ -1,16 +1,19 @@
 
 = render :partial=>"confirmation_ticket_details", :locals=>{:order=>order}
 
--# Special events (conferences, external rentals) get the ticket details and the
--# legal line only: the house's own visit advice would be wrong for them. So
--# do orders with no in-person tickets (e.g. streaming-only), which never visit.
-- unless order.performance.production.treat_as_special_event? || !order.attends_in_person?
-  %h4= "About your visit to #{theater_info.name}"
-
-  = render :partial=>"transportation_instructions", :locals=>{:order=>order}
-  = render :partial=>"dining_recommendations", :locals=>{order: order}
-  = render :partial=>"seating_policy", :locals=>{order: order}
-  = render :partial=>"amenities", :locals=>{order: order}
+-#
+  The visit section comes from the performance's venue: its location's name
+  and address, then each active visit block that applies to the venue, in
+  order. Orders with no in-person tickets (e.g. streaming-only) never visit,
+  and a venue whose location has no address and no blocks gets no section.
+- visit = visit_information(order)
+- if order.attends_in_person? && visit.any?
+  - location = visit.location
+  %h4 About your visit to #{location.name}
+  - if location.full_address.present?
+    %p= location.full_address
+  - visit.blocks.each do |block|
+    = render partial: 'visit_block', locals: { order: order, location: location, block: block }
 
 %h6 And The Obligatory Legal Speak at the End of Emails
 = render :partial=>'refunds_and_exchanges', locals: {order: order}

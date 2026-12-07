@@ -8,7 +8,9 @@
 -# the count rather than say "0 tickets". The confirmation's pickup sentence counts only
 -# TicketOrder#box_office_ticket_count (in-person, seat-holding tickets), and
 -# drops the number when there are none ("Your tickets will be waiting").
+-# Both versions name the venue location's pickup point.
 - attending = order.attending_ticket_count
+- pickup_point = visit_information(order).pickup_point
 - if local_assigns[:reminder]
   - if attending.zero?
     Just a reminder, your order is for
@@ -19,9 +21,10 @@
   = order.performance.performance_time.strftime('%l:%M %p')
   this
   = "#{Date::DAYNAMES[order.performance.performance_date.wday]}."
-  - unless order.performance.production.treat_as_special_event?
-    We look forward to seeing you! Your tickets will be waiting at the box office under
-    = order.hold_under.blank? ? 'your name' : order.hold_under
+  We look forward to seeing you! Your tickets will be waiting at the
+  = pickup_point
+  under
+  = order.hold_under.blank? ? 'your name' : order.hold_under
 - else
   - if attending.zero?
     Your order is confirmed for
@@ -39,7 +42,7 @@
   - pickup_count = order.box_office_ticket_count
   = pickup_count.zero? ? 'tickets' : pluralize(pickup_count, 'ticket')
   will be waiting at the
-  = order.performance.production.treat_as_special_event? ? "door" : "box office"
+  = pickup_point
   under
   - display_payment = order.hold_under.blank? ? 'your name' : order.hold_under
   - if !order.membership_payments.empty?
