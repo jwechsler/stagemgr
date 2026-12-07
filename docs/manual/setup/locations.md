@@ -90,6 +90,14 @@ To remove a block, click **Delete** in its row.
 
 While editing a text block, click **Send sample email** in the editor's header. Stagemgr emails you, the signed-in staff member, a sample confirmation that includes the block as currently typed -- including changes you have not saved yet -- so you can check how it looks in a real mail client before saving.
 
+## Previewing the Emails
+
+Once a location has at least one venue, its page has an **Email preview** section below the visit information blocks. Click **Preview confirmation** or **Preview reminder** to see that email exactly as a patron would receive it, for a sample order of two tickets to a sample production at 7:30 PM one week from today. The email opens in a scrollable window; close it with the **×** button.
+
+When the location has more than one venue, choose one from **Preview for** first: the preview shows the blocks that apply to that venue. With only one venue, the preview uses it.
+
+Previews use the saved blocks. Nothing is saved and no email is sent.
+
 ## What Patrons See
 
 In **confirmation and reminder emails** for an order with in-person tickets:

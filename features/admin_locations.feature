@@ -88,3 +88,14 @@ Feature: Administer locations and their visit information
       And I press "Update Visit block"
      Then I should see "Block 'Parking and transit' was updated."
       And the visit blocks should be listed in the order "Parking and transit, Coat check"
+
+  Scenario: Box office users can preview the confirmation email for a location
+    Given a location "Annex" exists with venues "Stage Two" and "Studio One"
+      And the location "Annex" has visit blocks "Parking" and "Coat check"
+      And I am a box office user
+      And I am logged in
+      And I go to the admin location page for "Annex"
+      And I follow "Preview confirmation"
+     Then I should see "About your visit to Annex"
+      And I should see "Parking"
+      And I should see "Some markdown about the visit."

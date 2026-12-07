@@ -38,3 +38,7 @@
   .small-12.cell
     %h3 Visit information
     = render 'visit_blocks', location: @location, visit_blocks: @visit_blocks
+
+- preview_venues = @location.venues.order(:name).to_a
+- if preview_venues.any? && can?(:read, @location)
+  = render 'email_preview', location: @location, venues: preview_venues

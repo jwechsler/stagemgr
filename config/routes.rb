@@ -356,6 +356,7 @@ Rails.application.routes.draw do
     end
 
     resources :locations, except: [:destroy] do
+      get :email_preview, on: :member
       resources :visit_blocks, except: %i[index show] do
         member do
           patch :move_up

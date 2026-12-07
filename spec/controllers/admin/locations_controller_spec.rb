@@ -216,6 +216,165 @@ RSpec.describe Admin::LocationsController, type: :controller do
     end
   end
 
+  describe 'GET #email_preview' do
+    # Theater.default_theater supplies the sample order's house; the sample
+    # order is paid with CashPaymentType.first.
+    let!(:house) { FactoryBot.create(:theater, name: 'House Theater') }
+    let!(:stage) { FactoryBot.create(:venue, name: 'Stage Two', location: location) }
+    let!(:block) do
+      FactoryBot.create(:visit_block, location: location, title: 'Parking help', body: 'Park in the **north** lot.')
+    end
+    let(:csp) { response.headers['Content-Security-Policy'] }
+
+    before { FactoryBot.create(:cash_payment_type) }
+
+    shared_examples 'an email previewer' do
+      %w[confirmation reminder].each do |kind|
+        it "renders the #{kind} email as sandboxed HTML" do
+          get :email_preview, params: { id: location.id, kind: kind, venue_id: stage.id }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.media_type).to eq('text/html')
+          expect(csp).to start_with('sandbox;')
+          expect(csp).to eq(Admin::LocationsController::EMAIL_PREVIEW_CSP)
+          expect(response.body).to include('About your visit to Main Building', 'Park in the <strong>north</strong> lot.')
+        end
+      end
+
+      it 'uses the first venue by name without a venue id' do
+        get :email_preview, params: { id: location.id, kind: 'confirmation' }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('About your visit to Main Building')
+      end
+    end
+
+    describe 'as an admin' do
+      before { allow(controller).to receive(:current_user).and_return(admin_user) }
+
+      it_behaves_like 'an email previewer'
+    end
+
+    describe 'as a box office user' do
+      before { allow(controller).to receive(:current_user).and_return(box_office_user) }
+
+      it_behaves_like 'an email previewer'
+
+      it 'answers an unknown kind with 400, a plain message and the CSP header' do
+        get :email_preview, params: { id: location.id, kind: 'followup' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.media_type).to eq('text/plain')
+        expect(response.body).to eq('Choose a confirmation or reminder preview.')
+        expect(csp).to start_with('sandbox;')
+      end
+
+      it 'answers a missing kind with 400' do
+        get :email_preview, params: { id: location.id }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(csp).to start_with('sandbox;')
+      end
+
+      it 'answers a location with no venues with 422, a plain message and the CSP header' do
+        bare = FactoryBot.create(:location, name: 'Bare Hall')
+        get :email_preview, params: { id: bare.id, kind: 'confirmation' }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.media_type).to eq('text/plain')
+        expect(response.body).to eq('Add a venue to this location first, so the sample has somewhere to be.')
+        expect(csp).to start_with('sandbox;')
+      end
+
+      it 'answers a missing default theater with 422' do
+        allow(Theater).to receive(:default_theater).and_return(nil)
+        get :email_preview, params: { id: location.id, kind: 'confirmation' }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to eq('No default theater is set up, so there is nowhere to build the sample.')
+        expect(csp).to start_with('sandbox;')
+      end
+
+      it 'answers a venue of another location with 404, a plain message and the CSP header' do
+        foreign = FactoryBot.create(:venue, location: FactoryBot.create(:location, name: 'Elsewhere'))
+        get :email_preview, params: { id: location.id, kind: 'confirmation', venue_id: foreign.id }
+
+        expect(response).to have_http_status(:not_found)
+        expect(response.media_type).to eq('text/plain')
+        expect(response.body).to eq('That venue is not at this location.')
+        expect(csp).to start_with('sandbox;')
+      end
+    end
+
+    it 'denies a theater user' do
+      allow(controller).to receive(:current_user).and_return(theater_user)
+      get :email_preview, params: { id: location.id, kind: 'confirmation' }
+
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'sends a user who is not logged in to the login page' do
+      allow(controller).to receive(:current_user).and_return(nil)
+      get :email_preview, params: { id: location.id, kind: 'confirmation' }
+
+      expect(response).to redirect_to(login_path)
+    end
+  end
+
+  describe 'the show page email preview section' do
+    before { allow(controller).to receive(:current_user).and_return(box_office_user) }
+
+    let(:page) { Nokogiri::HTML(response.body) }
+    let(:links) { page.css('a[data-email-preview-link]') }
+
+    context 'with one venue' do
+      let!(:stage) { FactoryBot.create(:venue, name: 'Stage Two', location: location) }
+
+      before { get :show, params: { id: location.id } }
+
+      it 'links both previews to the venue in a new window' do
+        expect(links.map { |link| link.text.squish }).to eq(['Preview confirmation', 'Preview reminder'])
+        expect(links.pluck('href')).to eq(
+          [email_preview_admin_location_path(location, kind: 'confirmation', venue_id: stage.id),
+           email_preview_admin_location_path(location, kind: 'reminder', venue_id: stage.id)]
+        )
+        expect(links.pluck('target')).to all(eq('_blank'))
+      end
+
+      it 'offers no venue select' do
+        expect(page.css('select#email-preview-venue')).to be_empty
+      end
+    end
+
+    context 'with more than one venue' do
+      let!(:studio) { FactoryBot.create(:venue, name: 'Studio One', location: location) }
+      let!(:stage) { FactoryBot.create(:venue, name: 'Stage Two', location: location) }
+
+      before { get :show, params: { id: location.id } }
+
+      it 'offers the venues by name, the first selected, and links to the first' do
+        options = page.css('select#email-preview-venue option')
+
+        expect(options.map(&:text)).to eq(['Stage Two', 'Studio One'])
+        expect(options.find { |option| option['selected'] }['value']).to eq(stage.id.to_s)
+        expect(links.pluck('href')).to eq(
+          [email_preview_admin_location_path(location, kind: 'confirmation', venue_id: stage.id),
+           email_preview_admin_location_path(location, kind: 'reminder', venue_id: stage.id)]
+        )
+      end
+    end
+
+    context 'with no venues' do
+      before { get :show, params: { id: location.id } }
+
+      it 'renders no preview section' do
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include('Email preview', 'Preview confirmation')
+        expect(page.css('[data-email-preview]')).to be_empty
+      end
+    end
+  end
+
   it 'offers no route to destroy a location' do
     expect do
       Rails.application.routes.recognize_path("/admin/locations/#{location.id}", method: :delete)

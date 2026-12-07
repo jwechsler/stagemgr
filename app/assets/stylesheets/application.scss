@@ -278,6 +278,13 @@ $seat-overflow-ring-dash: 1 3;
   display: inline-block;
 }
 
+.email-preview__frame {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  border: 1px solid $light-gray;
+}
+
 .wheelchair-switch__button {
   margin: 0;
 }

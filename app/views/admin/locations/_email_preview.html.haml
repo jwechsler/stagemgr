@@ -1,0 +1,26 @@
+-# Preview the patron emails for a sample order at one of the location's venues. Each control is a plain
+  link to the preview (the first venue without JavaScript); admin/email_preview.js opens it in a reveal.
+- default_venue = venues.first
+- base_url = email_preview_admin_location_path(location)
+.grid-x.grid-padding-x.email-preview{ data: { email_preview: true } }
+  .small-12.cell
+    %h3 Email preview
+    - if venues.size > 1
+      %label{ for: "email-preview-venue" }
+        Preview for:
+        - venue_options = options_from_collection_for_select(venues, :id, :name, default_venue.id)
+        = select_tag "email_preview_venue", venue_options, id: "email-preview-venue",
+                                                           data: { email_preview_venue: true }
+    - else
+      - venue_data = { email_preview_venue: true, venue_name: default_venue.name }
+      %input{ type: "hidden", id: "email-preview-venue", value: default_venue.id, data: venue_data }
+    .button-group
+      - { "confirmation" => "Preview confirmation", "reminder" => "Preview reminder" }.each do |kind, label|
+        - path = email_preview_admin_location_path(location, kind: kind, venue_id: default_venue.id)
+        - link_data = { email_preview_link: true, email_preview_kind: kind, email_preview_url: base_url }
+        = link_to label, path, class: "small secondary button", target: "_blank", rel: "noopener", data: link_data
+
+= render layout: "shared/components/modal",
+         locals: { id: "email-preview-modal", size: "large", aria_labelledby: "email-preview-title" } do
+  %h2#email-preview-title
+  %iframe.email-preview__frame{ sandbox: "", title: "Email preview", data: { email_preview_frame: true } }
