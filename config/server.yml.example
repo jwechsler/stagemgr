@@ -153,6 +153,12 @@ all:
     additional_card_types:
 
 development:
+  # Mailed links and images are built from host, host_protocol and sub_uri.
+  # Without these two the development app inherits the production host from
+  # `all:`, and images in its emails are requested from a server that cannot
+  # serve them. Use the address this development app answers on.
+  host: "localhost:8080"
+  host_protocol: "http"
   app_name: "StageMgrDEV"
   root_url:  "http://localhost"
   secure_root_url:  "http://localhost"
