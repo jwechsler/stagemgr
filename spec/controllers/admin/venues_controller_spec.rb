@@ -22,10 +22,9 @@ RSpec.describe Admin::VenuesController, type: :controller do
         .to eq('Main Building')
     end
 
-    it 'lists only the active blocks that apply to the venue, in position order' do
+    it 'lists only the blocks that apply to the venue, in position order' do
       FactoryBot.create(:visit_block, location: location, title: 'Studio bar', venues: [studio])
       FactoryBot.create(:visit_block, location: location, title: 'Parking help')
-      FactoryBot.create(:visit_block, :inactive, location: location, title: 'Old coat check')
       FactoryBot.create(:visit_block, location: location, title: 'Stage elevator', venues: [stage])
       FactoryBot.create(:visit_block, :seating_policy, location: location, title: 'Seating rules')
       FactoryBot.create(:visit_block, location: FactoryBot.create(:location), title: 'Annex parking')

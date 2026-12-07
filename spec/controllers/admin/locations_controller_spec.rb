@@ -110,26 +110,32 @@ RSpec.describe Admin::LocationsController, type: :controller do
       FactoryBot.create(:visit_block, :seating_policy, location: location, title: 'Seating rules')
     end
     let!(:third_block) do
-      FactoryBot.create(:visit_block, location: location, title: 'Bar menu', venues: [studio, stage],
-                                      status: VisitBlock::INACTIVE)
+      FactoryBot.create(:visit_block, location: location, title: 'Bar menu', venues: [studio, stage])
     end
 
     let(:rows) { Nokogiri::HTML(response.body).css('#visit-blocks tbody tr') }
 
     def cells(row)
-      row.css('td').first(4).map { |cell| cell.text.squish }
+      row.css('td').first(3).map { |cell| cell.text.squish }
     end
 
     before { get :show, params: { id: location.id } }
 
-    it 'lists the blocks in position order with their applies-to and status' do
+    it 'lists the blocks in position order with their applies-to' do
       expect(rows.map { |row| cells(row) }).to eq(
         [
-          ['1', 'Parking help', 'All venues', 'Active'],
-          ['2', 'Seating rules (built in)', 'All venues', 'Active'],
-          ['3', 'Bar menu', 'Stage Two, Studio One', 'Inactive']
+          ['1', 'Parking help', 'All venues'],
+          ['2', 'Seating rules (built in)', 'All venues'],
+          ['3', 'Bar menu', 'Stage Two, Studio One']
         ]
       )
+    end
+
+    it 'renders no status column' do
+      headers = Nokogiri::HTML(response.body).css('#visit-blocks thead th').map { |th| th.text.squish }
+
+      expect(headers).to eq(['#', 'Block', 'Applies to', 'Actions'])
+      expect(rows.map { |row| row.text.squish }).to all(satisfy { |text| !text.match?(/\b(In)?active\b/i) })
     end
 
     it 'follows the position order after a reorder' do

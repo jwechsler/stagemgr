@@ -35,7 +35,7 @@ Every venue belongs to one [location](locations.md) -- the building it is in. Se
 
 ## Visit Information Patrons Receive
 
-A venue's page lists, in order, the active [visit information blocks](locations.md#visit-information-blocks) its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow **Edit these on the location page**.
+A venue's page lists, in order, the [visit information blocks](locations.md#visit-information-blocks) its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow **Edit these on the location page**.
 
 ## Venue and Seat Maps
 

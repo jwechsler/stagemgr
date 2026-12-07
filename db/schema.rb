@@ -864,7 +864,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_100200) do
     t.string "kind", default: "text", null: false
     t.text "body"
     t.integer "position", default: 0, null: false
-    t.string "status", default: "Active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["location_id"], name: "index_visit_blocks_on_location_id"

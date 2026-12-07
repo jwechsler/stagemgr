@@ -176,16 +176,6 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(visit_section(OrderMailer.ticket_confirmation(regular_order))).to include('Main Stage Access')
       end
 
-      it 'leaves out an inactive block' do
-        FactoryBot.create(:visit_block, :inactive, location: home_location, title: 'Retired Advice',
-                                                   body: 'Bring a **lantern**.')
-
-        section = visit_section(OrderMailer.ticket_confirmation(regular_order))
-
-        expect(section).not_to include('Retired Advice')
-        expect(section).not_to include('lantern')
-      end
-
       it 'renders the blocks in position order' do
         after_show = FactoryBot.create(:visit_block, location: home_location, title: 'After the Show',
                                                      body: 'Stay for a **drink**.')

@@ -35,7 +35,5 @@
             #{location.name} has no venues yet. This block will apply to venues added
             to it later.
 
-      = f.input :status, collection: VisitBlock::VISIT_BLOCK_STATUSES, include_blank: false
-
   = f.button :submit, class: 'button'
   = link_to "Cancel", admin_location_path(location, anchor: 'visit-blocks'), class: 'button secondary'

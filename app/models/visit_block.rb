@@ -8,10 +8,6 @@ class VisitBlock < ApplicationRecord
     TEXT, SEATING_POLICY = 'text', 'seating_policy'
   )
 
-  VISIT_BLOCK_STATUSES = (
-    ACTIVE, INACTIVE = 'Active', 'Inactive'
-  )
-
   # The form's "Applies to" choice: every venue at the location, or only the
   # venues checked.
   VENUE_SCOPES = (
@@ -30,30 +26,23 @@ class VisitBlock < ApplicationRecord
   has_and_belongs_to_many :venues, join_table: 'visit_blocks_venues' # rubocop:disable Rails/HasAndBelongsToMany
 
   validates :kind, inclusion: { in: VISIT_BLOCK_KINDS }
-  validates :status, inclusion: { in: VISIT_BLOCK_STATUSES }
   validates :title, presence: true
   validates :body, presence: true, if: :text?
   validate :venues_at_location
   validate :venues_chosen_when_limited
   validate :one_seating_policy_per_location, if: :seating_policy?
 
-  scope :active, -> { where(status: ACTIVE) }
-
-  # The active blocks a patron of +venue+ receives, in order: those of the
-  # venue's location with no venues selected, or with +venue+ among them. One
-  # query, however many blocks the location has.
+  # The blocks a patron of +venue+ receives, in order: those of the venue's
+  # location with no venues selected, or with +venue+ among them. One query,
+  # however many blocks the location has.
   def self.for_venue(venue)
-    active.where(location_id: venue.location_id)
-          .where(<<~SQL.squish, venue_id: venue.id)
-            NOT EXISTS (SELECT 1 FROM visit_blocks_venues vbv WHERE vbv.visit_block_id = visit_blocks.id)
-            OR EXISTS (SELECT 1 FROM visit_blocks_venues vbv
-                       WHERE vbv.visit_block_id = visit_blocks.id AND vbv.venue_id = :venue_id)
-          SQL
-          .order(:position, :id)
-  end
-
-  def active?
-    status == ACTIVE
+    where(location_id: venue.location_id)
+      .where(<<~SQL.squish, venue_id: venue.id)
+        NOT EXISTS (SELECT 1 FROM visit_blocks_venues vbv WHERE vbv.visit_block_id = visit_blocks.id)
+        OR EXISTS (SELECT 1 FROM visit_blocks_venues vbv
+                   WHERE vbv.visit_block_id = visit_blocks.id AND vbv.venue_id = :venue_id)
+      SQL
+      .order(:position, :id)
   end
 
   def text?

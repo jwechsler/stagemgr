@@ -31,12 +31,11 @@ module SampleEmails
     end
 
     # Unvalidated, like SpecialFeatureEmail's draft: a half-written block still
-    # previews. Always active, since inactive blocks are left out of emails and
-    # the sample would show nothing.
+    # previews.
     def sample_block
       block = draft_target
       draft = draft_block_params
-      block.assign_attributes(draft.slice(:title, :body).merge(status: VisitBlock::ACTIVE))
+      block.assign_attributes(draft.slice(:title, :body))
       block.save!(validate: false)
       # Saving without validation skips the model's own venue_scope handling
       # (a before_validation callback), so apply it here. On a saved block the

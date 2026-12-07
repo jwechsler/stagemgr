@@ -8,7 +8,6 @@ class CreateVisitBlocks < ActiveRecord::Migration[7.2]
       t.string :kind, null: false, default: 'text'
       t.text :body
       t.integer :position, null: false, default: 0
-      t.string :status, null: false, default: 'Active'
       t.timestamps
     end
 

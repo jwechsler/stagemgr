@@ -60,7 +60,7 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
 
     def saved_state
       saved_block.reload
-      [saved_block.title, saved_block.body, saved_block.status, saved_block.venue_ids.sort, saved_block.position]
+      [saved_block.title, saved_block.body, saved_block.venue_ids.sort, saved_block.position]
     end
 
     it "shows the edited block's draft, not its saved text" do
@@ -69,15 +69,6 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
       expect(last_mail_body).to include('Draft Parking', 'Park in the <strong>draft lot</strong>.')
       expect(last_mail_body).not_to include('Saved Parking')
       expect(last_mail_body).not_to include('Saved <strong>lot</strong> text.')
-    end
-
-    it 'still shows a block that is saved inactive' do
-      saved_block.update!(status: VisitBlock::INACTIVE)
-
-      sample_for(draft, visit_block_id: saved_block.id).deliver!
-
-      expect(last_mail_body).to include('Draft Parking')
-      expect(saved_block.reload.status).to eq(VisitBlock::INACTIVE)
     end
 
     it 'leaves the saved block, its venues, its position and the other records as they were' do

@@ -17,11 +17,8 @@ RSpec.describe VisitBlock, type: :model do
       expect(FactoryBot.build(:visit_block)).to be_valid
     end
 
-    it 'defaults to an active text block' do
-      new_block = VisitBlock.new
-
-      expect(new_block).to be_text
-      expect(new_block).to be_active
+    it 'defaults to a text block' do
+      expect(VisitBlock.new).to be_text
     end
 
     it 'rejects an unknown kind' do
@@ -29,13 +26,6 @@ RSpec.describe VisitBlock, type: :model do
 
       expect(new_block).not_to be_valid
       expect(new_block.errors[:kind]).to be_present
-    end
-
-    it 'rejects an unknown status' do
-      new_block = FactoryBot.build(:visit_block, status: 'Archived')
-
-      expect(new_block).not_to be_valid
-      expect(new_block.errors[:status]).to be_present
     end
 
     it 'requires a title' do
@@ -184,7 +174,6 @@ RSpec.describe VisitBlock, type: :model do
     let!(:unrestricted) { block }
     let!(:limited_to_sibling) { block(venues: [sibling]) }
     let!(:shared) { block(venues: [venue, sibling]) }
-    let!(:inactive) { block(status: VisitBlock::INACTIVE) }
     let!(:other_locations_block) { block(location: other_location) }
 
     it 'returns the unrestricted blocks and those limited to the venue, in position order' do
@@ -194,10 +183,6 @@ RSpec.describe VisitBlock, type: :model do
     it 'leaves out blocks limited to another venue at the same location' do
       expect(VisitBlock.for_venue(venue)).not_to include(limited_to_sibling)
       expect(VisitBlock.for_venue(sibling).to_a).to eq([unrestricted, limited_to_sibling, shared])
-    end
-
-    it 'leaves out inactive blocks' do
-      expect(VisitBlock.for_venue(venue)).not_to include(inactive)
     end
 
     it "leaves out another location's blocks" do

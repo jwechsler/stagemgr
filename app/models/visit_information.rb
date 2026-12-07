@@ -1,6 +1,6 @@
 # What a patron needs to know about visiting the place an order's performance
-# is at: the venue's location (address, pickup point, doors) and the active
-# visit blocks that apply to the venue, in order. Built for order mail.
+# is at: the venue's location (address, pickup point, doors) and the visit
+# blocks that apply to the venue, in order. Built for order mail.
 #
 # An order with no performance (membership, flex pass, donation) gets an
 # instance with no venue: no location, no blocks.

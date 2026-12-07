@@ -8,9 +8,5 @@ FactoryBot.define do
       kind { VisitBlock::SEATING_POLICY }
       body { nil }
     end
-
-    trait :inactive do
-      status { VisitBlock::INACTIVE }
-    end
   end
 end

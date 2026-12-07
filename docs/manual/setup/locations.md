@@ -58,7 +58,6 @@ A location's **visit information blocks** are the sections patrons receive in th
 | **Kind** | **Text** for your own copy, or **Seating and admission (built in)** (see below). Chosen when the block is created and cannot be changed afterwards. |
 | **Text** | The block's content, in markdown. The editor shows a preview of how it looks in an email. Required for text blocks. |
 | **Applies to** | **All venues at** the location, or **Only** the venues you tick |
-| **Status** | **Active** blocks are sent; **Inactive** blocks are kept but not sent |
 
 4. Click **Create Visit block**
 
@@ -83,9 +82,9 @@ Give it whatever title suits you, and place it in the list like any other block.
 
 Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown.
 
-### Inactive Blocks
+### Deleting Blocks
 
-Set a block's **Status** to **Inactive** to stop sending it without losing its text -- useful for seasonal notes such as winter parking or construction detours. Set it back to **Active** to send it again. To remove a block for good, click **Delete** in its row.
+To remove a block, click **Delete** in its row.
 
 ### Sending a Sample
 
@@ -95,7 +94,7 @@ While editing a text block, click **Send sample email** in the editor's header. 
 
 In **confirmation and reminder emails** for an order with in-person tickets:
 
-- An **About your visit to *location name*** section, with the location's address followed by the active blocks that apply to the performance's venue, in order. The section is left out when the location has no address and no applicable blocks, and for orders with only virtual or other non-in-person tickets.
+- An **About your visit to *location name*** section, with the location's address followed by the blocks that apply to the performance's venue, in order. The section is left out when the location has no address and no applicable blocks, and for orders with only virtual or other non-in-person tickets.
 - The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office").
 - For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
 - The **Also playing** list shows up to three upcoming shows at the same location or by the same producing company (the default theater and co-production theaters count as one company), with shows at the same location first. A show at a different location is labelled with that location's name.

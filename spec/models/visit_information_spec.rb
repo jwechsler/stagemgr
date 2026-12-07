@@ -42,13 +42,6 @@ RSpec.describe VisitInformation do
       expect(described_class.new(venue).blocks).to eq([mine])
     end
 
-    it 'excludes inactive blocks' do
-      active = FactoryBot.create(:visit_block, location: location)
-      FactoryBot.create(:visit_block, :inactive, location: location)
-
-      expect(described_class.new(venue).blocks).to eq([active])
-    end
-
     it 'excludes blocks of another location' do
       FactoryBot.create(:visit_block, location: FactoryBot.create(:location))
 

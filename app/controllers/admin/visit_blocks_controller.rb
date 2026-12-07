@@ -72,7 +72,7 @@ class Admin::VisitBlocksController < Admin::ApplicationController
 
   # A block's kind is chosen once, when it is added.
   def visit_block_params
-    permitted = [:title, :body, :status, :venue_scope, { venue_ids: [] }]
+    permitted = [:title, :body, :venue_scope, { venue_ids: [] }]
     permitted.unshift(:kind) if action_name == 'create'
     params.require(:visit_block).permit(*permitted)
   end

@@ -19,8 +19,7 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
   let(:blocks_path) { admin_location_path(location, anchor: 'visit-blocks') }
 
   def block_params(**overrides)
-    { title: 'Accessibility', body: 'Elevator by the **east** door.', kind: VisitBlock::TEXT,
-      status: VisitBlock::ACTIVE }.merge(overrides)
+    { title: 'Accessibility', body: 'Elevator by the **east** door.', kind: VisitBlock::TEXT }.merge(overrides)
   end
 
   def order_at(of_location)
@@ -94,6 +93,13 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
         end.not_to change(VisitBlock, :count)
 
         expect(response).to render_template(:new)
+      end
+
+      it 'ignores a submitted status param' do
+        post :create, params: { location_id: location.id, visit_block: block_params(status: 'Inactive') }
+
+        expect(response).to redirect_to(blocks_path)
+        expect(order_at(location)).to eq(['Parking help', 'Bar menu', 'Accessibility'])
       end
 
       it 'creates the built-in seating block without a body' do
