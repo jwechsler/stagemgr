@@ -560,6 +560,79 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(mail.body.encoded).to include("/productions/box_office")
         expect(mail.body.encoded).to include("festival-#{festival.id}")
       end
+
+      it 'names the location in the heading when every show listed is there' do
+        regular_order
+        eligible_production(name: 'Next Door Play')
+
+        text = body_text(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(text).to include("Also playing at #{home_location.name}…")
+        expect(text).to include('Next Door Play')
+      end
+
+      it 'uses the plain heading and says where a show elsewhere is' do
+        regular_order
+        eligible_production(name: 'Next Door Play')
+        eligible_production(name: 'Touring Play', venue: FactoryBot.create(:venue, location: annex))
+
+        text = body_text(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(text).to include('Also playing…')
+        expect(text).not_to include('Also playing at')
+        expect(text).to include('Touring Play')
+        expect(text).to include("at #{annex.name}")
+      end
+
+      it 'renders nothing, not even the heading, when there is nothing to list' do
+        text = body_text(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(text).not_to include('Also playing')
+      end
+    end
+
+    describe 'sidebar address' do
+      it 'names a non-home location and its address instead of the house address' do
+        text = body_text(OrderMailer.ticket_confirmation(annex_order))
+
+        expect(text).to include('Your performance is at:')
+        expect(text).to include("Your performance is at: #{annex.name} 200 Side St, Springfield, IL 62702")
+        expect(text).not_to include('Real World:')
+      end
+
+      it 'names a non-home location with no address without a dangling address line' do
+        annex.update!(street_address: nil, city_state_zip: nil)
+
+        text = body_text(OrderMailer.ticket_confirmation(annex_order))
+
+        expect(text).to include("Your performance is at: #{annex.name}")
+        expect(text).not_to include('Real World:')
+      end
+
+      it 'keeps the house address for an order at the home location' do
+        text = body_text(OrderMailer.ticket_confirmation(regular_order))
+
+        expect(text).to include('Real World: 100 Main St, Springfield, IL 62701')
+        expect(text).not_to include('Your performance is at:')
+      end
+
+      it 'renders the sidebar of a membership confirmation, which has no performance' do
+        membership_order = FactoryBot.create(:membership_order)
+
+        text = body_text(OrderMailer.membership_confirmation(membership_order))
+
+        expect(text).to include('Real World: 100 Main St, Springfield, IL 62701')
+        expect(text).not_to include('Your performance is at:')
+      end
+
+      it 'renders the sidebar of a flex pass confirmation, which has no performance' do
+        flex_pass_order = FactoryBot.create(:flex_pass_order)
+
+        text = body_text(OrderMailer.flexpass_confirmation(flex_pass_order))
+
+        expect(text).to include('Real World: 100 Main St, Springfield, IL 62701')
+        expect(text).not_to include('Your performance is at:')
+      end
     end
   end
   describe 'presenter-aware follow-ups and transactional emails' do

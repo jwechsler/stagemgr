@@ -275,15 +275,71 @@ class Production < ApplicationRecord
     entries.first(3)
   end
 
+  # The location the "Also playing" sidebar is about: where the order's
+  # performance is, or the home location when the order has no performance or
+  # its production has no venue. Nil only when no home location is set up.
+  def self.upcoming_location_for(order)
+    VisitInformation.for(order).location || Location.home
+  end
+
+  # Candidates are productions at the order's location or by the order's
+  # company, the ones at the order's location listed first, each group in
+  # random order. With neither a location nor a company, any production.
   def self.additional_upcoming_scope(order)
-    Production.where("closing_at > :after_date and opening_at < :future_date and status in (:visible) and production_class in (:visible_classes) and not exists (select * from performances where status!='Inactive' and performances.production_id = productions.id and performances.id in (select performance_id from orders where address_id = :order_address))",
-                     { :visible => Production.visible_statuses,
-                       :visible_classes => [Production::PRIMETIME],
-                       :after_date => Time.current.end_of_week,
-                       :future_date => (Time.now + 3.month),
-                       :order_address => order.address.id }).order(Rails.configuration.x.rand_clause)
+    location = upcoming_location_for(order)
+    reach = additional_upcoming_reach(location, upcoming_theater_ids_for(order))
+    scope = Production.left_joins(:venue)
+                      .where(additional_upcoming_eligibility(order))
+                      .preload(:theater, venue: :location)
+    scope = scope.where(reach) if reach
+    scope = scope.order(at_location_first(location)) if location
+    scope.order(Rails.configuration.x.rand_clause)
   end
   private_class_method :additional_upcoming_scope
+
+  def self.additional_upcoming_eligibility(order)
+    [<<~SQL.squish,
+      productions.closing_at > :after_date and productions.opening_at < :future_date
+      and productions.status in (:visible) and productions.production_class in (:visible_classes)
+      and not exists (select * from performances where performances.status != 'Inactive'
+        and performances.production_id = productions.id
+        and performances.id in (select performance_id from orders where address_id = :order_address))
+    SQL
+     { :visible => Production.visible_statuses,
+       :visible_classes => [Production::PRIMETIME],
+       :after_date => Time.current.end_of_week,
+       :future_date => 3.months.from_now,
+       :order_address => order.address.id }]
+  end
+  private_class_method :additional_upcoming_eligibility
+
+  # The producing company behind the order: every producing theater (Default
+  # and Co-production count as one company) when the order's theater is one of
+  # them, otherwise that theater alone. No theater on the order means the
+  # default theater.
+  def self.upcoming_theater_ids_for(order)
+    theater = order.theater || Theater.default_theater
+    return [] if theater.nil?
+    return [theater.id] unless theater.producing?
+
+    Theater.where(theater_class: [Theater::DEFAULT, Theater::COPRO]).pluck(:id)
+  end
+  private_class_method :upcoming_theater_ids_for
+
+  # Arel condition: at a venue of +location+ OR by one of +theater_ids+.
+  # Nil (no restriction) when neither is known.
+  def self.additional_upcoming_reach(location, theater_ids)
+    conditions = []
+    conditions << Venue.arel_table[:location_id].eq(location.id) if location
+    conditions << arel_table[:theater_id].in(theater_ids) if theater_ids.any?
+    conditions.reduce { |reach, condition| reach.or(condition) }
+  end
+  private_class_method :additional_upcoming_reach
+
+  def self.at_location_first(location)
+    Arel::Nodes::Case.new.when(Venue.arel_table[:location_id].eq(location.id)).then(0).else(1).asc
+  end
+  private_class_method :at_location_first
 
   def self.running_week_of(check_date)
     start_of_week = check_date.beginning_of_week
