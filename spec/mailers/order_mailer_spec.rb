@@ -207,6 +207,36 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(body).to include('Saturday, October 12')
         expect(body).to include(' 7:30 PM')
       end
+
+      # The confirmation message is staff-editable; it was once run through
+      # ERB, which executed any Ruby in it on every confirmation.
+      describe 'the production confirmation message' do
+        let(:probe) { Rails.root.join('tmp/erb_probe_spec.txt') }
+
+        before { FileUtils.rm_f(probe) }
+        after { FileUtils.rm_f(probe) }
+
+        it 'never evaluates ERB tags in it' do
+          message = "Hello <%= File.write(Rails.root.join('tmp', 'erb_probe_spec.txt'), 'x') %> <%= 6 * 7 %> world"
+          regular_production.update!(confirmation_message: message)
+
+          body = nil
+          expect { body = OrderMailer.ticket_confirmation(regular_order).body.decoded }.not_to raise_error
+
+          expect(File.exist?(probe)).to be(false)
+          expect(body).to include('Hello')
+          expect(body).not_to match(/Hello\s+42\s+world/)
+          expect(body).not_to match(/Hello\s+\S*\s*42\s+world/)
+        end
+
+        it 'still renders its markdown' do
+          regular_production.update!(confirmation_message: 'Bring a **bold** umbrella.')
+
+          body = OrderMailer.ticket_confirmation(regular_order).body.decoded
+
+          expect(body).to include('Bring a <strong>bold</strong> umbrella.')
+        end
+      end
     end
 
     describe '#performance_reminder' do
