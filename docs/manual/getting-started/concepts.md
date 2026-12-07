@@ -63,6 +63,8 @@ Performances are where inventory is tracked. When a ticket is sold, it reduces t
 
 A **venue** is a physical space where performances take place (e.g., "Mainstage", "Studio Theater"). Venues belong to the Stagemgr instance and can host productions from any theater.
 
+Each venue sits in a **location**, the building it is in. A location carries the address, where tickets are picked up, and the visit information patrons receive by email; venues in the same building share one location. One location is the home location, the theater's own building. See [Locations](../setup/locations.md).
+
 A **seat map** defines the layout of a reserved-seating venue. It contains individual seats with row and location information, and optionally a background image showing the physical layout. When a seat map is assigned to a production, that production uses **reserved seating** -- patrons select specific seats during purchase. Without a seat map, the production uses **general admission**.
 
 A production's **capacity** is automatically determined by the seat map (number of seats) for reserved seating, or set manually for general admission.

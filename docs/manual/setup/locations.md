@@ -1,0 +1,106 @@
+# Locations
+
+!!! info "Required Role"
+    **Administrator** or **Box Office** can create and edit locations and their visit information. Theater users have no access.
+
+**Navigation:** Options > Locations
+
+## What Is a Location?
+
+A **location** is a physical building. Each [venue](venues.md) -- a room or stage -- sits in exactly one location, and several venues can share a location. Everything a patron needs to know about getting to the building belongs to the location, so every room in one building shares it:
+
+- The street address
+- Where tickets wait for pickup
+- When the pickup window opens and when doors open
+- The **visit information blocks** sent to patrons with their tickets
+
+### The Home Location
+
+Exactly one location is the **home location**: your own building. Its address, pickup window and doors-open time are also the house facts printed on public order pages and in email wherever no particular performance is involved.
+
+A venue at any other location counts as **external**. On the public now-playing widgets, an external venue lists only the shows playing there in the next week or two, rather than always holding a slot for its current or next show. Patron emails for a performance away from the home location tell the patron where that performance is (see [What Patrons See](#what-patrons-see)).
+
+## Creating a Location
+
+1. Go to **Options > Locations**
+2. Click **New Location**
+3. Fill in the fields:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| **Name** | Yes | The building's name, as patrons see it ("About your visit to *name*"). Must be unique. |
+| **Street address** | No | The street line of the address |
+| **City, state and ZIP** | No | The second line of the address |
+| **Pickup point** | Yes | Where tickets wait, as it reads in "Your tickets will be waiting at the ___". Defaults to "box office". |
+| **Pickup window** | No | When tickets can be collected, e.g. "ninety minutes before curtain". Left blank, the sentence is omitted. |
+| **Doors open (minutes before curtain)** | No | A whole number of minutes. Used by the built-in seating and admission block. |
+| **This is our own building** | No | Marks the home location. Only one location can have it; to move it, clear it on the current home location first. |
+
+4. Click **Create Location**
+
+Locations cannot be deleted. To stop using one, move its venues to another location.
+
+The location page shows the address, pickup details, the venues at the location, and its visit information blocks. Click **Edit location** to change the fields.
+
+## Visit Information Blocks
+
+A location's **visit information blocks** are the sections patrons receive in their confirmation and reminder emails: getting here, parking, accessibility, seating, anything else worth knowing before a visit. They are listed, in order, under **Visit information** on the location page.
+
+### Adding a Block
+
+1. Open the location from **Options > Locations**
+2. Click **Add block**
+3. Fill in the form:
+
+| Field | Description |
+|-------|-------------|
+| **Title** | The heading patrons see above the block |
+| **Kind** | **Text** for your own copy, or **Seating and admission (built in)** (see below). Chosen when the block is created and cannot be changed afterwards. |
+| **Text** | The block's content, in markdown. The editor shows a preview of how it looks in an email. Required for text blocks. |
+| **Applies to** | **All venues at** the location, or **Only** the venues you tick |
+| **Status** | **Active** blocks are sent; **Inactive** blocks are kept but not sent |
+
+4. Click **Create Visit block**
+
+New blocks are added at the end of the list.
+
+### Limiting a Block to Some Venues
+
+Choose **Only:** under **Applies to** and tick the venues the block is for -- for example, a note about the stairs that applies to an upstairs room only. Patrons of the other venues at the location do not receive it. A block set to **All venues** also applies to venues added to the location later.
+
+Each venue's page (**Options > Venues**, then the venue) lists the blocks its patrons receive, under **Visit information patrons receive**.
+
+### The Built-In Seating and Admission Block
+
+A location can have one block of the kind **Seating and admission (built in)**. It has no text of its own; it prints the standard seating rules for the performance:
+
+- For a general admission production: that all seating is general admission, when doors open (from the location's **Doors open** field, if set), and either a line inviting special seating requests by phone or a note confirming the patron's own special request
+- The late seating policy, which follows the production's late seating setting
+
+Give it whatever title suits you, and place it in the list like any other block.
+
+### Ordering Blocks
+
+Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown.
+
+### Inactive Blocks
+
+Set a block's **Status** to **Inactive** to stop sending it without losing its text -- useful for seasonal notes such as winter parking or construction detours. Set it back to **Active** to send it again. To remove a block for good, click **Delete** in its row.
+
+### Sending a Sample
+
+While editing a text block, click **Send sample email** in the editor's header. Stagemgr emails you, the signed-in staff member, a sample confirmation that includes the block as currently typed -- including changes you have not saved yet -- so you can check how it looks in a real mail client before saving.
+
+## What Patrons See
+
+In **confirmation and reminder emails** for an order with in-person tickets:
+
+- An **About your visit to *location name*** section, with the location's address followed by the active blocks that apply to the performance's venue, in order. The section is left out when the location has no address and no applicable blocks, and for orders with only virtual or other non-in-person tickets.
+- The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office").
+- For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
+- The **Also playing** list shows up to three upcoming shows at the same location or by the same producing company (the default theater and co-production theaters count as one company), with shows at the same location first. A show at a different location is labelled with that location's name.
+
+Elsewhere:
+
+- The public order confirmation page and the notice shown for in-person sales name the performance's location.
+- The calendar (iCal) feed gives each event's location as the venue, the location and its address.
