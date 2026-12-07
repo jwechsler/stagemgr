@@ -4,6 +4,7 @@ class VenueDatatable < DatatableBase
     # or in aliased_join_table.column_name format
     @view_columns ||= {
       name: { source: 'Venue.name', cond: :like },
+      location: { source: 'Location.name', cond: :like },
       actions: { serachable: false }
     }
   end
@@ -12,6 +13,7 @@ class VenueDatatable < DatatableBase
     records.map do |venue|
       {
         name: venue.decorate.name,
+        location: venue.decorate.location_link,
         actions: venue.decorate.dt_actions
         # example:
         # id: record.id,
@@ -23,7 +25,7 @@ class VenueDatatable < DatatableBase
   private
 
   def get_raw_records
-    Venue.all
+    Venue.includes(:location).references(:locations)
   end
 
   # ==== These methods represent the basic operations to perform on records

@@ -5,6 +5,10 @@ class VenueDecorator < ApplicationDecorator
     h.link_to(object.name, [:admin, object])
   end
 
+  def location_link
+    h.link_to(object.location.name, [:admin, object.location])
+  end
+
   def dt_actions
     actions = []
     if h.current_user.can?(

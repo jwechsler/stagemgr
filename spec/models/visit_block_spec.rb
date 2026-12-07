@@ -72,6 +72,92 @@ RSpec.describe VisitBlock, type: :model do
     end
   end
 
+  describe 'one seating policy block per location' do
+    let!(:existing) { block(kind: VisitBlock::SEATING_POLICY, body: nil) }
+
+    it 'rejects a second seating policy block at the same location' do
+      second = FactoryBot.build(:visit_block, :seating_policy, location: location)
+
+      expect(second).not_to be_valid
+      expect(second.errors[:kind]).to include('this location already has a seating and admission block')
+    end
+
+    it 'allows a seating policy block at another location' do
+      expect(FactoryBot.build(:visit_block, :seating_policy, location: other_location)).to be_valid
+    end
+
+    it 'lets the existing seating policy block be saved again' do
+      existing.title = 'Seating and late arrival'
+
+      expect(existing.save).to be true
+    end
+
+    it 'still allows text blocks alongside it' do
+      expect(FactoryBot.build(:visit_block, location: location)).to be_valid
+    end
+  end
+
+  describe '#venue_scope' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+
+    it 'reads all for a block with no venues' do
+      expect(block.venue_scope).to eq(VisitBlock::ALL_VENUES)
+    end
+
+    it 'reads some for a block limited to venues' do
+      expect(block(venues: [venue]).reload.venue_scope).to eq(VisitBlock::SOME_VENUES)
+    end
+
+    it 'clears the selected venues when set to all' do
+      limited = block(venues: [venue, sibling])
+
+      limited.update!(venue_scope: VisitBlock::ALL_VENUES)
+
+      expect(limited.reload.venues).to be_empty
+      expect(limited.venue_scope).to eq(VisitBlock::ALL_VENUES)
+    end
+
+    it 'is invalid when set to some with no venues selected' do
+      new_block = FactoryBot.build(:visit_block, location: location, venue_scope: VisitBlock::SOME_VENUES)
+
+      expect(new_block).not_to be_valid
+      expect(new_block.errors[:venues]).to include('choose at least one venue, or apply the block to all venues')
+    end
+
+    it 'keeps the selected venues when set to some' do
+      new_block = FactoryBot.build(:visit_block, location: location, venue_scope: VisitBlock::SOME_VENUES,
+                                                 venues: [venue])
+
+      expect(new_block.save).to be true
+      expect(new_block.reload.venues).to eq([venue])
+    end
+
+    it 'clears venues whether venue_scope all is assigned before or after venue_ids' do
+      scope_first = VisitBlock.new(location: location, title: 'Scope first', body: 'Text')
+      scope_first.assign_attributes(venue_scope: VisitBlock::ALL_VENUES, venue_ids: [venue.id])
+      ids_first = VisitBlock.new(location: location, title: 'Ids first', body: 'Text')
+      ids_first.assign_attributes(venue_ids: [venue.id], venue_scope: VisitBlock::ALL_VENUES)
+
+      [scope_first, ids_first].each do |new_block|
+        expect(new_block.save).to be true
+        expect(new_block.reload.venues).to be_empty
+      end
+    end
+
+    it 'keeps venues whether venue_scope some is assigned before or after venue_ids' do
+      scope_first = VisitBlock.new(location: location, title: 'Scope first', body: 'Text')
+      scope_first.assign_attributes(venue_scope: VisitBlock::SOME_VENUES, venue_ids: [venue.id])
+      ids_first = VisitBlock.new(location: location, title: 'Ids first', body: 'Text')
+      ids_first.assign_attributes(venue_ids: [venue.id], venue_scope: VisitBlock::SOME_VENUES)
+
+      [scope_first, ids_first].each do |new_block|
+        expect(new_block.save).to be true
+        expect(new_block.reload.venues).to eq([venue])
+      end
+    end
+  end
+
   describe 'placement on create' do
     it 'puts each new block last at its own location' do
       first = block

@@ -5,7 +5,7 @@
 
 %p
   %strong Location:
-  = @venue.location.name
+  = link_to @venue.location.name, admin_location_path(@venue.location)
 
 - if @venue.external?
   = render "shared/components/callout", variant: "primary" do
@@ -16,3 +16,15 @@
     %h3 Seat Maps
     = render partial: 'seat_maps'
     = ui_button("New Seat Map", [:new, :admin, @venue, :seat_map], size: :small)
+
+.grid-x.grid-padding-x
+  .cell.small-12
+    %h3 Visit information patrons receive
+    - visit_blocks = VisitBlock.for_venue(@venue).to_a
+    - if visit_blocks.any?
+      %ol#venue-visit-blocks
+        - visit_blocks.each do |block|
+          %li= block.title
+    - else
+      %p No visit information applies to this venue yet.
+    %p= link_to "Edit these on the location page", admin_location_path(@venue.location)

@@ -1,0 +1,10 @@
+= content_for :title do
+  = @visit_block.title_was
+= content_for :breadcrumbs do
+  - location_crumb = { label: @location.name, path: admin_location_path(@location) }
+  - crumbs = [{ label: "Locations", path: admin_locations_path }, location_crumb, { label: @visit_block.title_was }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    = render 'form', location: @location, visit_block: @visit_block

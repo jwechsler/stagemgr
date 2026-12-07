@@ -12,7 +12,16 @@ class VisitBlock < ApplicationRecord
     ACTIVE, INACTIVE = 'Active', 'Inactive'
   )
 
+  # The form's "Applies to" choice: every venue at the location, or only the
+  # venues checked.
+  VENUE_SCOPES = (
+    ALL_VENUES, SOME_VENUES = 'all', 'some'
+  )
+
+  attr_writer :venue_scope
+
   before_validation :scrub_string_attributes
+  before_validation :apply_venue_scope
   before_create :place_last
 
   belongs_to :location, inverse_of: :visit_blocks
@@ -25,6 +34,8 @@ class VisitBlock < ApplicationRecord
   validates :title, presence: true
   validates :body, presence: true, if: :text?
   validate :venues_at_location
+  validate :venues_chosen_when_limited
+  validate :one_seating_policy_per_location, if: :seating_policy?
 
   scope :active, -> { where(status: ACTIVE) }
 
@@ -51,6 +62,11 @@ class VisitBlock < ApplicationRecord
 
   def seating_policy?
     kind == SEATING_POLICY
+  end
+
+  # The scope the form last submitted, else the one the saved venues imply.
+  def venue_scope
+    @venue_scope.presence || (venues.empty? ? ALL_VENUES : SOME_VENUES)
   end
 
   def applies_to?(venue)
@@ -100,6 +116,26 @@ class VisitBlock < ApplicationRecord
       self.position = number if block.id == id
     end
     clear_attribute_changes([:position])
+  end
+
+  # Resolved here rather than in the writer so that venue_scope and
+  # venue_ids may be assigned in either order.
+  def apply_venue_scope
+    self.venues = [] if @venue_scope == ALL_VENUES
+  end
+
+  def venues_chosen_when_limited
+    return unless @venue_scope == SOME_VENUES && venues.empty?
+
+    errors.add(:venues, 'choose at least one venue, or apply the block to all venues')
+  end
+
+  def one_seating_policy_per_location
+    others = VisitBlock.where(location_id: location_id, kind: SEATING_POLICY)
+    others = others.where.not(id: id) if persisted? # NOT id = NULL would match nothing
+    return unless others.exists?
+
+    errors.add(:kind, 'this location already has a seating and admission block')
   end
 
   def venues_at_location

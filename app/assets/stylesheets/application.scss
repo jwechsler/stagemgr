@@ -273,6 +273,11 @@ $seat-overflow-ring-dash: 1 3;
   display: inline-block;
 }
 
+/* Location page: the visit block move buttons sit in one row with Edit and Delete. */
+.visit-blocks__move {
+  display: inline-block;
+}
+
 .wheelchair-switch__button {
   margin: 0;
 }
