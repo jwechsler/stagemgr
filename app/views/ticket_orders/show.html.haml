@@ -24,13 +24,9 @@
       - else
         made.  You were not charged any money for this order.
       -# Where and when tickets can be collected are both facts, and either may be
-      -# unset. The clause is built from whichever are configured so the sentence
-      -# still ends cleanly ("...at our box office.") when neither is.
-      - pickup_details = []
-      - pickup_details << "at #{theater_info.full_address}" if theater_info.full_address.present?
-      - pickup_details << theater_info.pickup_window_text if theater_info.pickup_window_text.present?
-      - pickup_lead = "Your order id is #{@ticket_order.id}, and your tickets will be available for pickup under your name at our box office"
-      = "#{[pickup_lead, *pickup_details].join(' ')}."
+      -# unset; ticket_pickup_place builds the clause from whichever are set so the
+      -# sentence still ends cleanly ("...at our box office.") when neither is.
+      = "Your order id is #{@ticket_order.id}, and your tickets will be available for pickup under your name #{ticket_pickup_place(@ticket_order)}."
       A confirmation email will be sent shortly.
     %p
       We will see you at the show on
