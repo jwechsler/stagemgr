@@ -13,7 +13,8 @@
           %b Kind:
           = kind_labels[visit_block.kind]
       - unless visit_block.persisted? && visit_block.seating_policy?
-        = f.input :body, as: :markdown, preview: 'email_site', label: "Text", input_html: { rows: 6 }
+        - sample = { kind: 'visit_block', location_id: location.id, visit_block_id: visit_block.id }.compact
+        = f.input :body, as: :markdown, preview: 'email_site', label: "Text", input_html: { rows: 6 }, sample: sample
 
       %fieldset.visit-block-venues
         %legend Applies to

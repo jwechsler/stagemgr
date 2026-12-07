@@ -102,6 +102,34 @@ RSpec.describe Admin::SampleEmailsController, type: :controller do
     end
   end
 
+  describe 'a visit block sample' do
+    let(:location) { FactoryBot.create(:location, name: 'Annex Hall') }
+
+    def send_visit_block_sample
+      FactoryBot.create(:theater, theater_class: Theater::DEFAULT)
+      FactoryBot.create(:venue, location: location)
+      post :create, params: { kind: 'visit_block', location_id: location.id,
+                              visit_block: { title: 'Parking', kind: 'text', body: 'Park **here**.',
+                                             venue_scope: 'all' } }
+    end
+
+    it 'is sent for a box office user' do
+      box_office = FactoryBot.create(:user, is_box_office_user: true)
+      allow(controller).to receive(:current_user).and_return(box_office)
+
+      expect { send_visit_block_sample }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['success']).to be(true)
+    end
+
+    it 'is denied to a theater user, and sends nothing' do
+      allow(controller).to receive(:current_user).and_return(theater_user)
+
+      expect { send_visit_block_sample }.not_to(change { ActionMailer::Base.deliveries.count })
+      expect(response).to redirect_to(root_path)
+    end
+  end
+
   describe 'routing' do
     it 'routes a POST to create' do
       expect(post: '/admin/sample_emails').to route_to(controller: 'admin/sample_emails', action: 'create')
