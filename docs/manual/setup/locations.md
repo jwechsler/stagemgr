@@ -18,7 +18,7 @@ A **location** is a physical building. Each [venue](venues.md) -- a room or stag
 
 Exactly one location is the **home location**: your own building. Its address, pickup window and doors-open time are also the house facts printed on public order pages and in email wherever no particular performance is involved.
 
-A venue at any other location counts as **external**. On the public now-playing widgets, an external venue lists only the shows playing there in the next week or two, rather than always holding a slot for its current or next show. Patron emails for a performance away from the home location tell the patron where that performance is (see [What Patrons See](#what-patrons-see)).
+A venue at any other location counts as **external**. On the public now-playing widgets, an external venue lists only shows by the default theater or a co-production theater that are playing there now or open within the next two weeks, rather than always holding a slot for its current or next show. Patron emails for a performance away from the home location tell the patron where that performance is (see [What Patrons See](#what-patrons-see)).
 
 ## Creating a Location
 
@@ -105,7 +105,7 @@ In **confirmation and reminder emails** for an order with in-person tickets:
 - An **About your visit to *location name*** section, with the location's address followed by the blocks that apply to the performance's venue, in order. The section is left out when the location has no address and no applicable blocks, and for orders with only virtual or other non-in-person tickets.
 - The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office").
 - For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
-- The **Also playing** list shows up to three upcoming shows at the same location or by the same producing company (the default theater and co-production theaters count as one company), with shows at the same location first. A show at a different location is labelled with that location's name.
+- The **Also playing** list shows up to three upcoming shows, picked at random from every show at the order's location (whichever company presents it), every show by the default theater or a co-production theater at any location, and every show by the order's own company. A show at a different location is labelled with that location's name.
 
 Elsewhere:
 

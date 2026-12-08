@@ -132,4 +132,55 @@ RSpec.describe Venue, type: :model do
       expect(rows).to eq(4)
     end
   end
+
+  describe '#producing_now_playing' do
+    let(:venue) do
+      FactoryBot.create(:location, home: true) unless Location.home
+      FactoryBot.create(:venue, location: FactoryBot.create(:location))
+    end
+    let(:default_theater) { FactoryBot.create(:theater, theater_class: Theater::DEFAULT) }
+    let(:copro_theater) { FactoryBot.create(:theater, theater_class: Theater::COPRO) }
+    let(:visiting_theater) { FactoryBot.create(:theater, theater_class: Theater::VISITING) }
+    let(:playing_now) { dated(Date.current - 1.week, Date.current + 1.week) }
+
+    it 'is asked of a venue away from the home location' do
+      expect(venue).to be_external
+    end
+
+    it 'returns a Default theater production playing now' do
+      show = play(theater: default_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it 'returns a Co-production theater production playing now' do
+      show = play(theater: copro_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it "excludes a visiting company's production playing now" do
+      play(theater: visiting_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
+    end
+
+    it "returns a producing theater's production that opens within two weeks" do
+      show = play(theater: default_theater, **dated(Date.current + 5.days, Date.current + 5.weeks))
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it "excludes a producing theater's production that opens more than two weeks out" do
+      play(theater: default_theater, **dated(Date.current + 30.days, Date.current + 8.weeks))
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
+    end
+
+    it 'excludes a production of another production class' do
+      play(theater: default_theater, production_class: Production::OFF_TIME, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
+    end
+  end
 end

@@ -84,7 +84,7 @@ class VenuesController < ApplicationController
       # else next up) — they render in the festival block instead, and the
       # venue contributes no thumb of its own while the festival holds it.
       prods = if venue.external?
-                venue.now_playing(Production::PRIMETIME, Date.current.end_of_week + 1.week)
+                venue.producing_now_playing(Production::PRIMETIME)
               else
                 venue.now_playing_or_next_up(Production::PRIMETIME)
               end

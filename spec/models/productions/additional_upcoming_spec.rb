@@ -132,7 +132,7 @@ RSpec.describe 'Production.additional_upcoming_entries' do
     end
   end
 
-  describe "the order's location or company" do
+  describe 'the candidate pool' do
     it 'includes a show by another company at the order location' do
       order
       neighbour = eligible_production(theater: visiting_theater, venue: home_venue)
@@ -147,21 +147,21 @@ RSpec.describe 'Production.additional_upcoming_entries' do
       expect(Production.additional_upcoming_entries(order)).to include(touring)
     end
 
-    it 'excludes a show by another company at another location' do
+    it 'excludes a visiting company show at another location' do
       order
       stranger = eligible_production(theater: visiting_theater, venue: annex_venue)
 
       expect(Production.additional_upcoming_entries(order)).not_to include(stranger)
     end
 
-    it "pulls in a Co-production theater's show elsewhere for a producing theater's order" do
+    it "includes a Co-production theater's show at another location for a Default theater's order" do
       order
       copro_show = eligible_production(theater: copro_theater, venue: annex_venue)
 
       expect(Production.additional_upcoming_entries(order)).to include(copro_show)
     end
 
-    it "pulls in the default theater's show elsewhere for a Co-production theater's order" do
+    it "includes the Default theater's show at another location for a Co-production theater's order" do
       copro_order = order_for(theater: copro_theater, venue: home_venue)
       default_show = eligible_production(theater: default_theater, venue: annex_venue)
 
@@ -171,52 +171,51 @@ RSpec.describe 'Production.additional_upcoming_entries' do
     context 'for a visiting company order' do
       let(:order) { order_for(theater: visiting_theater, venue: home_venue) }
 
-      it "does not pull in the default theater's show at another location" do
+      it 'includes Default and Co-production shows at another location' do
         order
         default_show = eligible_production(theater: default_theater, venue: annex_venue)
+        copro_show = eligible_production(theater: copro_theater, venue: annex_venue)
 
-        expect(Production.additional_upcoming_entries(order)).not_to include(default_show)
+        expect(Production.additional_upcoming_entries(order)).to include(default_show, copro_show)
       end
 
       it "includes the visiting company's own show elsewhere and other companies' shows at its location" do
         order
         own_elsewhere = eligible_production(theater: visiting_theater, venue: annex_venue)
         neighbour = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+        expect(Production.additional_upcoming_entries(order)).to include(own_elsewhere, neighbour)
+      end
+
+      it "excludes a different visiting company's show at another location" do
+        order
         other_elsewhere = eligible_production(theater: other_visiting_theater, venue: annex_venue)
 
-        entries = Production.additional_upcoming_entries(order)
-
-        expect(entries).to include(own_elsewhere, neighbour)
-        expect(entries).not_to include(other_elsewhere)
+        expect(Production.additional_upcoming_entries(order)).not_to include(other_elsewhere)
       end
     end
 
-    it 'lists shows at the order location before shows elsewhere' do
+    it 'offers both the same-location show and the producing theater show elsewhere as candidates' do
       order
-      # Created first, so id order alone would list them first.
-      elsewhere_one = eligible_production(theater: default_theater, venue: annex_venue)
-      elsewhere_two = eligible_production(theater: default_theater, venue: annex_venue)
+      elsewhere = eligible_production(theater: default_theater, venue: annex_venue)
       here = eligible_production(theater: visiting_theater, venue: home_venue)
 
-      entries = Production.additional_upcoming_entries(order)
-
-      expect(entries.first).to eq(here)
-      expect(entries.drop(1)).to contain_exactly(elsewhere_one, elsewhere_two)
+      expect(Production.additional_upcoming_entries(order)).to contain_exactly(here, elsewhere)
     end
 
-    it 'lists annex shows first for an order at the annex' do
+    it 'offers both the annex show and the home show as candidates for an order at the annex' do
       annex_order = order_for(theater: default_theater, venue: annex_venue)
       at_home = eligible_production(theater: default_theater, venue: home_venue)
       at_annex = eligible_production(theater: visiting_theater, venue: annex_venue)
 
-      expect(Production.additional_upcoming_entries(annex_order)).to eq([at_annex, at_home])
+      expect(Production.additional_upcoming_entries(annex_order)).to contain_exactly(at_annex, at_home)
     end
   end
 
   describe 'an order with no performance' do
     let(:order) { FactoryBot.create(:flex_pass_order, address: address, skip_line_item: true) }
 
-    it 'uses the home location and the default theater' do
+    it 'uses the home location and the producing theaters' do
       expect(order.theater).to be_nil
 
       default_elsewhere = eligible_production(theater: default_theater, venue: annex_venue)
@@ -225,7 +224,7 @@ RSpec.describe 'Production.additional_upcoming_entries' do
 
       entries = Production.additional_upcoming_entries(order)
 
-      expect(entries).to eq([visiting_here, default_elsewhere])
+      expect(entries).to contain_exactly(visiting_here, default_elsewhere)
       expect(entries).not_to include(visiting_elsewhere)
       expect(Production.upcoming_location_for(order)).to eq(home_location)
     end
