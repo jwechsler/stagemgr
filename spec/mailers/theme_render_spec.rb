@@ -217,6 +217,40 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
       end
     end
 
+    describe 'the refunds and exchanges policy' do
+      it 'tells an order with no exchangeable ticket class that its tickets are non-refundable and non-exchangeable' do
+        ticket_order.ticket_line_items.each { |tli| tli.ticket_class.update!(exchangeable: false) }
+        order = ticket_order.reload
+        expect(order.ticket_line_items.map { |tli| tli.ticket_class.exchangeable? }).to all(be(false))
+
+        SiteTheme.with_theme('theaterwit') do
+          confirmation = OrderMailer.ticket_confirmation(order).body.decoded
+          reminder = OrderMailer.performance_reminder(order, nil, nil, true).body.decoded
+
+          expect(confirmation).to include('NON-REFUNDABLE and NON-EXCHANGEABLE.')
+          expect(reminder).to include('NON-REFUNDABLE and NON-EXCHANGEABLE.')
+        end
+      end
+
+      it 'tells an order holding an exchangeable ticket class only that its tickets are non-refundable' do
+        ticket_order.ticket_line_items.each { |tli| tli.ticket_class.update!(exchangeable: true) }
+        order = ticket_order.reload
+        expect(order.ticket_line_items).to be_present
+        expect(order.ticket_line_items.map { |tli| tli.ticket_class.exchangeable? }).to all(be(true))
+        expect(order.contains_exchangeable_tickets?).to be(true)
+
+        SiteTheme.with_theme('theaterwit') do
+          confirmation = OrderMailer.ticket_confirmation(order).body.decoded
+          reminder = OrderMailer.performance_reminder(order, nil, nil, true).body.decoded
+
+          [confirmation, reminder].each do |body|
+            expect(body).to include('NON-REFUNDABLE.')
+            expect(body).not_to include('NON-EXCHANGEABLE')
+          end
+        end
+      end
+    end
+
     it 'renders the host callout for a show the house only presented' do
       visiting = FactoryBot.create(:theater, name: 'Visiting Company', theater_class: Theater::VISITING)
       visiting_production = FactoryBot.create(:production, theater: visiting, venue: venue,
