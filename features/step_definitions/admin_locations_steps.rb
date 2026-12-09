@@ -3,6 +3,10 @@ Given(/^a location "([^"]*)" exists with venues "([^"]*)" and "([^"]*)"$/) do |n
   venue_names.each { |venue_name| FactoryBot.create(:venue, name: venue_name, location: location) }
 end
 
+Given(/^the home location is named "([^"]*)"$/) do |name|
+  (Location.home || FactoryBot.create(:location, home: true)).update!(name: name)
+end
+
 Given(/^the location "([^"]*)" has visit blocks "([^"]*)" and "([^"]*)"$/) do |name, *titles|
   location = Location.find_by!(name: name)
   titles.each { |title| FactoryBot.create(:visit_block, location: location, title: title) }

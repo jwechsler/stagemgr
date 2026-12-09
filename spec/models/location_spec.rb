@@ -52,14 +52,6 @@ RSpec.describe Location, type: :model do
       expect(location.errors[:doors_open_minutes_before]).to be_present
     end
 
-    it 'allows only one home location' do
-      FactoryBot.create(:location, home: true)
-      second = FactoryBot.build(:location, home: true)
-
-      expect(second).not_to be_valid
-      expect(second.errors[:home]).to be_present
-    end
-
     it 'lets the home location itself be saved again' do
       home = FactoryBot.create(:location, home: true)
       home.name = 'Renamed'
@@ -72,7 +64,7 @@ RSpec.describe Location, type: :model do
       home.home = false
 
       expect(home).not_to be_valid
-      expect(home.errors[:home]).to include('cannot be cleared; one location must be home')
+      expect(home.errors[:home]).to include('cannot be cleared; tick it on the location that should be home instead')
     end
 
     it 'creates a location that is not home' do
@@ -95,6 +87,59 @@ RSpec.describe Location, type: :model do
       FactoryBot.create(:location)
 
       expect(FactoryBot.build(:location)).to be_valid
+    end
+  end
+
+  describe 'moving home' do
+    it 'moves home to another location marked home' do
+      old_home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+
+      expect(other.update(home: true)).to be true
+
+      expect(old_home.reload.home).to be false
+      expect(Location.home).to eq(other)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'moves home to a new location created as home' do
+      old_home = FactoryBot.create(:location, home: true)
+      created = FactoryBot.create(:location, home: true)
+
+      expect(old_home.reload.home).to be false
+      expect(Location.home).to eq(created)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'just saves the first home when there is none yet' do
+      FactoryBot.create(:location)
+      first_home = FactoryBot.build(:location, home: true)
+
+      expect(first_home.save).to be true
+      expect(Location.home).to eq(first_home)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'leaves home where it was when the save fails' do
+      old_home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+
+      expect(other.update(home: true, name: '')).to be false
+
+      expect(old_home.reload.home).to be true
+      expect(other.reload.home).to be false
+      expect(Location.home).to eq(old_home)
+    end
+
+    it 'leaves the other home alone when the home location saves other changes' do
+      home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+      updated_at = other.reload.updated_at
+
+      home.update!(name: 'Renamed')
+
+      expect(other.reload.updated_at).to eq(updated_at)
+      expect(Location.home).to eq(home)
     end
   end
 

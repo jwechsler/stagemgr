@@ -69,6 +69,18 @@ RSpec.describe Admin::LocationsController, type: :controller do
 
         expect(response).to render_template(:new)
       end
+
+      it 'moves home to a new location created with home ticked' do
+        post :create, params: { location: valid_params[:location].merge(home: '1') }
+
+        created = Location.find_by!(name: 'Annex')
+        expect(response).to redirect_to(admin_location_path(created))
+        expect(flash[:notice]).to eq(
+          'Location was successfully created. Home location moved from Main Building to Annex.'
+        )
+        expect(Location.home).to eq(created)
+        expect(location.reload.home).to be false
+      end
     end
 
     describe 'PATCH #update' do
@@ -84,6 +96,34 @@ RSpec.describe Admin::LocationsController, type: :controller do
 
         expect(response).to render_template(:edit)
         expect(location.reload.pickup_point).to eq('box office')
+      end
+
+      it 'gives the plain notice when an ordinary field changes' do
+        patch :update, params: { id: location.id, location: { name: 'Renamed Building' } }
+
+        expect(flash[:notice]).to eq('Location was successfully updated.')
+        expect(location.reload.home).to be true
+      end
+
+      it 'moves home to a second location ticked home and names both in the notice' do
+        annex = FactoryBot.create(:location, name: 'Annex')
+        patch :update, params: { id: annex.id, location: { home: '1' } }
+
+        expect(response).to redirect_to(admin_location_path(annex))
+        expect(flash[:notice]).to eq(
+          'Location was successfully updated. Home location moved from Main Building to Annex.'
+        )
+        expect(annex.reload.home).to be true
+        expect(location.reload.home).to be false
+        expect(Location.where(home: true).count).to eq(1)
+      end
+
+      it 're-renders the form and keeps home when home is unticked on the home location' do
+        patch :update, params: { id: location.id, location: { home: '0' } }
+
+        expect(response).to render_template(:edit)
+        expect(response.body).to include('tick it on the location that should be home instead')
+        expect(location.reload.home).to be true
       end
     end
   end

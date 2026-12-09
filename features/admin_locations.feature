@@ -31,6 +31,17 @@ Feature: Administer locations and their visit information
       And I should see "Annex Building"
       And I should see "100 Side Street"
 
+  Scenario: Ticking home on another location moves home to it
+    Given the home location is named "Main Building"
+      And a location "Annex" exists with venues "Stage Two" and "Studio One"
+      And I am a box office user
+      And I am logged in
+      And I go to the admin location page for "Annex"
+      And I follow "Edit location"
+      And I check "This is our own building"
+      And I press "Update Location"
+     Then I should see "Location was successfully updated. Home location moved from Main Building to Annex."
+
   Scenario: Box office users can add a text block to a location
     Given a location "Annex" exists with venues "Stage Two" and "Studio One"
       And I am a box office user

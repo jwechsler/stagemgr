@@ -36,8 +36,9 @@ class Admin::LocationsController < Admin::ApplicationController
   def edit; end
 
   def create
+    previous_home = Location.home
     if @location.save
-      flash[:notice] = 'Location was successfully created.'
+      flash[:notice] = saved_notice('Location was successfully created.', previous_home)
       redirect_to admin_location_path(@location)
     else
       render action: 'new'
@@ -45,8 +46,9 @@ class Admin::LocationsController < Admin::ApplicationController
   end
 
   def update
+    previous_home = Location.home
     if @location.update(location_params)
-      flash[:notice] = 'Location was successfully updated.'
+      flash[:notice] = saved_notice('Location was successfully updated.', previous_home)
       redirect_to admin_location_path(@location)
     else
       render action: 'edit'
@@ -54,6 +56,13 @@ class Admin::LocationsController < Admin::ApplicationController
   end
 
   private
+
+  # The notice, plus a line naming both buildings when the save moved home.
+  def saved_notice(notice, previous_home)
+    return notice unless previous_home && previous_home != @location && @location.home?
+
+    "#{notice} Home location moved from #{previous_home.name} to #{@location.name}."
+  end
 
   def render_email_preview(kind)
     html = LocationEmailPreview.render(@location, params[:venue_id], kind, current_user.email)

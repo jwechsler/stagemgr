@@ -16,7 +16,7 @@ A **location** is a physical building. Each [venue](venues.md) -- a room or stag
 
 ### The Home Location
 
-Exactly one location is the **home location**: your own building. Its address, pickup window and doors-open time are also the house facts printed on public order pages and in email wherever no particular performance is involved.
+Exactly one location is the **home location**: your own building. Its address, pickup window and doors-open time are also the house facts printed on public order pages and in email wherever no particular performance is involved. To move it, tick **This is our own building** on the location that should be home and save; the box is cleared on the previous home location at the same time. It cannot simply be unticked on the current home location.
 
 A venue at any other location counts as **external**. On the public now-playing widgets, an external venue lists only shows by the default theater or a co-production theater that are playing there now or open within the next two weeks, rather than always holding a slot for its current or next show. Patron emails for a performance away from the home location tell the patron where that performance is (see [What Patrons See](#what-patrons-see)).
 
@@ -34,7 +34,7 @@ A venue at any other location counts as **external**. On the public now-playing 
 | **Pickup point** | Yes | Where tickets wait, as it reads in "Your tickets will be waiting at the ___". Defaults to "box office". |
 | **Pickup window** | No | When tickets can be collected, e.g. "ninety minutes before curtain". Left blank, the sentence is omitted. |
 | **Doors open (minutes before curtain)** | No | A whole number of minutes. Used by the built-in seating and admission block. |
-| **This is our own building** | No | Marks the home location. Only one location can have it; to move it, clear it on the current home location first. |
+| **This is our own building** | No | Marks the home location. Exactly one location has it. Ticking it on another location and saving moves home there; it cannot simply be cleared on the current home location. |
 
 4. Click **Create Location**
 
