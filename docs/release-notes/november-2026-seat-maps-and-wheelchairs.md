@@ -32,11 +32,9 @@ If someone calls back to clarify wheelchair needs, you can now update the ticket
 
 On a reserved-seating order's page, the Tickets box has a **Wheelchair:** line for each wheelchair, removable or overflow seat on the order. It says what's set for the seat now and gives you a button for each of the other two: **Remains in chair**, **Transfers** or **Not in use**. Remains in chair holds a seat in the block exactly as a booking does; the other two let it go back on sale. Every change goes into the order history, and anyone who can use Update seating on the order can use it. Our own seat maps (box office order entry and Change Seating) also show which open seats are removable or overflow; patrons never see that. A taken seat looks the same on our maps as on theirs, whoever has it.
 
-## Fixed separately: confirmation emails on mixed orders
+## Confirmation emails on mixed orders
 
 Confirmation emails failed for any order that mixed a wheelchair-tagged seat with an ordinary one. This has been going on for…. er a long long time.  Fixed now!
-
-————————
 
 As always, the manual has the details: Setup > Seat Maps ("Wheelchair Seats, Blocks and Overflow"), Seat Map Editor, and Ticketing > Seat Selection.
 
