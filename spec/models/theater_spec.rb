@@ -64,6 +64,29 @@ RSpec.describe Theater do
     end
   end
 
+  describe '.active' do
+    it 'returns Active theaters and excludes Inactive ones' do
+      open_house = FactoryBot.create(:theater, name: 'Scope Open House', status: Theater::ACTIVE)
+      dark_house = FactoryBot.create(:theater, name: 'Scope Dark House', status: Theater::INACTIVE)
+
+      expect(Theater.active).to include(open_house)
+      expect(Theater.active).not_to include(dark_house)
+    end
+  end
+
+  describe '.producing_first' do
+    it 'lists Default and Co-production theaters by name, then every other class by name' do
+      theaters = [
+        ['Sort Zeta', Theater::DEFAULT], ['Sort Gamma', Theater::RESIDENT],
+        ['Sort Alpha', Theater::COPRO], ['Sort Delta', Theater::GUESTARTIST],
+        ['Sort Beta', Theater::VISITING], ['Sort Mu', Theater::DEFAULT]
+      ].map { |name, klass| FactoryBot.create(:theater, name: name, theater_class: klass) }
+
+      expect(Theater.where(id: theaters.map(&:id)).producing_first.map(&:name))
+        .to eq(['Sort Alpha', 'Sort Mu', 'Sort Zeta', 'Sort Beta', 'Sort Delta', 'Sort Gamma'])
+    end
+  end
+
   describe 'associations' do
     it 'pairs special_offers with SpecialOffer#theater as its inverse' do
       expect(Theater.reflect_on_association(:special_offers).inverse_of.name).to eq(:theater)
