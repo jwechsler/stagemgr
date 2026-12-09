@@ -316,7 +316,7 @@ overrides them by deep merge.
 | `host_protocol` | `http` or `https` for those URLs |
 | `sub_uri` | Mount point when the app is **not** served from `/`, e.g. `/tickets`. Passed to ActionMailer as `:script_name`, so mail sent from a worker gets the prefix exactly once. **Leave it blank on a standalone install** |
 | `secure_root_url` | Absolute base for the links in the generated public calendar feed (`ResqueJobs::GenerateCalendar`) |
-| `static_cache_dir` | Where that generated calendar is written |
+| `static_cache_dir` | Directory the generated calendar is written to. Blank means `public/feeds`; a relative path is under the app root; an absolute path is used as is. With `public/feeds` the web server serves the file at `<sub_uri>/feeds/<file>` (for example `/tickets/feeds/performance_schedule.ics`, the filename being the `GenerateCalendar` args in `config/schedule.yml`). The directory is created on the first run and must be writable by the Resque worker |
 | `ext_site_wrapper` | Layout for the public order pages. `standalone` for a self-contained install; the name of an externally supplied layout when the app is integrated into the theater's full web site ([what that layout must contain](#site-wrapper-layouts)) |
 | `site_theme` | Directory under `sites/` holding this house's editorial copy. Commented out = generic copy ([Theming](theming.md)) |
 

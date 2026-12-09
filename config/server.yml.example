@@ -156,7 +156,9 @@ development:
   app_name: "StageMgrDEV"
   root_url:  "http://localhost"
   secure_root_url:  "http://localhost"
-  static_cache_dir: "/tmp/stagemgr-cache"
+  # Where the calendar feed (the GenerateCalendar job) is written. Relative paths are under
+  # the app root; public/feeds is served by the web server at <sub_uri>/feeds/.
+  static_cache_dir: "public/feeds"
   # Basic-auth password for /admin/resque. It is a secret, so it now lives in
   # ENV (RESQUE_ADMIN_PASSWORD, e.g. in .env) or in the encrypted credentials as
   # `resque_admin_password`. A value left here still works but warns at boot.
@@ -240,7 +242,9 @@ test:
 production:
   root_url:  "http://configure.yourserver.here/tickets"
   secure_root_url: "https://configure.yourserver.here/tickets"
-  static_cache_dir: "/var/www/stagemgr/tmp/cache"
+  # Where the calendar feed (the GenerateCalendar job) is written. Relative paths are under
+  # the app root; public/feeds is served by the web server at <sub_uri>/feeds/.
+  static_cache_dir: "public/feeds"
   # See the development block: set RESQUE_ADMIN_PASSWORD or the credential instead.
   # resque_admin_password: "changeme"
   my_emma:

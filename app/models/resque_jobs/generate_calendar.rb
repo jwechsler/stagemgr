@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
-# Writes the public, subscribable .ics of everything currently on sale into the
-# static cache directory, where the web server hands it out as a plain file.
+# Writes the public, subscribable .ics of everything currently on sale, where the
+# web server hands it out as a plain file. The directory is `static_cache_dir` from
+# config/server.yml: blank means public/feeds (served at <sub_uri>/feeds/), a
+# relative path is under the app root, an absolute path is used as is. It is
+# created if missing. The feed is written to a temporary file in that directory
+# and renamed into place, so a client never reads a half-written calendar.
 #
 # Times go out as UTC instants (the trailing `Z`), not as local times carrying a
 # TZID. That is deliberate: ri_cal answers a TZID by exporting a whole VTIMEZONE
@@ -12,10 +16,11 @@
 # clients that show a calendar-wide zone show ours.
 class GenerateCalendar
   DEFAULT_FILENAME = 'performances.ics'
+  DEFAULT_DIRECTORY = 'public/feeds'
+  # Read by the web server, which is not the worker's user.
+  FEED_PERMISSIONS = 0o644
 
-  def self.perform(path)
-    path = File.join(Rails.configuration.x.server_config['static_cache_dir'], path.presence || DEFAULT_FILENAME)
-
+  def self.perform(filename)
     cal = RiCal.Calendar do |cal|
       # The subscriber sees the calendar's name in their own calendar app, so it
       # names the house; the timezone is the application's, not a fixed city.
@@ -25,9 +30,30 @@ class GenerateCalendar
       upcoming_performances.each { |perf| add_event(cal, perf) }
     end
 
-    File.write(path, cal.to_s)
+    write_feed(cal.to_s, filename)
     nil
   end
+
+  # Only the basename of the scheduled filename is used, so it cannot point
+  # outside the feed directory.
+  def self.write_feed(content, filename)
+    target = File.join(feed_directory, File.basename(filename.presence || DEFAULT_FILENAME))
+    temp = "#{target}.#{Process.pid}.tmp"
+    begin
+      File.write(temp, content)
+      File.chmod(FEED_PERMISSIONS, temp)
+      File.rename(temp, target)
+    ensure
+      FileUtils.rm_f(temp)
+    end
+  end
+  private_class_method :write_feed
+
+  def self.feed_directory
+    configured = Rails.configuration.x.server_config['static_cache_dir'].presence || DEFAULT_DIRECTORY
+    Rails.root.join(configured).to_s.tap { |dir| FileUtils.mkdir_p(dir) }
+  end
+  private_class_method :feed_directory
 
   # Everything visible on an active production from the start of this month on.
   # The current month is included so that a subscriber still sees the run they
