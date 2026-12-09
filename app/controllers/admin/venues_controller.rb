@@ -37,8 +37,11 @@ class Admin::VenuesController < Admin::ApplicationController
 
   def destroy
     @venue = Venue.find(params[:id])
-    @venue.destroy
-    redirect_to admin_venues_url, notice: 'Successfully destroyed venue.'
+    if @venue.destroy
+      redirect_to admin_venues_url, notice: 'Successfully destroyed venue.'
+    else
+      redirect_to admin_venues_url, alert: @venue.errors.full_messages.to_sentence
+    end
   end
 
   private

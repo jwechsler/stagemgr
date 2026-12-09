@@ -247,8 +247,8 @@ class Production < ApplicationRecord
   # LEGACY (pre-Festival): sole caller was order_mailer/_also_playing, which now
   # uses #additional_upcoming_entries so an active festival occupies a single
   # lottery slot instead of one slot per member show. Kept for compatibility.
-  def self.additional_upcoming(order)
-    additional_upcoming_scope(order).limit(3)
+  def self.additional_upcoming(order, location: upcoming_location_for(order))
+    additional_upcoming_scope(order, location: location).limit(3)
   end
 
   # Same eligibility filters and rand-order as #additional_upcoming, but returns
@@ -257,10 +257,11 @@ class Production < ApplicationRecord
   # Festival (occupying a single lottery slot), later members of the same
   # festival are skipped, and members of an INACTIVE festival pass through as
   # plain productions. Returns a mixed [Production, Festival] list, capped at 3.
-  def self.additional_upcoming_entries(order)
+  # Pass +location+ when the caller has already resolved #upcoming_location_for.
+  def self.additional_upcoming_entries(order, location: upcoming_location_for(order))
     entries = []
     seen_festival_ids = []
-    additional_upcoming_scope(order).each do |production|
+    additional_upcoming_scope(order, location: location).each do |production|
       festival = production.festival
       if festival&.active?
         next if seen_festival_ids.include?(festival.id)
@@ -286,8 +287,8 @@ class Production < ApplicationRecord
   # the order's location, whichever theater presents it, plus every eligible
   # production by a producing theater (Default or Co-production) or by the
   # order's own theater, at any location.
-  def self.additional_upcoming_scope(order)
-    reach = additional_upcoming_reach(upcoming_location_for(order), upcoming_theater_ids_for(order))
+  def self.additional_upcoming_scope(order, location: upcoming_location_for(order))
+    reach = additional_upcoming_reach(location, upcoming_theater_ids_for(order))
     scope = Production.left_joins(:venue)
                       .where(additional_upcoming_eligibility(order))
                       .preload(:theater, venue: :location)

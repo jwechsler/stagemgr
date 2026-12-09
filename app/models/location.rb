@@ -15,6 +15,7 @@ class Location < ApplicationRecord
   validates :doors_open_minutes_before, numericality: { only_integer: true, greater_than_or_equal_to: 0 },
                                         allow_nil: true
   validate :only_one_home
+  validate :home_not_cleared, on: :update
 
   # The house's own building, or nil before one is set up.
   def self.home
@@ -37,5 +38,12 @@ class Location < ApplicationRecord
     return unless Location.where(home: true).where.not(id: id).exists?
 
     errors.add(:home, 'is already set on another location')
+  end
+
+  # Unticking home would leave the install with no home location.
+  def home_not_cleared
+    return unless home_changed?(from: true, to: false)
+
+    errors.add(:home, 'cannot be cleared; one location must be home')
   end
 end

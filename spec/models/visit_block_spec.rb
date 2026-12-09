@@ -267,6 +267,30 @@ RSpec.describe VisitBlock, type: :model do
       expect(positions(location)).to eq([second.id, first.id, third.id])
     end
 
+    it 'moves a block up when another block at the location is invalid, renumbering 1..n' do
+      first.update_columns(position: 10)
+      second.update_columns(position: 20, title: '')
+      third.update_columns(position: 30)
+
+      expect(second.reload).not_to be_valid
+      expect(third.move_up!).to be true
+      expect(positions(location)).to eq([first.id, third.id, second.id])
+      expect(VisitBlock.where(location: location).order(:position).pluck(:position)).to eq([1, 2, 3])
+    end
+
+    it 'moves a block down when another block names a venue at a different location' do
+      away_venue = FactoryBot.create(:venue, location: other_location)
+      VisitBlock.connection.execute(
+        "INSERT INTO visit_blocks_venues (visit_block_id, venue_id) VALUES (#{first.id}, #{away_venue.id})"
+      )
+      VisitBlock.where(location: location).update_all(position: 0)
+
+      expect(first.reload).not_to be_valid
+      expect(second.move_down!).to be true
+      expect(positions(location)).to eq([first.id, third.id, second.id])
+      expect(VisitBlock.where(location: location).order(:position).pluck(:position)).to eq([1, 2, 3])
+    end
+
     it "does not disturb another location's blocks" do
       away = [block(location: other_location), block(location: other_location)]
       away.last.update_columns(position: 5)

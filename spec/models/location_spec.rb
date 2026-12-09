@@ -67,6 +67,29 @@ RSpec.describe Location, type: :model do
       expect(home).to be_valid
     end
 
+    it 'refuses to clear home on the home location' do
+      home = FactoryBot.create(:location, home: true)
+      home.home = false
+
+      expect(home).not_to be_valid
+      expect(home.errors[:home]).to include('cannot be cleared; one location must be home')
+    end
+
+    it 'creates a location that is not home' do
+      FactoryBot.create(:location, home: true)
+      location = FactoryBot.create(:location, home: false)
+
+      expect(location).to be_valid
+      expect(location).to be_persisted
+    end
+
+    it 'still saves other changes to the home location' do
+      home = FactoryBot.create(:location, home: true)
+
+      expect(home.update(name: 'Renamed', pickup_point: 'front desk', doors_open_minutes_before: 30)).to be true
+      expect(home.reload.home).to be true
+    end
+
     it 'allows any number of locations that are not home' do
       FactoryBot.create(:location, home: true)
       FactoryBot.create(:location)

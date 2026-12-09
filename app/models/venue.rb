@@ -5,6 +5,11 @@ class Venue < ApplicationRecord
   belongs_to :location
   has_and_belongs_to_many :visit_blocks, join_table: 'visit_blocks_venues' # rubocop:disable Rails/HasAndBelongsToMany
 
+  # A visit block limited to this venue would otherwise be left invalid or,
+  # with its last venue gone, silently widened to every venue at the location.
+  before_destroy :keep_while_named_by_visit_blocks
+  validate :location_kept_while_named_by_visit_blocks, on: :update
+
   # SQL mirror of Production#first_playing_date before its 10-years-out default.
   FIRST_PLAYING_SQL = 'COALESCE(productions.first_preview_at, productions.press_opening_at, productions.opening_at)'.freeze
   # How far ahead a venue away from the home location looks for an opening.
@@ -48,6 +53,24 @@ class Venue < ApplicationRecord
   end
 
   private
+
+  def keep_while_named_by_visit_blocks
+    return unless visit_blocks.exists?
+
+    errors.add(:base, "Venue is named by visit blocks (#{visit_block_titles}). Edit those blocks first.")
+    throw :abort
+  end
+
+  def location_kept_while_named_by_visit_blocks
+    return unless location_id_changed? && visit_blocks.exists?
+
+    errors.add(:location, "can't change: the venue is named by visit blocks (#{visit_block_titles}). " \
+                          'Edit those blocks first.')
+  end
+
+  def visit_block_titles
+    visit_blocks.order(:position, :id).map(&:title).join(', ')
+  end
 
   def playing(candidates, production_class, through)
     candidates.select do |p|

@@ -212,6 +212,30 @@ RSpec.describe 'Production.additional_upcoming_entries' do
     end
   end
 
+  describe 'the location keyword' do
+    it 'draws from the location passed in rather than the order location' do
+      order
+      visiting_at_annex = eligible_production(theater: visiting_theater, venue: annex_venue)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      entries = Production.additional_upcoming_entries(order, location: annex)
+
+      expect(entries).to include(visiting_at_annex)
+      expect(entries).not_to include(visiting_at_home)
+    end
+
+    it 'uses the order location when no location is passed' do
+      order
+      visiting_at_annex = eligible_production(theater: visiting_theater, venue: annex_venue)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      entries = Production.additional_upcoming_entries(order)
+
+      expect(entries).to include(visiting_at_home)
+      expect(entries).not_to include(visiting_at_annex)
+    end
+  end
+
   describe 'an order with no performance' do
     let(:order) { FactoryBot.create(:flex_pass_order, address: address, skip_line_item: true) }
 

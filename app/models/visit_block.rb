@@ -101,7 +101,8 @@ class VisitBlock < ApplicationRecord
 
   def renumber(ordered)
     ordered.each.with_index(1) do |block, number|
-      block.update!(position: number) unless block.position == number
+      # Skips validations: a reorder must not depend on other blocks being valid.
+      block.update_columns(position: number, updated_at: Time.current) unless block.position == number
       self.position = number if block.id == id
     end
     clear_attribute_changes([:position])

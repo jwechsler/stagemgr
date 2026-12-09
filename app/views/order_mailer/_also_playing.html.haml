@@ -1,12 +1,13 @@
 -#
-  Up to three upcoming shows at the order's location or by its producing
-  company, those at the order's location first. The heading names the location
+  Up to three upcoming shows, drawn at random from those at the order's
+  location (any company) plus those by a Default or Co-production theater, or
+  by the order's own theater, at any location. The heading names the location
   only when every show listed is there (a festival does not count against it);
   a show elsewhere says where it is. Nothing renders when there is nothing to
   list.
 :ruby
-  entries = Production.additional_upcoming_entries(order)
   location = Production.upcoming_location_for(order)
+  entries = Production.additional_upcoming_entries(order, location: location)
   all_at_location = location && entries.grep(Production).all? do |production|
     production.venue&.location_id == location.id
   end

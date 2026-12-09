@@ -53,6 +53,48 @@ RSpec.describe Admin::VenuesController, type: :controller do
     end
   end
 
+  describe 'DELETE #destroy' do
+    # Ability grants no role :destroy on Venue, so the spec grants it to reach the action.
+    before do
+      ability = Ability.new(box_office_user).tap { |granted| granted.can :destroy, Venue }
+      allow(controller).to receive(:current_ability).and_return(ability)
+    end
+
+    it 'refuses to destroy a venue named by a visit block and names the block in the alert' do
+      FactoryBot.create(:visit_block, location: location, title: 'Stage elevator', venues: [stage])
+
+      delete :destroy, params: { id: stage.id }
+
+      expect(response).to redirect_to(admin_venues_url)
+      expect(flash[:alert]).to include('Stage elevator')
+      expect(Venue.exists?(stage.id)).to be true
+    end
+
+    it 'destroys a venue no visit block names' do
+      FactoryBot.create(:visit_block, location: location, title: 'Parking help')
+
+      delete :destroy, params: { id: studio.id }
+
+      expect(response).to redirect_to(admin_venues_url)
+      expect(flash[:notice]).to eq('Successfully destroyed venue.')
+      expect(Venue.exists?(studio.id)).to be false
+    end
+  end
+
+  describe 'PATCH #update' do
+    it 're-renders the form and keeps the location of a venue named by a visit block' do
+      FactoryBot.create(:visit_block, location: location, title: 'Stage elevator', venues: [stage])
+      annex = FactoryBot.create(:location, name: 'Annex')
+
+      patch :update, params: { id: stage.id, venue: { location_id: annex.id } }
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:edit)
+      expect(response.body).to include('Stage elevator')
+      expect(stage.reload.location).to eq(location)
+    end
+  end
+
   describe 'GET #index as datatable JSON' do
     include DatatableRowIdParams
 

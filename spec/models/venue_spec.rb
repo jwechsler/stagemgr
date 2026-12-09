@@ -57,6 +57,40 @@ RSpec.describe Venue, type: :model do
     end
   end
 
+  describe 'when visit blocks name the venue' do
+    let(:sibling) { FactoryBot.create(:venue, location: venue.location) }
+    let(:annex) { FactoryBot.create(:location) }
+    let!(:block) { FactoryBot.create(:visit_block, location: venue.location, title: 'Stage elevator', venues: [venue]) }
+
+    it 'refuses to destroy a venue a block is limited to and names the block' do
+      expect(venue.destroy).to be false
+      expect(Venue.exists?(venue.id)).to be true
+      expect(block.reload.venues).to include(venue)
+      expect(venue.errors.full_messages.to_sentence).to include('Stage elevator')
+    end
+
+    it 'refuses to move a venue a block is limited to to another location' do
+      venue.location = annex
+
+      expect(venue).not_to be_valid
+      expect(venue.errors[:location].join).to include('Stage elevator')
+    end
+
+    it 'destroys a venue no block is limited to, even with a block for all venues at the location' do
+      FactoryBot.create(:visit_block, location: sibling.location, title: 'Parking')
+
+      expect(sibling.destroy).to be_truthy
+      expect(Venue.exists?(sibling.id)).to be false
+    end
+
+    it 'moves a venue no block is limited to, even with a block for all venues at the location' do
+      FactoryBot.create(:visit_block, location: sibling.location, title: 'Parking')
+
+      expect(sibling.update(location: annex)).to be true
+      expect(sibling.reload.location).to eq(annex)
+    end
+  end
+
   describe '#external?' do
     it 'is false for a venue at the home location' do
       home = FactoryBot.create(:location, home: true)
