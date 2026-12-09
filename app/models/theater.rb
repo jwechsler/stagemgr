@@ -13,6 +13,16 @@ class Theater < ApplicationRecord
   # Markdown donation appeals may use these; each expands to a theater name.
   DONATION_APPEAL_PLACEHOLDERS = %w[theater company].freeze
   DEFAULT_DONATION_APPEAL = 'Yes! I love {{theater}}. Please add a tax-deductible contribution to this order.'.freeze
+  PRODUCING_CLASSES = [DEFAULT, COPRO].freeze
+
+  scope :active, -> { where(status: ACTIVE) }
+  # Default and Co-production theaters first, then every other class; each group by name.
+  scope :producing_first, lambda {
+    producing = arel_table[:theater_class].in(PRODUCING_CLASSES)
+    group_rank = Arel::Nodes::Case.new.when(producing).then(0).else(1)
+    order(group_rank, :name)
+  }
+
   validates :theater_class, inclusion: { :in => THEATER_CLASSES }
   validates :status,        inclusion: { :in => THEATER_STATUSES }
   validates :name, uniqueness: true

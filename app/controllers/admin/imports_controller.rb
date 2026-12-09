@@ -20,7 +20,7 @@ class Admin::ImportsController < Admin::ApplicationController
     @bulk_flex_pass_orders_import = FileStore.new
     @donor_import = FileStore.new
     @donor_import.format = FileStore::DONATION_LEVELS_IMPORT_FORMAT
-    @theaters = Theater.all.accessible_by(current_ability).where(status: Theater::ACTIVE)
+    @theaters = Theater.accessible_by(current_ability).active.producing_first
     @payment_types = ExternalPaymentType.order(:display_name)
     respond_to do |format|
       format.html # index.html.erb
