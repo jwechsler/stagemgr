@@ -22,6 +22,13 @@ Under `all:` in `config/server.yml`. Every key may be left blank -- the sentence
 that would have used it is omitted rather than printed empty, so a house with no
 phone number simply never shows a "call us" line.
 
+Four of the keys are facts about the building: `street_address`,
+`city_state_zip`, `pickup_window_text` and `doors_open_minutes_before`.
+`TheaterInfo` reads each of them from the **home location** (Options >
+Locations, see [Locations](../setup/locations.md)) when one exists and has a
+value for it, and falls back to this block key by key. Once the home location is
+filled in, these four config keys only matter as a fallback.
+
 | Key | Meaning | Blank falls back to |
 |---|---|---|
 | `phone` | Box office phone, printed on order pages and in mail | the sentence is omitted |
@@ -29,7 +36,7 @@ phone number simply never shows a "call us" line.
 | `city_state_zip` | City/state/postcode line | -- |
 | `pickup_window_text` | How the box office describes when tickets can be collected, e.g. "ninety minutes before curtain" | the sentence is omitted |
 | `doors_open_minutes_before` | Minutes before curtain the house opens (an integer, or a string of digits) | the sentence is omitted |
-| `website_url` | Marketing site | the Default theater row's `url` from the admin form |
+| `website_url` | The theater's web site | the Default theater row's `url` from the admin form |
 | `facebook_url`, `twitter_url`, `instagram_url` | Social links; each button appears only if its URL is set | the button is omitted |
 | `logo_url` | **Absolute** URL of a logo for email -- email clients cannot fetch this app's assets | the Default theater's uploaded logo, then the house name as text |
 | `mailing_list_blurb` | One sentence under the mailing-list opt-in checkbox | the sentence is omitted |
@@ -111,6 +118,7 @@ deliberately close to empty:
 sites/myhouse/
 ├── README.md            how to override something, and what not to
 ├── views/.keep          shadows app/views/, same relative paths
+├── visit_blocks.yml     visit information to seed the home location with
 ├── locales/en.yml       loaded last, so these keys win (all commented out)
 └── images/.keep         source-of-truth artwork, NOT served
 ```
@@ -131,6 +139,28 @@ sites/myhouse/
     ran `setup:site` is not using the theme yet -- `setup:doctor` will still say
     "site_theme not set". Restart (`docker compose restart stagemgr`) and the
     boot log says `[SiteTheme] 'myhouse' active`.
+
+### Visit information
+
+The visit information patrons receive in confirmation and reminder emails
+(getting here, parking, seating, anything else about the building) is the one
+kind of house copy that lives in the database, not in the theme: it is the
+[visit information blocks](../setup/locations.md#visit-information-blocks) of
+each location, edited by staff under **Options > Locations**. Rooms in
+different buildings need different copy, and the box office keeps it current.
+
+A theme may ship `sites/<slug>/visit_blocks.yml` to seed the home location's
+blocks. The file format is documented in the header of
+`sites/example/visit_blocks.yml`. Load it with:
+
+```sh
+bundle exec rake setup:visit_blocks
+```
+
+The task needs a home location and the configured `site_theme`. It loads the
+file only when the home location has no blocks yet and never overwrites
+existing ones; after that, edit the blocks in the admin screens. The whole file
+is validated before anything is created, so a bad file changes nothing.
 
 ### The override rule
 
@@ -177,7 +207,7 @@ clients only.
 
 A ticket class's [admission](../productions/ticket-classes.md#admission-how-patrons-attend) (in person, virtual/streaming, or other) decides which parts of the confirmation, reminder and followup emails render. That decision is made in the **generic composing templates**, not in the partials themes usually override:
 
-- The visit partials (`_transportation_instructions`, `_dining_recommendations`, `_seating_policy`, `_amenities`) are not rendered for an order with no in-person tickets. An override of them doesn't need any admission logic, and existing overrides keep working unchanged.
+- The "About your visit" section, including `_seating_policy`, is not rendered for an order with no in-person tickets. An override of `_seating_policy` doesn't need any admission logic. It receives `order` and `location` (the performance's location, whose `doors_open_minutes_before` it prints) as locals.
 - The admission-specific wording lives in small leaf partials under `order_mailer/`, which are the override points:
 
 | Partial | What it says |
@@ -221,7 +251,7 @@ Themes serve no assets. `sites/<slug>/images/` keeps the artwork of record (a
 signature, a logo) versioned alongside the copy that uses it -- nothing serves
 it. Email clients cannot fetch anything from this application, so image URLs in
 mail must be absolute and publicly reachable: set `theater: logo_url:` and
-`theater: signature_image_url:` to URLs on your marketing site, or hard-code an
+`theater: signature_image_url:` to URLs on your own web site, or hard-code an
 absolute URL in a theme partial.
 
 ## Testing a theme

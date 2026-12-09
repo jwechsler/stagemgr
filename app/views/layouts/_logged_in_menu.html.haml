@@ -72,6 +72,8 @@
                       =link_to "Manage Payment Types", admin_payment_types_path
                   - if Lgl.enabled? && can?(:manage, :lgl_sync)
                     %li= link_to('LGL Sync', admin_lgl_sync_path)
+                  - if can? :edit, Location
+                    %li= link_to('Locations', admin_locations_path)
                   - if (can? :edit, Venue) then
                     %li= link_to('Venues', admin_venues_path)
                   - if (can? :edit, ServiceItemTemplate) then

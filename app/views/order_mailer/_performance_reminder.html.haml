@@ -14,5 +14,5 @@
 
 %p
   %i
-    - unless order.performance.production.treat_as_special_event? || !order.attends_in_person?
+    - if order.attends_in_person?
       See you at the theater!

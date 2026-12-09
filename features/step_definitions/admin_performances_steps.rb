@@ -63,6 +63,7 @@ Given(/^a theater with reserved seating exists$/) do
   # Create venue (venues are not directly associated with theaters)
   @venue = Venue.find_or_create_by!(name: 'Main Venue') do |v|
     v.ordinal_sort = 1
+    v.location = Location.home || Location.create!(name: 'Main Building', home: true)
   end
 
   # Create or get seat map
@@ -212,6 +213,7 @@ Given(/^a general admission production "(.*?)" exists$/) do |production_name|
   )
   venue = Venue.find_or_create_by!(name: 'Main Venue') do |v|
     v.ordinal_sort = 1
+    v.location = Location.home || Location.create!(name: 'Main Building', home: true)
   end
 
   # Create production WITHOUT a seat map (general admission)

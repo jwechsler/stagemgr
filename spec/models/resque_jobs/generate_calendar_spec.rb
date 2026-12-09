@@ -206,4 +206,59 @@ RSpec.describe GenerateCalendar do
       end
     end
   end
+
+  # The event's LOCATION is "Venue, Location, address", dropping the location's
+  # name when it repeats the venue's and the address when there is none.
+  describe 'event location' do
+    let(:at) { Time.zone.local(2099, 6, 15, 19, 30) }
+
+    def create_performance_at(venue)
+      production = FactoryBot.create(:production, name: 'Hamlet', theater: house, venue: venue)
+      FactoryBot.create(:performance, production: production, performance_date: at.to_date, performance_time: at)
+    end
+
+    # LOCATION values, with ri_cal's line folding and comma escaping undone.
+    def event_locations
+      generate.gsub(/\r?\n[ \t]/, '').scan(/^LOCATION:(.*?)\r?$/).flatten.map { |value| value.gsub('\\,', ',') }
+    end
+
+    def venue_in(location_attrs, venue_name: 'Studio')
+      FactoryBot.create(:venue, name: venue_name, location: FactoryBot.create(:location, **location_attrs))
+    end
+
+    it 'names the venue alone when its location shares its name and has no address' do
+      create_performance_at(venue_in({ name: 'Studio' }))
+
+      expect(event_locations).to eq(['Studio'])
+    end
+
+    it 'names the venue and its address when the location shares its name' do
+      create_performance_at(venue_in({ name: 'Studio', street_address: '5 Far St', city_state_zip: 'Elsewhere, IL 60000' }))
+
+      expect(event_locations).to eq(['Studio, 5 Far St, Elsewhere, IL 60000'])
+    end
+
+    it 'names the venue and a differently named location with no address' do
+      create_performance_at(venue_in({ name: 'Annex Hall' }))
+
+      expect(event_locations).to eq(['Studio, Annex Hall'])
+    end
+
+    it 'names the venue, the location and its address' do
+      create_performance_at(venue_in({ name: 'Annex Hall', street_address: '5 Far St',
+                                       city_state_zip: 'Elsewhere, IL 60000' }))
+
+      expect(event_locations).to eq(['Studio, Annex Hall, 5 Far St, Elsewhere, IL 60000'])
+    end
+
+    it 'leaves the location unset for a production with no venue' do
+      performance = create_performance_at(venue_in({ name: 'Annex Hall' }))
+      performance.production.update_column(:venue_id, nil)
+
+      ics = generate
+
+      expect(ics.scan('BEGIN:VEVENT').size).to eq(1)
+      expect(ics).not_to include('LOCATION')
+    end
+  end
 end

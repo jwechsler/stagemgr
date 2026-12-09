@@ -1,0 +1,14 @@
+= simple_form_for [:admin, location] do |f|
+  .grid-x.grid-padding-x
+    .cell.small-12.medium-8
+      = f.input :name
+      = f.input :street_address
+      = f.input :city_state_zip, label: "City, state and ZIP"
+      = f.input :pickup_point, hint: "Where tickets wait, as it reads in \"Your tickets will be waiting at the ___\""
+      = f.input :pickup_window_text, label: "Pickup window", hint: "e.g. ninety minutes before curtain"
+      = f.input :doors_open_minutes_before, label: "Doors open (minutes before curtain)"
+      - home_hint = "Exactly one location is the home building. Ticking this on another location moves home to it."
+      - home_hint += " Venues at any other location count as external."
+      = f.input :home, label: "This is our own building", hint: home_hint
+
+  = f.button :submit, class: 'button'

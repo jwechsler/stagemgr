@@ -1,0 +1,9 @@
+= content_for :title do
+  = @location.name_was
+= content_for :breadcrumbs do
+  - crumbs = [{ label: "Locations", path: admin_locations_path }, { label: @location.name_was }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    = render 'form', location: @location

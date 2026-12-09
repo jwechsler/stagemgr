@@ -207,12 +207,6 @@ class Production < ApplicationRecord
     Production.performing_classes.include?(production_class)
   end
 
-  # Indicates whether this production should be treated as a special event
-  # for email notification purposes - avoiding location-specific content
-  def treat_as_special_event?
-    production_class.eql?(Production::EXTERNAL) || production_class.eql?(Production::CONFERENCE)
-  end
-
   # placeholder for email list management through plugin engine
   def attendees_on_email_list
     {}
@@ -253,8 +247,8 @@ class Production < ApplicationRecord
   # LEGACY (pre-Festival): sole caller was order_mailer/_also_playing, which now
   # uses #additional_upcoming_entries so an active festival occupies a single
   # lottery slot instead of one slot per member show. Kept for compatibility.
-  def self.additional_upcoming(order)
-    additional_upcoming_scope(order).limit(3)
+  def self.additional_upcoming(order, location: upcoming_location_for(order))
+    additional_upcoming_scope(order, location: location).limit(3)
   end
 
   # Same eligibility filters and rand-order as #additional_upcoming, but returns
@@ -263,10 +257,11 @@ class Production < ApplicationRecord
   # Festival (occupying a single lottery slot), later members of the same
   # festival are skipped, and members of an INACTIVE festival pass through as
   # plain productions. Returns a mixed [Production, Festival] list, capped at 3.
-  def self.additional_upcoming_entries(order)
+  # Pass +location+ when the caller has already resolved #upcoming_location_for.
+  def self.additional_upcoming_entries(order, location: upcoming_location_for(order))
     entries = []
     seen_festival_ids = []
-    additional_upcoming_scope(order).each do |production|
+    additional_upcoming_scope(order, location: location).each do |production|
       festival = production.festival
       if festival&.active?
         next if seen_festival_ids.include?(festival.id)
@@ -281,15 +276,60 @@ class Production < ApplicationRecord
     entries.first(3)
   end
 
-  def self.additional_upcoming_scope(order)
-    Production.where("closing_at > :after_date and opening_at < :future_date and status in (:visible) and production_class in (:visible_classes) and not exists (select * from performances where status!='Inactive' and performances.production_id = productions.id and performances.id in (select performance_id from orders where address_id = :order_address))",
-                     { :visible => Production.visible_statuses,
-                       :visible_classes => [Production::PRIMETIME],
-                       :after_date => Time.current.end_of_week,
-                       :future_date => (Time.now + 3.month),
-                       :order_address => order.address.id }).order(Rails.configuration.x.rand_clause)
+  # The location the "Also playing" sidebar is about: where the order's
+  # performance is, or the home location when the order has no performance or
+  # its production has no venue. Nil only when no home location is set up.
+  def self.upcoming_location_for(order)
+    VisitInformation.for(order).location || Location.home
+  end
+
+  # Candidates form one pool in random order: every eligible production at
+  # the order's location, whichever theater presents it, plus every eligible
+  # production by a producing theater (Default or Co-production) or by the
+  # order's own theater, at any location.
+  def self.additional_upcoming_scope(order, location: upcoming_location_for(order))
+    reach = additional_upcoming_reach(location, upcoming_theater_ids_for(order))
+    scope = Production.left_joins(:venue)
+                      .where(additional_upcoming_eligibility(order))
+                      .preload(:theater, venue: :location)
+    scope = scope.where(reach) if reach
+    scope.order(Rails.configuration.x.rand_clause)
   end
   private_class_method :additional_upcoming_scope
+
+  def self.additional_upcoming_eligibility(order)
+    [<<~SQL.squish,
+      productions.closing_at > :after_date and productions.opening_at < :future_date
+      and productions.status in (:visible) and productions.production_class in (:visible_classes)
+      and not exists (select * from performances where performances.status != 'Inactive'
+        and performances.production_id = productions.id
+        and performances.id in (select performance_id from orders where address_id = :order_address))
+    SQL
+     { :visible => Production.visible_statuses,
+       :visible_classes => [Production::PRIMETIME],
+       :after_date => Time.current.end_of_week,
+       :future_date => 3.months.from_now,
+       :order_address => order.address.id }]
+  end
+  private_class_method :additional_upcoming_eligibility
+
+  # Every producing theater (Default and Co-production), plus the order's own
+  # theater when it has one.
+  def self.upcoming_theater_ids_for(order)
+    producing_ids = Theater.where(theater_class: [Theater::DEFAULT, Theater::COPRO]).pluck(:id)
+    (producing_ids + [order.theater_id]).compact.uniq
+  end
+  private_class_method :upcoming_theater_ids_for
+
+  # Arel condition: at a venue of +location+ OR by one of +theater_ids+.
+  # Nil (no restriction) when neither is known.
+  def self.additional_upcoming_reach(location, theater_ids)
+    conditions = []
+    conditions << Venue.arel_table[:location_id].eq(location.id) if location
+    conditions << arel_table[:theater_id].in(theater_ids) if theater_ids.any?
+    conditions.reduce { |reach, condition| reach.or(condition) }
+  end
+  private_class_method :additional_upcoming_reach
 
   def self.running_week_of(check_date)
     start_of_week = check_date.beginning_of_week

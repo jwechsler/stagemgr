@@ -44,6 +44,7 @@ produces. `bin/docker-entrypoint` runs it on every container start.
 | `setup:admin` | yes | Creates or updates the first administrator (`ADMIN_EMAIL`/`ADMIN_PASSWORD` skip the prompts) |
 | `setup:theater` | yes | Creates the first theater and venue and associates the administrator |
 | `setup:payments` | yes | Prompts for Stripe keys and writes them to `.env` |
+| `setup:visit_blocks` | yes | Loads the site theme's `visit_blocks.yml` into the home location's visit information blocks, once; skips if the location already has blocks ([Theming](theming.md#visit-information)). Not part of the wizard |
 | `setup:demo_data` | yes | One sample production with performances, ticket classes and allocations |
 | `setup:doctor` | yes | Health check; exits 1 on problems |
 | `setup:wizard` | yes | All of the above, interactively, in order |
@@ -368,6 +369,14 @@ may be left blank: the sentence that would have used it is omitted rather than
 printed empty. Anything with a *voice* to it belongs in a
 [site theme](theming.md) instead. The full key list, with fallbacks, is in
 [Theming → the `theater:` block](theming.md#the-theater-block).
+
+The four building facts -- `street_address`, `city_state_zip`,
+`pickup_window_text` and `doors_open_minutes_before` -- are read from the
+**home location** in the database when it has a value, and from this block
+otherwise, key by key. `setup:theater` (and so the wizard) creates the home
+location, named after the default theater, when the first venue is set up;
+fill in its address and pickup details under **Options > Locations**
+([Locations](../setup/locations.md)).
 
 !!! warning "The house's name is not a key here"
     It is the `name` of the **Default theater row** in the database, so the one

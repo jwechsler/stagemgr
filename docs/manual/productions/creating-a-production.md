@@ -81,6 +81,8 @@ Categorizes the type of event for reporting and display purposes.
 | **Class** | Workshops, educational events |
 | **External** | Events managed outside the venue |
 
+The class does not change patron emails: the visit information a patron receives follows the venue's [location](../setup/locations.md).
+
 ## Form Fields: Run Dates
 
 These dates are **required** when the status is Active or Presale.

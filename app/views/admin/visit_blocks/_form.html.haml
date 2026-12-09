@@ -1,0 +1,39 @@
+:ruby
+  kind_hint = "The built-in block prints the standard seating and late-arrival rules and has no text of its own."
+  kind_labels = { VisitBlock::TEXT => "Text", VisitBlock::SEATING_POLICY => "Seating and admission (built in)" }
+  venues = location.venues.order(:name)
+= simple_form_for [:admin, location, visit_block] do |f|
+  .grid-x.grid-padding-x
+    .cell.small-12.medium-8
+      = f.input :title
+      - if visit_block.new_record?
+        = f.input :kind, collection: kind_labels.invert, include_blank: false, hint: kind_hint
+      - else
+        %p
+          %b Kind:
+          = kind_labels[visit_block.kind]
+      - unless visit_block.persisted? && visit_block.seating_policy?
+        - sample = { kind: 'visit_block', location_id: location.id, visit_block_id: visit_block.id }.compact
+        = f.input :body, as: :markdown, preview: 'email_site', label: "Text", input_html: { rows: 6 }, sample: sample
+
+      %fieldset.visit-block-venues
+        %legend Applies to
+        - if venues.any?
+          = f.radio_button :venue_scope, VisitBlock::ALL_VENUES
+          = f.label :venue_scope, "All venues at #{location.name}", value: VisitBlock::ALL_VENUES
+          %br
+          = f.radio_button :venue_scope, VisitBlock::SOME_VENUES
+          = f.label :venue_scope, "Only:", value: VisitBlock::SOME_VENUES
+          .visit-block-venues__list
+            = f.collection_check_boxes :venue_ids, venues, :id, :name do |b|
+              = b.check_box
+              = b.label
+              %br
+          = f.error :venues
+        - else
+          %p
+            #{location.name} has no venues yet. This block will apply to venues added
+            to it later.
+
+  = f.button :submit, class: 'button'
+  = link_to "Cancel", admin_location_path(location, anchor: 'visit-blocks'), class: 'button secondary'

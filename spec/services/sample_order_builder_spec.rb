@@ -50,6 +50,13 @@ RSpec.describe SampleOrderBuilder, type: :service do
       end
     end
 
+    # A Time.zone value was shifted on save and read back as 1:30 AM under TZ=UTC.
+    it "stores the sample curtain as 7:30 PM whatever the process time zone" do
+      SampleOrderBuilder.with_sample_order(theater, recipient_email) do |order|
+        expect(order.performance.reload.performance_time.strftime('%l:%M %p')).to eq(' 7:30 PM')
+      end
+    end
+
     it "builds the order with PROCESSED status" do
       SampleOrderBuilder.with_sample_order(theater, recipient_email) do |order|
         expect(order.status).to eq(Order::PROCESSED)

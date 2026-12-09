@@ -1,12 +1,16 @@
 -# Overrides app/views/order_mailer/_seating_policy.html.haml.
 -# Theater Wit's house rules in its own voice, kept verbatim -- including the
--# tears and recriminations, which are load-bearing. The two FACTS in it (doors
--# and phone) are read from the `theater:` block so there is still only one
--# place to change them.
+-# tears and recriminations, which are load-bearing. The two FACTS in it are
+-# read from their one source: doors from the `location` local (the venue's
+-# Location), phone from the `theater:` block. Without a doors value the doors
+-# sentence is left out.
 %h5 Seating and Admission
 - unless order.performance.production.has_reserved_seating?
   %p
-    All seating is general admission. Each show opens its doors #{pluralize(theater_info.doors_open_minutes_before, 'minute')} before curtain time. Our houses are intimate with excellent sightlines, but if you are concerned, you may want to show up on the earlier side for your pick of seats.
+    All seating is general admission.
+    - if location.doors_open_minutes_before.present?
+      Each show opens its doors #{pluralize(location.doors_open_minutes_before, 'minute')} before curtain time.
+    Our houses are intimate with excellent sightlines, but if you are concerned, you may want to show up on the earlier side for your pick of seats.
     - if order.special_request.blank?
       If you have any special seating requests (wheelchair accessibility, stairs, etc.), please call us at #{theater_info.phone} and we'll do our best to make sure you're taken care of.
     - else

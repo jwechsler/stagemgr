@@ -9,6 +9,13 @@ reviewed, and it should promote with a git branch like every other change —
 rather than being edited live in a database or dropped onto a server at deploy
 time, where nobody can diff it.
 
+The one exception is **visit information** — getting here, parking, seating,
+anything else patrons are told about the building. That differs from room to
+room and the box office keeps it current, so it lives in the database as the
+visit information blocks of each location, edited by staff under Locations in
+the admin screens. A theme can only seed it (see
+[Visit information](#visit-information) below).
+
 ## Creating one
 
 ```sh
@@ -36,6 +43,7 @@ sites/myhouse/
 ├── views/               shadows app/views/, same relative paths
 │   ├── shared/_house_thanks_line.html.haml
 │   └── order_mailer/…
+├── visit_blocks.yml     seeds the home location's visit information (optional)
 ├── locales/en.yml       loaded last, so these keys win
 └── images/              source-of-truth artwork, NOT served (see below)
 ```
@@ -83,10 +91,12 @@ such partials are extracted later in this branch for exactly this reason.
 
 A ticket class's `admission` (in person, virtual/streaming, or other) decides
 which parts of the confirmation, reminder and followup emails render. The
-generic composing templates make that decision, so the visit advice partials
-(`_transportation_instructions`, `_dining_recommendations`, `_seating_policy`,
-`_amenities`) are simply not rendered for an order with no in-person tickets and
-need no admission logic of their own. The admission-specific wording is in three
+generic composing templates make that decision, so the "About your visit"
+section — the location's visit information blocks, including the built-in
+seating block that renders `_seating_policy` — is simply not rendered for an
+order with no in-person tickets, and an override of `_seating_policy` needs no
+admission logic of its own. That partial receives `order` and `location` (the
+performance's location) as locals. The admission-specific wording is in three
 small leaf partials under `order_mailer/`, which are the override points:
 
 - `_in_person_ticket_summary` — "We have N tickets reserved… waiting at the box
@@ -103,7 +113,7 @@ Three tiers, in order of preference:
 
 | Kind of string | Where it belongs | Example |
 |---|---|---|
-| A **fact** | the `theater:` block of `config/server.yml` | phone, street address, doors-open time, social URLs, ticket-pickup window |
+| A **fact** | the `theater:` block of `config/server.yml` (building facts: the home location) | phone, social URLs; street address, doors-open time and ticket-pickup window come from the home location, with the config keys as fallback |
 | A **proper noun** | nothing — it is already `TheaterInfo#name` | "Thank you for supporting *Wilma Theater*" |
 | **Editorial copy** | a theme view override | "…and the many storefront theaters that make our home so special" |
 
@@ -111,10 +121,31 @@ Reach for a theme override only for the third. Facts are read on nearly every
 public page and in nearly every email, and a config key means one place to
 change a phone number instead of a grep across a theme.
 
+Visit information sits outside the three tiers: it is editorial, but it belongs
+to a building rather than to the house, so it is data — the visit information
+blocks of each location — and not a theme view.
+
 ⚠️ **The house name is database-driven.** It is the `name` of the Default
 theater row, not a config key or a theme string. Renaming that row in the admin
 renames your house in every public page and every email at once. That is
 intended — but it means a careless rename is a very visible edit.
+
+## Visit information
+
+A theme may ship `sites/<slug>/visit_blocks.yml`: a YAML list of blocks, in
+display order, each with a `title:`, an optional `kind:` (`text`, the default,
+or `seating_policy` for the built-in seating and admission block) and, for text
+blocks, a markdown `body:`. The header of `sites/example/visit_blocks.yml`
+documents the format. Load it with
+
+```sh
+bundle exec rake setup:visit_blocks
+```
+
+which writes the blocks into the home location once. It never overwrites: if the
+home location already has any blocks the task leaves them alone, and from then
+on staff edit them under Locations. The file is a starting point for a new
+install, not a source of truth.
 
 ## Images
 
@@ -125,7 +156,7 @@ copy that uses it — nothing serves it.
 Email clients cannot fetch anything from this application, so image URLs in mail
 must be absolute and publicly reachable. Set them as facts
 (`theater: logo_url:`, `theater: signature_image_url:`) pointing at your
-marketing site, or hard-code the absolute URL in a theme partial.
+own web site, or hard-code the absolute URL in a theme partial.
 
 ## Testing a theme
 

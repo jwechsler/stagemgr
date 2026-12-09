@@ -15,7 +15,8 @@ module SampleEmails
     'performance' => 'SampleEmails::PerformanceEmail',
     'special_feature' => 'SampleEmails::SpecialFeatureEmail',
     'membership_offer' => 'SampleEmails::MembershipOfferEmail',
-    'performance_broadcast' => 'SampleEmails::BroadcastEmail'
+    'performance_broadcast' => 'SampleEmails::BroadcastEmail',
+    'visit_block' => 'SampleEmails::VisitBlockEmail'
   }.freeze
 
   # The service class for kind, or nil for anything not whitelisted.
