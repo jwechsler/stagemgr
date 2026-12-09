@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_07_100200) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -869,11 +869,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_100200) do
     t.index ["location_id"], name: "index_visit_blocks_on_location_id"
   end
 
-  create_table "visit_blocks_venues", id: false, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+  create_table "visit_blocks_venues", primary_key: ["visit_block_id", "venue_id"], charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "visit_block_id", null: false
     t.integer "venue_id", null: false
     t.index ["venue_id"], name: "index_visit_blocks_venues_on_venue_id"
-    t.index ["visit_block_id", "venue_id"], name: "index_visit_blocks_venues_on_visit_block_id_and_venue_id", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

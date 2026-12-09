@@ -11,10 +11,11 @@ class CreateVisitBlocks < ActiveRecord::Migration[7.2]
       t.timestamps
     end
 
-    create_table :visit_blocks_venues, id: false do |t|
+    # Every table needs a primary key (production replication requires it).
+    # A habtm join table never writes timestamps.
+    create_table :visit_blocks_venues, primary_key: %i[visit_block_id venue_id] do |t| # rubocop:disable Rails/CreateTableWithTimestamps
       t.references :visit_block, null: false, foreign_key: true, index: false
       t.references :venue, null: false, foreign_key: true, type: :integer
-      t.index %i[visit_block_id venue_id], unique: true
     end
   end
 end
