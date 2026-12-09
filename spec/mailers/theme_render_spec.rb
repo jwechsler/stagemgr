@@ -67,7 +67,8 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
                                 full_name: 'Pat Patron', first_name: 'Pat', last_name: 'Patron')
   end
   # The house's building, which the :venue factory places every venue in. Its
-  # name and address head the visit section, so they must not look like any
+  # name heads the visit section (the address is not printed there; a visit
+  # block carries it when a house wants it), so neither may look like any
   # real house's. It has no visit blocks here: the theme pass loads its own
   # from the theme's visit_blocks.yml, which is where the theme's seating
   # block (and so its _seating_policy override) comes from.
@@ -145,6 +146,9 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
     end
 
     it 'names the venue location in the visit heading' do
+      # A location gets a visit section only when a block applies to it.
+      FactoryBot.create(:visit_block, location: home_location, title: 'Getting Here', body: 'Take the bus.')
+
       body = OrderMailer.ticket_confirmation(ticket_order).body.decoded
 
       expect(body).to include("About your visit to #{home_location.name}")

@@ -30,7 +30,5 @@ class VisitInformation
     location&.pickup_point || Location.column_defaults['pickup_point']
   end
 
-  def any?
-    blocks.any? || location&.full_address.present?
-  end
+  delegate :any?, to: :blocks
 end

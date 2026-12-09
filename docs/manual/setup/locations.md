@@ -46,6 +46,8 @@ The location page shows the address, pickup details, the venues at the location,
 
 A location's **visit information blocks** are the sections patrons receive in their confirmation and reminder emails: getting here, parking, accessibility, seating, anything else worth knowing before a visit. They are listed, in order, under **Visit information** on the location page.
 
+The location's address is not added to the email automatically. If patrons should see it there, include it in a block, for example a "Getting Here" block.
+
 ### Adding a Block
 
 1. Open the location from **Options > Locations**
@@ -102,7 +104,7 @@ Previews use the saved blocks. Nothing is saved and no email is sent.
 
 In **confirmation and reminder emails** for an order with in-person tickets:
 
-- An **About your visit to *location name*** section, with the location's address followed by the blocks that apply to the performance's venue, in order. The section is left out when the location has no address and no applicable blocks, and for orders with only virtual or other non-in-person tickets.
+- An **About your visit to *location name*** section, listing the blocks that apply to the performance's venue, in order. The section is left out when no block applies, and for orders with only virtual or other non-in-person tickets.
 - The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office").
 - For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
 - The **Also playing** list shows up to three upcoming shows, picked at random from every show at the order's location (whichever company presents it), every show by the default theater or a co-production theater at any location, and every show by the order's own company. A show at a different location is labelled with that location's name.

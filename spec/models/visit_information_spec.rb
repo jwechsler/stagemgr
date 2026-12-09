@@ -60,13 +60,13 @@ RSpec.describe VisitInformation do
       expect(described_class.new(venue).any?).to be(true)
     end
 
-    it 'is true with only an address on the location' do
+    it 'is false with only an address on the location' do
       location.update!(street_address: '100 Main St', city_state_zip: 'Springfield, IL 62701')
 
-      expect(described_class.new(venue).any?).to be(true)
+      expect(described_class.new(venue).any?).to be(false)
     end
 
-    it 'is false with neither a block nor an address' do
+    it 'is false when the location has no blocks' do
       expect(described_class.new(venue).any?).to be(false)
     end
 
