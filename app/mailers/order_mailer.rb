@@ -1,5 +1,3 @@
-require 'erb'
-
 class OrderMailer < ActionMailer::Base
   @markdown_renderer = Redcarpet::Markdown.new(Redcarpet::Render::HTML, autolink: true, tables: true)
   helper ApplicationHelper
@@ -15,9 +13,6 @@ class OrderMailer < ActionMailer::Base
     @markdown_renderer = Redcarpet::Markdown.new(Redcarpet::Render::HTML, autolink: true, tables: true)
     return unless !@order.performance.nil? && !@order.performance.suppress_notification?
 
-    if @order.performance.production.confirmation_message.present?
-      @confirmation_message = ERB.new(@order.performance.production.confirmation_message).result
-    end
     mail(to: @order.address.email,
          from: house.box_office_from,
          subject: "Your reservation ##{order.id} for #{@order.performance.production.name} is confirmed",

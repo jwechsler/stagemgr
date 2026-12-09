@@ -24,11 +24,12 @@ The message you enter is inserted into the confirmation email template below the
 
 ### Common Uses
 
-- Parking and arrival instructions
-- Venue-specific information (accessibility, restrooms, concessions)
-- Pre-show dining recommendations or partnerships
+- Information that applies to this production only, such as a different entrance for this run
+- Pre-show dining partnerships for this production
 - Content warnings or audience advisories
 - Links to digital programs or cast information
+
+Directions, parking, accessibility, dining and other information about the building belong in the [visit information blocks](../setup/locations.md#visit-information-blocks) of the venue's location, which are sent with every confirmation and reminder for performances there.
 
 ## Follow-Up Email Message
 

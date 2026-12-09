@@ -1,0 +1,39 @@
+- can_manage = can?(:manage, VisitBlock)
+- move_options = { method: :patch, class: "tiny secondary button", form_class: "visit-blocks__move" }
+#visit-blocks
+  - if can_manage
+    = ui_button("Add block", new_admin_location_visit_block_path(location), size: "small")
+  - if visit_blocks.any?
+    %table
+      %thead
+        %tr
+          %th #
+          %th Block
+          %th Applies to
+          - if can_manage
+            %th
+              %span.show-for-sr Actions
+      %tbody
+        - last_number = visit_blocks.size
+        - visit_blocks.each.with_index(1) do |block, number|
+          %tr
+            %td= number
+            %td
+              = block.title
+              - if block.seating_policy?
+                %em (built in)
+            %td= block.venues.empty? ? "All venues" : block.venues.map(&:name).sort.join(", ")
+            - if can_manage
+              %td.visit-blocks__actions
+                - if number > 1
+                  - up_path = move_up_admin_location_visit_block_path(location, block)
+                  = button_to "↑", up_path, **move_options, title: "Move up", aria: { label: "Move up" }
+                - if number < last_number
+                  - down_path = move_down_admin_location_visit_block_path(location, block)
+                  = button_to "↓", down_path, **move_options, title: "Move down", aria: { label: "Move down" }
+                = link_to "Edit", edit_admin_location_visit_block_path(location, block), class: "tiny button"
+                - delete_confirm = destroy_confirm_data("Delete the block '#{block.title}'?", accept: "Delete")
+                - block_path = admin_location_visit_block_path(location, block)
+                = link_to "Delete", block_path, data: delete_confirm, method: :delete, class: "tiny alert button"
+  - else
+    %p No visit information has been set up for this location yet.

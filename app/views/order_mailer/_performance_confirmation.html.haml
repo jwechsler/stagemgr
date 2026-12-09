@@ -15,8 +15,7 @@
     = render partial: 'in_person_ticket_summary', locals: {order: order}
     - unless order.performance.production.allow_late_seating?
       %b
-        Please note, there is no late seating available for this
-        = order.performance.production.treat_as_special_event? ? "event." : "performance."
+        Please note, there is no late seating available for this performance.
 - if order.includes_virtual?
   %p= render partial: 'virtual_ticket_summary', locals: {order: order, show_charge: !order.attends_in_person?}
 - unless order.attends_in_person? || order.includes_virtual?

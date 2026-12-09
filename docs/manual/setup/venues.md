@@ -15,6 +15,8 @@ A **venue** is a physical performance space -- a specific room or stage where pe
 
 Productions from any theater can be assigned to any venue. This allows multiple producing companies to share the same physical spaces.
 
+Every venue belongs to one [location](locations.md) -- the building it is in. Several venues can share a location, which is how rooms in the same building share an address, a pickup point and the visit information patrons receive. A venue at any location other than the home location counts as **external**.
+
 ## Creating a Venue
 
 ![The venues list showing all available performance spaces](../assets/images/screenshots/setup-venues-list.png)
@@ -26,9 +28,14 @@ Productions from any theater can be assigned to any venue. This allows multiple 
 | Field | Required | Description |
 |-------|----------|-------------|
 | **Name** | Yes | The venue name as it will appear in production setup and on the public website |
+| **Location** | Yes | The building the venue is in. Create the location first under **Options > Locations** if it is not listed. |
 | **Ordinal Sort** | Yes | A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first. |
 
 4. Click **Create Venue**
+
+## Visit Information Patrons Receive
+
+A venue's page lists, in order, the [visit information blocks](locations.md#visit-information-blocks) its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow **Edit these on the location page**.
 
 ## Venue and Seat Maps
 
@@ -40,7 +47,7 @@ See [Seat Maps](seat-maps.md) for instructions on creating seat maps.
 
 ## Editing and Deleting Venues
 
-From the **Options > Venues** list, use the **Edit** link to modify a venue's name or sort order. Use **Destroy** to remove a venue.
+From the **Options > Venues** list, use the **Edit** link to modify a venue's name, location or sort order. Use **Destroy** to remove a venue.
 
 !!! warning
     Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.

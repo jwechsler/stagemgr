@@ -1,0 +1,35 @@
+# Theater Wit's visit information blocks: the "Getting Here", dining, seating
+# and bar sections patrons receive with their tickets, in display order.
+#
+# `rake setup:visit_blocks` loads this file once into the home location. It
+# never overwrites: once the home location has any blocks, edit them under
+# Locations in the admin screens, not here.
+#
+# Each entry has a `title:`, an optional `kind:` (`text`, the default, or
+# `seating_policy` for the built-in seating and admission block, which takes no
+# body) and, for text blocks, a markdown `body:`.
+
+- title: Getting Here
+  body: |
+    Theater Wit is located at 1229 W Belmont, between Southport and Racine.  We are accessible by "L" at the Belmont stop for the red, brown and purple lines four blocks east of us.  The 77 CTA bus also drops you on our doorstep.  If you will be driving, there is often street parking, and we offer self parking in our large lot behind Kubo restaurant, directly across the street for $10.
+
+- title: Pre-show Dining Recommendations
+  body: |
+    [Kubo](http://www.kubochicago.com) (773-857-1408) is some of the tastiest Filipino food we've had in Chicago. If you aren't looking for Pancit or Pork Ribs Adobo, there are a variety of fusion dishes, like NY Strip or a Longanisa burger.
+
+    [Ukai](https://www.ukaichicago.com) (773-868-9900, 1059 W Belmont Ave) serves sushi and Japanese with some inventive appetizers. Lovely food and atmosphere. Try the Gomae, one of Time Out Chicago's 100 best dishes of 2010.
+
+    [Sochi Saigonese Kitchen](https://www.sochikitchen.com) (773.904.8511, 1358 W Belmont Ave) serves authentic (and charming) Vietnamese cuisine. Great new restaurant—try the pho and shaking beef :) [[Reservations](https://www.sochikitchen.com/reservation)]
+
+    Giordano's (773-327-1200, 1040 W Belmont Ave) serves Chicago's favorite comfort food: pizza. Stuffed pizza! Thin Pizza! Flatbreads (which are just fancy pizza)! Pastas and salads if you don't want pizza!
+
+    [Tied House](https://www.schubastiedhouse.com/) (773.525.2508, 3157 N Southport) boasts a new simplified new American menu (dinners only) in a cool dining room. Wander back after the show and see who's playing at Schuba's while you're at it. [[Reservations](https://resy.com/cities/chi/tied-house)]
+
+    [Coda Di Volpe](https://www.cdvolpe.com/) (773.687.8568, 3335 N Southport Ave) Grab some southern Italian for lunch/dinner before the show. Fantastic housemade pastas, a great Branzino and awesome Pizza Napoleatanas. [[Reservations](https://www.cdvolpe.com/reservations)]
+
+- title: Seating and Admission
+  kind: seating_policy
+
+- title: Bar
+  body: |
+    Theater Wit has a full cocktail, wine and beer bar. Killer cocktails and a variety of top-shelf liquors, including local micro brews.

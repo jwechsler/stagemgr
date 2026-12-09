@@ -30,9 +30,15 @@ Theater.create!({
                   status: Theater::THEATER_STATUSES.first
                 })
 
+home_location = Location.create!({
+                                   name: 'Theater 1',
+                                   home: true
+                                 })
+
 Venue.create!({
                 name: 'Venue 1',
-                ordinal_sort: 1
+                ordinal_sort: 1,
+                location: home_location
               })
 
 CashPaymentType.create(display_name: 'Cash', allow_for_public: false, allow_for_box_office: true)

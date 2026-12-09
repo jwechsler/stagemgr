@@ -5,7 +5,8 @@ module NavigationHelpers
   #
   # step definition in web_steps.rb
   #
-  def path_to(page_name)
+  # One `when` per named page, so the branch count grows with the suite.
+  def path_to(page_name) # rubocop:disable Metrics/CyclomaticComplexity
     @using_admin_interface = false
     case page_name
 
@@ -97,6 +98,12 @@ module NavigationHelpers
     when /^the admin detail page for festival "([^"]*)"$/
       @using_admin_interface = true
       admin_festival_path(Festival.find_by(name: ::Regexp.last_match(1)))
+    when /^the admin locations page$/
+      @using_admin_interface = true
+      admin_locations_path
+    when /^the admin location page for "([^"]*)"$/
+      @using_admin_interface = true
+      admin_location_path(Location.find_by!(name: ::Regexp.last_match(1)))
     when /^the new admin flex pass offer page$/
       @using_admin_interface = true
       new_admin_flex_pass_offer_path

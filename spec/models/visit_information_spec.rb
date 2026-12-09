@@ -1,0 +1,97 @@
+require 'rails_helper'
+
+RSpec.describe VisitInformation do
+  let(:location) { FactoryBot.create(:location, pickup_point: 'front desk') }
+  let(:venue) { FactoryBot.create(:venue, location: location) }
+  let(:other_venue) { FactoryBot.create(:venue, location: location) }
+
+  def order_at(venue)
+    production = Production.new(venue: venue)
+    Order.new(performance: Performance.new(production: production))
+  end
+
+  describe '.for' do
+    it 'reads the venue of the order performance production' do
+      expect(described_class.for(order_at(venue)).venue).to eq(venue)
+    end
+  end
+
+  describe '#blocks' do
+    it 'returns the active blocks for the venue in position order' do
+      first = FactoryBot.create(:visit_block, location: location, title: 'First')
+      second = FactoryBot.create(:visit_block, location: location, title: 'Second')
+      third = FactoryBot.create(:visit_block, location: location, title: 'Third')
+      third.move_up!
+      third.move_up!
+
+      expect(described_class.new(venue).blocks).to eq([third, first, second])
+    end
+
+    it 'excludes blocks limited to another venue at the same location' do
+      everywhere = FactoryBot.create(:visit_block, location: location)
+      FactoryBot.create(:visit_block, location: location, venue_scope: VisitBlock::SOME_VENUES,
+                                      venues: [other_venue])
+
+      expect(described_class.new(venue).blocks).to eq([everywhere])
+    end
+
+    it 'includes blocks limited to the venue itself' do
+      mine = FactoryBot.create(:visit_block, location: location, venue_scope: VisitBlock::SOME_VENUES,
+                                             venues: [venue])
+
+      expect(described_class.new(venue).blocks).to eq([mine])
+    end
+
+    it 'excludes blocks of another location' do
+      FactoryBot.create(:visit_block, location: FactoryBot.create(:location))
+
+      expect(described_class.new(venue).blocks).to be_empty
+    end
+
+    it 'is empty without a venue' do
+      expect(described_class.new(nil).blocks).to eq([])
+    end
+  end
+
+  describe '#any?' do
+    it 'is true when the venue has a block' do
+      FactoryBot.create(:visit_block, location: location)
+
+      expect(described_class.new(venue).any?).to be(true)
+    end
+
+    it 'is false with only an address on the location' do
+      location.update!(street_address: '100 Main St', city_state_zip: 'Springfield, IL 62701')
+
+      expect(described_class.new(venue).any?).to be(false)
+    end
+
+    it 'is false when the location has no blocks' do
+      expect(described_class.new(venue).any?).to be(false)
+    end
+
+    it 'is false without a venue' do
+      expect(described_class.new(nil).any?).to be(false)
+    end
+  end
+
+  describe '#pickup_point' do
+    it 'comes from the venue location' do
+      expect(described_class.new(venue).pickup_point).to eq('front desk')
+    end
+
+    it 'falls back to the column default when the production has no venue' do
+      expect(described_class.for(order_at(nil)).pickup_point).to eq('box office')
+    end
+  end
+
+  describe '#location' do
+    it 'is the venue location' do
+      expect(described_class.new(venue).location).to eq(location)
+    end
+
+    it 'is nil without a venue' do
+      expect(described_class.new(nil).location).to be_nil
+    end
+  end
+end

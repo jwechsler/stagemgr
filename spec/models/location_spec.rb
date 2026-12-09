@@ -1,0 +1,202 @@
+require 'rails_helper'
+
+RSpec.describe Location, type: :model do
+  describe 'validations' do
+    it 'is valid from the factory' do
+      expect(FactoryBot.build(:location)).to be_valid
+    end
+
+    it 'requires a name' do
+      location = FactoryBot.build(:location, name: '')
+
+      expect(location).not_to be_valid
+      expect(location.errors[:name]).to be_present
+    end
+
+    it 'rejects a name already taken, whatever its case' do
+      FactoryBot.create(:location, name: 'Main Building')
+      location = FactoryBot.build(:location, name: 'MAIN building')
+
+      expect(location).not_to be_valid
+      expect(location.errors[:name]).to be_present
+    end
+
+    it 'requires a pickup point' do
+      location = FactoryBot.build(:location, pickup_point: '')
+
+      expect(location).not_to be_valid
+      expect(location.errors[:pickup_point]).to be_present
+    end
+
+    it 'defaults the pickup point to the box office' do
+      expect(Location.new.pickup_point).to eq('box office')
+    end
+
+    it 'accepts a doors-open time of zero or more whole minutes, or none' do
+      [nil, 0, 30].each do |minutes|
+        expect(FactoryBot.build(:location, doors_open_minutes_before: minutes)).to be_valid
+      end
+    end
+
+    it 'rejects a negative doors-open time' do
+      location = FactoryBot.build(:location, doors_open_minutes_before: -5)
+
+      expect(location).not_to be_valid
+      expect(location.errors[:doors_open_minutes_before]).to be_present
+    end
+
+    it 'rejects a fractional doors-open time' do
+      location = FactoryBot.build(:location, doors_open_minutes_before: 2.5)
+
+      expect(location).not_to be_valid
+      expect(location.errors[:doors_open_minutes_before]).to be_present
+    end
+
+    it 'lets the home location itself be saved again' do
+      home = FactoryBot.create(:location, home: true)
+      home.name = 'Renamed'
+
+      expect(home).to be_valid
+    end
+
+    it 'refuses to clear home on the home location' do
+      home = FactoryBot.create(:location, home: true)
+      home.home = false
+
+      expect(home).not_to be_valid
+      expect(home.errors[:home]).to include('cannot be cleared; tick it on the location that should be home instead')
+    end
+
+    it 'creates a location that is not home' do
+      FactoryBot.create(:location, home: true)
+      location = FactoryBot.create(:location, home: false)
+
+      expect(location).to be_valid
+      expect(location).to be_persisted
+    end
+
+    it 'still saves other changes to the home location' do
+      home = FactoryBot.create(:location, home: true)
+
+      expect(home.update(name: 'Renamed', pickup_point: 'front desk', doors_open_minutes_before: 30)).to be true
+      expect(home.reload.home).to be true
+    end
+
+    it 'allows any number of locations that are not home' do
+      FactoryBot.create(:location, home: true)
+      FactoryBot.create(:location)
+
+      expect(FactoryBot.build(:location)).to be_valid
+    end
+  end
+
+  describe 'moving home' do
+    it 'moves home to another location marked home' do
+      old_home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+
+      expect(other.update(home: true)).to be true
+
+      expect(old_home.reload.home).to be false
+      expect(Location.home).to eq(other)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'moves home to a new location created as home' do
+      old_home = FactoryBot.create(:location, home: true)
+      created = FactoryBot.create(:location, home: true)
+
+      expect(old_home.reload.home).to be false
+      expect(Location.home).to eq(created)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'just saves the first home when there is none yet' do
+      FactoryBot.create(:location)
+      first_home = FactoryBot.build(:location, home: true)
+
+      expect(first_home.save).to be true
+      expect(Location.home).to eq(first_home)
+      expect(Location.where(home: true).count).to eq(1)
+    end
+
+    it 'leaves home where it was when the save fails' do
+      old_home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+
+      expect(other.update(home: true, name: '')).to be false
+
+      expect(old_home.reload.home).to be true
+      expect(other.reload.home).to be false
+      expect(Location.home).to eq(old_home)
+    end
+
+    it 'leaves the other home alone when the home location saves other changes' do
+      home = FactoryBot.create(:location, home: true)
+      other = FactoryBot.create(:location)
+      updated_at = other.reload.updated_at
+
+      home.update!(name: 'Renamed')
+
+      expect(other.reload.updated_at).to eq(updated_at)
+      expect(Location.home).to eq(home)
+    end
+  end
+
+  describe '.home' do
+    it 'is nil when no location is home' do
+      FactoryBot.create(:location)
+
+      expect(Location.home).to be_nil
+    end
+
+    it 'is the location flagged home' do
+      FactoryBot.create(:location)
+      home = FactoryBot.create(:location, home: true)
+
+      expect(Location.home).to eq(home)
+    end
+  end
+
+  describe '#full_address' do
+    it 'joins both halves' do
+      location = FactoryBot.build(:location, street_address: '1 Example Street', city_state_zip: 'Chicago, IL 60657')
+
+      expect(location.full_address).to eq('1 Example Street, Chicago, IL 60657')
+    end
+
+    it 'is the street address alone when there is no city line' do
+      location = FactoryBot.build(:location, street_address: '1 Example Street', city_state_zip: '')
+
+      expect(location.full_address).to eq('1 Example Street')
+    end
+
+    it 'is the city line alone when there is no street address' do
+      location = FactoryBot.build(:location, city_state_zip: 'Chicago, IL 60657')
+
+      expect(location.full_address).to eq('Chicago, IL 60657')
+    end
+
+    it 'is nil when neither half is set' do
+      expect(FactoryBot.build(:location).full_address).to be_nil
+    end
+  end
+
+  describe 'deletion' do
+    it 'is refused while venues belong to it' do
+      location = FactoryBot.create(:location)
+      FactoryBot.create(:venue, location: location)
+
+      expect(location.destroy).to be false
+      expect(location.errors[:base]).to be_present
+      expect(Location.exists?(location.id)).to be true
+    end
+
+    it 'destroys its visit blocks with it' do
+      location = FactoryBot.create(:location)
+      FactoryBot.create_list(:visit_block, 2, location: location)
+
+      expect { location.destroy! }.to change(VisitBlock, :count).by(-2)
+    end
+  end
+end

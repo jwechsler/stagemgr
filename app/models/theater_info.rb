@@ -5,7 +5,11 @@
 #
 # These come from the `theater:` block of config/server.yml -- deployment
 # configuration, not database records, because they are read on nearly every
-# public page and every email and they change about once a decade. Editorial
+# public page and every email and they change about once a decade. The
+# exceptions are the building facts (street address, city/state/zip, pickup
+# window, minutes before curtain that doors open): when a home Location
+# exists, each of these reads the home location's value, falling back to the
+# config value one key at a time when the location leaves it blank. Editorial
 # copy (anything with a voice) belongs in a site theme instead; see
 # sites/README.md for where a given string goes.
 #
@@ -58,8 +62,17 @@ class TheaterInfo
   DEFAULT_FISCAL_YEAR_START_MONTH = 1
   MONTHS = (1..12)
 
+  # Facts the home Location carries; it wins over the config when it has a value.
+  LOCATION_FACTS = %i[street_address city_state_zip pickup_window_text doors_open_minutes_before].freeze
+
   FACTS.each do |fact|
     define_method(fact) { self[fact] }
+  end
+
+  # "1229 W Belmont, Chicago, IL 60657" from its two halves, or nil when
+  # neither is set. Shared with Location#full_address.
+  def self.join_address(street_address, city_state_zip)
+    [street_address, city_state_zip].compact_blank.join(', ').presence
   end
 
   # +server_config+ and +email_addresses+ are injectable so specs can describe a
@@ -77,7 +90,7 @@ class TheaterInfo
       raise KeyError, "#{key.inspect} is not a theater fact. Known facts: #{FACTS.join(', ')}"
     end
 
-    lookup(facts, key).presence
+    location_fact(key) || lookup(facts, key).presence
   end
 
   # The house's proper name. Falls back to the application display name so that
@@ -92,6 +105,14 @@ class TheaterInfo
     return @default_theater if defined?(@default_theater)
 
     @default_theater = Theater.default_theater
+  end
+
+  # The home Location, or nil when none is set up. Memoized including nil, so
+  # one instance queries for it at most once.
+  def home_location
+    return @home_location if defined?(@home_location)
+
+    @home_location = Location.home
   end
 
   # The marketing site. Configured URL first, then whatever the Default theater
@@ -133,7 +154,7 @@ class TheaterInfo
 
   # "1229 W Belmont, Chicago, IL 60657", or nil when neither half is set.
   def full_address
-    [street_address, city_state_zip].compact_blank.join(', ').presence
+    self.class.join_address(street_address, city_state_zip)
   end
 
   # Is there a named person to sign mail as? Both halves are needed: a name
@@ -200,6 +221,14 @@ class TheaterInfo
     return nil unless defined?(ActionMailer::Base)
 
     ActionMailer::Base.default[:from].presence
+  end
+
+  # The home location's value for +key+, or nil when it is not a building fact,
+  # there is no home location, or the location leaves it blank.
+  def location_fact(key)
+    return nil unless LOCATION_FACTS.include?(key.to_sym)
+
+    home_location&.public_send(key).presence
   end
 
   def facts

@@ -123,6 +123,8 @@ class Ability
     can %i[split finalize_split], TicketOrder
     can :convert_to_donation, TicketOrder
     can :cru, Venue
+    can :cru, Location
+    can :manage, VisitBlock
     can :cru, ServiceItemTemplate
     can :cru, SeatMap
     can :read, :import_operations

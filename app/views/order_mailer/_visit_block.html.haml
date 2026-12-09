@@ -1,0 +1,9 @@
+-#
+  One visit block in the visit section of order mail. A text block is its
+  title and markdown body; a seating-policy block renders the house seating
+  policy, which prints its own heading.
+- if block.seating_policy?
+  = render partial: 'seating_policy', locals: { order: order, location: location }
+- else
+  %h5= block.title
+  = display_markdown(block.body)

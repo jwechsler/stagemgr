@@ -61,6 +61,9 @@ Heads-Up Display. The on-screen overlay during house management that shows real-
 ### Line Item
 An individual entry within an order representing a specific purchased item. Types include ticket line items, donation line items, flex pass line items, membership line items, and service fee line items.
 
+### Location
+A physical building containing one or more venues. A location holds the address, the pickup point and window, the doors-open time, and the visit information blocks its venues' patrons receive. Exactly one location is the home location, the theater's own building. See [Locations](../setup/locations.md).
+
 ## M
 
 ### Membership
@@ -138,4 +141,7 @@ The act of marking a fulfilled order as unclaimed, indicating the patron did not
 ## V
 
 ### Venue
-A physical location where performances take place. Venues belong to a theater and can have multiple seat maps for different room configurations. The venue determines which seat maps are available when creating a production.
+A room or stage where performances take place. Each venue belongs to a [location](#location) (the building it is in) and can have multiple seat maps for different room configurations. A production pairs a venue with a theater, and the venue determines which seat maps are available when creating it. A venue at any location other than the home location is external.
+
+### Visit Information Block
+One titled section of visit information (getting here, parking, seating and so on) that a [location](#location) sends patrons in confirmation and reminder emails. A block applies to all venues at its location or only to selected ones, and is either markdown text or the built-in seating and admission block. See [Locations](../setup/locations.md#visit-information-blocks).

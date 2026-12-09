@@ -1,5 +1,18 @@
-%h6= "Also playing at #{theater_info.name}…"
-- entries = Production.additional_upcoming_entries(order)
+-#
+  Up to three upcoming shows, drawn at random from those at the order's
+  location (any company) plus those by a Default or Co-production theater, or
+  by the order's own theater, at any location. The heading names the location
+  only when every show listed is there (a festival does not count against it);
+  a show elsewhere says where it is. Nothing renders when there is nothing to
+  list.
+:ruby
+  location = Production.upcoming_location_for(order)
+  entries = Production.additional_upcoming_entries(order, location: location)
+  all_at_location = location && entries.grep(Production).all? do |production|
+    production.venue&.location_id == location.id
+  end
+- if entries.any?
+  %h6= all_at_location ? "Also playing at #{location.name}…" : 'Also playing…'
 - entries.each do |entry|
   %table.spacer
     %tr
@@ -33,6 +46,10 @@
             %br
           %span.producing_company= entry.theater.name
           %br
+          - entry_location = entry.venue&.location
+          - if entry_location && entry_location != location
+            %span.producing_company at #{entry_location.name}
+            %br
           .slug
             - if entry.now_playing?
               Closes

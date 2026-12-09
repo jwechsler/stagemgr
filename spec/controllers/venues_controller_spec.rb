@@ -104,6 +104,43 @@ RSpec.describe VenuesController, type: :controller do
     end
   end
 
+  describe 'GET #now_playing at a venue away from the home location' do
+    let(:home_venue) { FactoryBot.create(:venue) }
+    let(:away_venue) { FactoryBot.create(:venue, location: FactoryBot.create(:location)) }
+    let(:visiting) { FactoryBot.create(:theater, theater_class: Theater::VISITING) }
+
+    before { home_venue } # the home location exists before the away one
+
+    def play_by(theater, venue)
+      now_playing_play(venue).tap { |p| p.update!(theater: theater) }
+    end
+
+    it 'lists a Default or Co-production show playing at the away venue' do
+      default_show = play_by(FactoryBot.create(:theater, theater_class: Theater::DEFAULT), away_venue)
+      copro_show = play_by(FactoryBot.create(:theater, theater_class: Theater::COPRO), away_venue)
+
+      get :now_playing
+
+      expect(assigns(:now_playing_productions)).to include(default_show, copro_show)
+    end
+
+    it "does not list a visiting company's show playing at the away venue" do
+      visiting_show = play_by(visiting, away_venue)
+
+      get :now_playing
+
+      expect(assigns(:now_playing_productions)).not_to include(visiting_show)
+    end
+
+    it "still lists a visiting company's show playing at a home venue" do
+      visiting_show = play_by(visiting, home_venue)
+
+      get :now_playing
+
+      expect(assigns(:now_playing_productions)).to include(visiting_show)
+    end
+  end
+
   describe 'GET #now_playing rendered Plus block' do
     render_views
 

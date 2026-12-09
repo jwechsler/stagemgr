@@ -36,7 +36,7 @@ class GenerateCalendar
     Performance.joins(:production).references(:production).where(
       'productions.status = ? and performances.status in (?) and performance_date > ?',
       Production::ACTIVE, Performance.visible_statuses, Date.current.beginning_of_month
-    ).includes(production: :venue)
+    ).includes(production: { venue: :location })
   end
   private_class_method :upcoming_performances
 
@@ -48,13 +48,28 @@ class GenerateCalendar
       event.dtstart = starts_at.utc
       event.dtend = (starts_at + perf.production.running_time.minutes).utc if perf.production.running_time
       event.summary = perf.production.name
-      event.location = perf.production.venue.name
+      location = location_for(perf.production.venue)
+      event.location = location if location
       description = description_for(perf, order_url)
       event.description = description if description.present?
       event.url = order_url if order_url
     end
   end
   private_class_method :add_event
+
+  # "Venue, Location, address": the location's name only when it differs from
+  # the venue's, its address only when set. nil for a production with no venue
+  # (legacy data), which leaves the event without a location.
+  def self.location_for(venue)
+    return unless venue
+
+    building = venue.location
+    parts = [venue.name]
+    parts << building.name if building && building.name != venue.name
+    parts << building.full_address if building&.full_address.present?
+    parts.compact_blank.join(', ').presence
+  end
+  private_class_method :location_for
 
   # The show's own blurb, plus a pointer to the order page while the performance
   # is still sellable. Either half may be missing: a production need not have a

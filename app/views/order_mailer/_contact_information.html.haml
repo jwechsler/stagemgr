@@ -5,6 +5,12 @@
 -# a house configures it once instead of overriding this file. Each button and
 -# each line is guarded: an unconfigured house gets a shorter block, never an
 -# empty button or a dangling "Phone:".
+-#
+-# The one exception is the address: when the order's performance is at a
+-# location other than the home one, the block names that location (and its
+-# address, when set) instead of printing the house's. Phone, email and the
+-# buttons stay the house's, since they reach its box office.
+- order_location = @order && visit_information(@order).location
 %table.callout
   %tr
     %th.callout-inner.secondary
@@ -52,7 +58,12 @@
                       %a.float-center{:href=>theater_info.instagram_url, :align=>"center"} Instagram
             %td.expander
 
-      - if theater_info.full_address.present?
+      - if order_location && !order_location.home?
+        %p Your performance is at:
+        %p= order_location.name
+        - if order_location.full_address.present?
+          %p= order_location.full_address
+      - elsif theater_info.full_address.present?
         %p Real World:
         %p= theater_info.full_address
 
