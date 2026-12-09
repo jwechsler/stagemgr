@@ -44,6 +44,7 @@ produces. `bin/docker-entrypoint` runs it on every container start.
 | `setup:admin` | yes | Creates or updates the first administrator (`ADMIN_EMAIL`/`ADMIN_PASSWORD` skip the prompts) |
 | `setup:theater` | yes | Creates the first theater and venue and associates the administrator |
 | `setup:payments` | yes | Prompts for Stripe keys and writes them to `.env` |
+| `setup:visit_blocks` | yes | Loads the site theme's `visit_blocks.yml` into the home location's visit information blocks, once; skips if the location already has blocks ([Theming](theming.md#visit-information)). Not part of the wizard |
 | `setup:demo_data` | yes | One sample production with performances, ticket classes and allocations |
 | `setup:doctor` | yes | Health check; exits 1 on problems |
 | `setup:wizard` | yes | All of the above, interactively, in order |
@@ -316,7 +317,7 @@ overrides them by deep merge.
 | `host_protocol` | `http` or `https` for those URLs |
 | `sub_uri` | Mount point when the app is **not** served from `/`, e.g. `/tickets`. Passed to ActionMailer as `:script_name`, so mail sent from a worker gets the prefix exactly once. **Leave it blank on a standalone install** |
 | `secure_root_url` | Absolute base for the links in the generated public calendar feed (`ResqueJobs::GenerateCalendar`) |
-| `static_cache_dir` | Where that generated calendar is written |
+| `static_cache_dir` | Directory the generated calendar is written to. Blank means `public/feeds`; a relative path is under the app root; an absolute path is used as is. With `public/feeds` the web server serves the file at `<sub_uri>/feeds/<file>` (for example `/tickets/feeds/performance_schedule.ics`, the filename being the `GenerateCalendar` args in `config/schedule.yml`). The directory is created on the first run and must be writable by the Resque worker |
 | `ext_site_wrapper` | Layout for the public order pages. `standalone` for a self-contained install; the name of an externally supplied layout when the app is integrated into the theater's full web site ([what that layout must contain](#site-wrapper-layouts)) |
 | `site_theme` | Directory under `sites/` holding this house's editorial copy. Commented out = generic copy ([Theming](theming.md)) |
 
@@ -368,6 +369,14 @@ may be left blank: the sentence that would have used it is omitted rather than
 printed empty. Anything with a *voice* to it belongs in a
 [site theme](theming.md) instead. The full key list, with fallbacks, is in
 [Theming → the `theater:` block](theming.md#the-theater-block).
+
+The four building facts -- `street_address`, `city_state_zip`,
+`pickup_window_text` and `doors_open_minutes_before` -- are read from the
+**home location** in the database when it has a value, and from this block
+otherwise, key by key. `setup:theater` (and so the wizard) creates the home
+location, named after the default theater, when the first venue is set up;
+fill in its address and pickup details under **Options > Locations**
+([Locations](../setup/locations.md)).
 
 !!! warning "The house's name is not a key here"
     It is the `name` of the **Default theater row** in the database, so the one

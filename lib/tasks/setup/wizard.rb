@@ -124,6 +124,8 @@ module Setup
 
       venue = Venue.find_or_initialize_by(name: venue_name)
       venue.ordinal_sort ||= 1
+      # The house's own building; its address and pickup facts are edited in admin.
+      venue.location ||= Location.home || Location.create!(name: theater.name, home: true)
       venue.save!
 
       admin_user = @admin_user || User.where(is_administrator: true).first

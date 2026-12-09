@@ -1,4 +1,10 @@
 class SampleOrderBuilder
+  # Curtain for the sample performance, as the admin form submits it. A bare
+  # time-of-day string is cast as a wall-clock time, the way real performances
+  # are stored; a Time.zone value would be shifted into the process's zone on
+  # save (default_timezone :local) and print as another hour.
+  SAMPLE_PERFORMANCE_TIME = '19:30'.freeze
+
   # overrides: { ticket_class_attrs:, performance_attrs: }, merged into the
   # sample ticket class and performance so a sample can preview a draft of
   # either (SampleEmails::*). A positional hash, not keywords, so callers can
@@ -45,7 +51,7 @@ class SampleOrderBuilder
     performance = Performance.new(
       production: production,
       performance_date: 1.week.from_now.to_date,
-      performance_time: Time.zone.parse('19:30'),
+      performance_time: SAMPLE_PERFORMANCE_TIME,
       performance_code: "#{production.production_code}01",
       status: Performance::ACTIVE,
       suppress_notification: false,

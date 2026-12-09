@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('lib/tasks/setup/visit_blocks')
 
 # A smoke test over every customer-facing email, rendered twice: once with no
 # site theme (the generic copy every new install gets) and once with the
@@ -64,6 +65,16 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
   let(:address) do
     FactoryBot.create(:address, email: 'patron@example.com',
                                 full_name: 'Pat Patron', first_name: 'Pat', last_name: 'Patron')
+  end
+  # The house's building, which the :venue factory places every venue in. Its
+  # name heads the visit section (the address is not printed there; a visit
+  # block carries it when a house wants it), so neither may look like any
+  # real house's. It has no visit blocks here: the theme pass loads its own
+  # from the theme's visit_blocks.yml, which is where the theme's seating
+  # block (and so its _seating_policy override) comes from.
+  let!(:home_location) do
+    FactoryBot.create(:location, home: true, name: 'Main Building', street_address: '100 Main St',
+                                 city_state_zip: 'Springfield, IL 62701', doors_open_minutes_before: 30)
   end
   let(:venue) { FactoryBot.create(:venue) }
   let(:payment_type) { FactoryBot.create(:cash_payment_type) }
@@ -134,10 +145,13 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
       end
     end
 
-    it 'names the house from the Default theater row' do
+    it 'names the venue location in the visit heading' do
+      # A location gets a visit section only when a block applies to it.
+      FactoryBot.create(:visit_block, location: home_location, title: 'Getting Here', body: 'Take the bus.')
+
       body = OrderMailer.ticket_confirmation(ticket_order).body.decoded
 
-      expect(body).to include("About your visit to #{house.name}")
+      expect(body).to include("About your visit to #{home_location.name}")
     end
 
     it 'uses the generic donation subject' do
@@ -146,6 +160,9 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
   end
 
   describe "the 'theaterwit' theme" do
+    # The visit copy is data, seeded from the theme the way an install gets it.
+    before { Setup::VisitBlocks.new(slug: 'theaterwit', out: StringIO.new).run }
+
     it 'renders every customer-facing email' do
       SiteTheme.with_theme('theaterwit') do
         render_all.each do |name, message|
@@ -160,7 +177,6 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
     it 'keeps the copy its overrides exist to carry' do
       SiteTheme.with_theme('theaterwit') do
         confirmation = OrderMailer.ticket_confirmation(ticket_order).body.decoded
-        expect(confirmation).to include('Kubo')
         expect(confirmation).to include('tears and recriminations')
 
         donation = OrderMailer.donation_thank_you(donation_order)
@@ -169,6 +185,26 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
         expect(donation.body.decoded).to include('Jeremy Wechsler')
 
         expect(OrderMailer.membership_confirmation(membership_order).body.decoded).to include('storefront theaters')
+      end
+    end
+
+    it 'keeps the dining advice in the confirmation' do
+      SiteTheme.with_theme('theaterwit') do
+        confirmation = OrderMailer.ticket_confirmation(ticket_order).body.decoded
+        expect(confirmation).to include('Kubo')
+
+        # The seed file's blocks, in its display order.
+        positions = [
+          'behind Kubo restaurant',
+          'href="http://www.kubochicago.com"',
+          'tears and recriminations',
+          '<h5>Bar</h5>'
+        ].map do |text|
+          expect(confirmation).to include(text)
+          confirmation.index(text)
+        end
+        expect(positions).to eq(positions.sort)
+        expect(confirmation.scan('tears and recriminations').size).to eq(1)
       end
     end
 
@@ -182,6 +218,40 @@ RSpec.describe 'mailer rendering under each site theme', type: :mailer do
         expect(confirmation).not_to include('Kubo')
         expect(confirmation).not_to include('tears and recriminations')
         expect(confirmation).not_to include('About your visit')
+      end
+    end
+
+    describe 'the refunds and exchanges policy' do
+      it 'tells an order with no exchangeable ticket class that its tickets are non-refundable and non-exchangeable' do
+        ticket_order.ticket_line_items.each { |tli| tli.ticket_class.update!(exchangeable: false) }
+        order = ticket_order.reload
+        expect(order.ticket_line_items.map { |tli| tli.ticket_class.exchangeable? }).to all(be(false))
+
+        SiteTheme.with_theme('theaterwit') do
+          confirmation = OrderMailer.ticket_confirmation(order).body.decoded
+          reminder = OrderMailer.performance_reminder(order, nil, nil, true).body.decoded
+
+          expect(confirmation).to include('NON-REFUNDABLE and NON-EXCHANGEABLE.')
+          expect(reminder).to include('NON-REFUNDABLE and NON-EXCHANGEABLE.')
+        end
+      end
+
+      it 'tells an order holding an exchangeable ticket class only that its tickets are non-refundable' do
+        ticket_order.ticket_line_items.each { |tli| tli.ticket_class.update!(exchangeable: true) }
+        order = ticket_order.reload
+        expect(order.ticket_line_items).to be_present
+        expect(order.ticket_line_items.map { |tli| tli.ticket_class.exchangeable? }).to all(be(true))
+        expect(order.contains_exchangeable_tickets?).to be(true)
+
+        SiteTheme.with_theme('theaterwit') do
+          confirmation = OrderMailer.ticket_confirmation(order).body.decoded
+          reminder = OrderMailer.performance_reminder(order, nil, nil, true).body.decoded
+
+          [confirmation, reminder].each do |body|
+            expect(body).to include('NON-REFUNDABLE.')
+            expect(body).not_to include('NON-EXCHANGEABLE')
+          end
+        end
       end
     end
 

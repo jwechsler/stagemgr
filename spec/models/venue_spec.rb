@@ -44,6 +44,68 @@ RSpec.describe Venue, type: :model do
     rows
   end
 
+  describe 'location' do
+    it 'is required' do
+      unplaced = FactoryBot.build(:venue, location: nil)
+
+      expect(unplaced).not_to be_valid
+      expect(unplaced.errors[:location]).to be_present
+    end
+
+    it 'defaults to the home location in the factory' do
+      expect(venue.location).to eq(Location.home)
+    end
+  end
+
+  describe 'when visit blocks name the venue' do
+    let(:sibling) { FactoryBot.create(:venue, location: venue.location) }
+    let(:annex) { FactoryBot.create(:location) }
+    let!(:block) { FactoryBot.create(:visit_block, location: venue.location, title: 'Stage elevator', venues: [venue]) }
+
+    it 'refuses to destroy a venue a block is limited to and names the block' do
+      expect(venue.destroy).to be false
+      expect(Venue.exists?(venue.id)).to be true
+      expect(block.reload.venues).to include(venue)
+      expect(venue.errors.full_messages.to_sentence).to include('Stage elevator')
+    end
+
+    it 'refuses to move a venue a block is limited to to another location' do
+      venue.location = annex
+
+      expect(venue).not_to be_valid
+      expect(venue.errors[:location].join).to include('Stage elevator')
+    end
+
+    it 'destroys a venue no block is limited to, even with a block for all venues at the location' do
+      FactoryBot.create(:visit_block, location: sibling.location, title: 'Parking')
+
+      expect(sibling.destroy).to be_truthy
+      expect(Venue.exists?(sibling.id)).to be false
+    end
+
+    it 'moves a venue no block is limited to, even with a block for all venues at the location' do
+      FactoryBot.create(:visit_block, location: sibling.location, title: 'Parking')
+
+      expect(sibling.update(location: annex)).to be true
+      expect(sibling.reload.location).to eq(annex)
+    end
+  end
+
+  describe '#external?' do
+    it 'is false for a venue at the home location' do
+      home = FactoryBot.create(:location, home: true)
+
+      expect(FactoryBot.create(:venue, location: home)).not_to be_external
+    end
+
+    it 'is true for a venue at any other location' do
+      FactoryBot.create(:location, home: true)
+      away = FactoryBot.create(:location)
+
+      expect(FactoryBot.create(:venue, location: away)).to be_external
+    end
+  end
+
   context 'with current, closed, hidden, future, undated and off-time productions' do
     let!(:current) { play(**dated(Date.current - 1.week, Date.current + 1.week)) }
     let!(:closed) { play(**dated(Date.current - 2.months, Date.current - 1.month)) }
@@ -102,6 +164,57 @@ RSpec.describe Venue, type: :model do
       rows = production_rows_loaded { venue.now_playing_or_next_up(Production::PRIMETIME) }
       # now_playing loads later and soonest (not closed); next-up loads them again
       expect(rows).to eq(4)
+    end
+  end
+
+  describe '#producing_now_playing' do
+    let(:venue) do
+      FactoryBot.create(:location, home: true) unless Location.home
+      FactoryBot.create(:venue, location: FactoryBot.create(:location))
+    end
+    let(:default_theater) { FactoryBot.create(:theater, theater_class: Theater::DEFAULT) }
+    let(:copro_theater) { FactoryBot.create(:theater, theater_class: Theater::COPRO) }
+    let(:visiting_theater) { FactoryBot.create(:theater, theater_class: Theater::VISITING) }
+    let(:playing_now) { dated(Date.current - 1.week, Date.current + 1.week) }
+
+    it 'is asked of a venue away from the home location' do
+      expect(venue).to be_external
+    end
+
+    it 'returns a Default theater production playing now' do
+      show = play(theater: default_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it 'returns a Co-production theater production playing now' do
+      show = play(theater: copro_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it "excludes a visiting company's production playing now" do
+      play(theater: visiting_theater, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
+    end
+
+    it "returns a producing theater's production that opens within two weeks" do
+      show = play(theater: default_theater, **dated(Date.current + 5.days, Date.current + 5.weeks))
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to contain_exactly(show)
+    end
+
+    it "excludes a producing theater's production that opens more than two weeks out" do
+      play(theater: default_theater, **dated(Date.current + 30.days, Date.current + 8.weeks))
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
+    end
+
+    it 'excludes a production of another production class' do
+      play(theater: default_theater, production_class: Production::OFF_TIME, **playing_now)
+
+      expect(venue.producing_now_playing(Production::PRIMETIME)).to be_empty
     end
   end
 end

@@ -5,8 +5,8 @@
 - unless order.performance.production.has_reserved_seating?
   %p
     All seating is general admission.
-    - if theater_info.doors_open_minutes_before.present?
-      = "Doors open #{pluralize(theater_info.doors_open_minutes_before, 'minute')} before curtain time."
+    - if location.doors_open_minutes_before.present?
+      = "Doors open #{pluralize(location.doors_open_minutes_before, 'minute')} before curtain time."
     - if order.special_request.blank?
       - if theater_info.phone.present?
         = "If you have any special seating requests (wheelchair accessibility, stairs, etc.), please call us at #{theater_info.phone} and we'll do our best to make sure you're taken care of."

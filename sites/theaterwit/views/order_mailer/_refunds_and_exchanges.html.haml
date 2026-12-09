@@ -1,6 +1,9 @@
 -# Overrides app/views/order_mailer/_refunds_and_exchanges.html.haml, which
 -# states only that tickets are non-refundable. This is Theater Wit's fuller
--# policy, kept verbatim.
+-# policy. An order holding a ticket in an exchangeable ticket class is not
+-# told its tickets are non-exchangeable, matching the checkout page.
 %p
-  
-  Please remember that your tickets are NON-REFUNDABLE. Limited exchanges for health reasons may be available. In general, we will do our best to accommodate last-minute changes but we reserve the right to let your seats wither on the vine, as it were.
+  Please remember that your tickets are
+  = order.contains_exchangeable_tickets? ? 'NON-REFUNDABLE.' : 'NON-REFUNDABLE and NON-EXCHANGEABLE.'
+  In general, we will do our best to accommodate last-minute changes but we
+  reserve the right to let your seats wither on the vine, as it were.

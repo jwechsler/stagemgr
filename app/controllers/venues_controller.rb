@@ -79,12 +79,12 @@ class VenuesController < ApplicationController
   def set_now_playing_productions
     festival_members = []
     @now_playing_productions = []
-    Venue.all.sort.each do |venue|
+    Venue.includes(:location).sort.each do |venue|
       # Grouped festival members never occupy the venue's slot (current show,
       # else next up) — they render in the festival block instead, and the
       # venue contributes no thumb of its own while the festival holds it.
       prods = if venue.external?
-                venue.now_playing(Production::PRIMETIME, Date.current.end_of_week + 1.week)
+                venue.producing_now_playing(Production::PRIMETIME)
               else
                 venue.now_playing_or_next_up(Production::PRIMETIME)
               end

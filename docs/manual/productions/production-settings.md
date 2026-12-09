@@ -96,7 +96,7 @@ For educational programming -- workshops, masterclasses, acting classes, or yout
 
 ### External
 
-For events that are managed or ticketed outside of Stagemgr but tracked in the system for reporting or scheduling purposes.
+For events that are managed or ticketed outside of Stagemgr but tracked in the system for reporting or scheduling purposes. The class has no effect on patron emails; what a patron is told about the place comes from the venue's [location](../setup/locations.md).
 
 ## How Status and Class Interact
 

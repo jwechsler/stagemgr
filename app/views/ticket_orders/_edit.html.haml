@@ -11,10 +11,7 @@
       %p
         Sales for this performance are currently being handled
         %i in person only
-        - if theater_info.full_address.present?
-          = "at our theater, located at #{theater_info.full_address}."
-        - else
-          at our theater.
+        = "#{in_person_sales_place(order)}."
     - else
       %a{:name=>"top",:style=>"text-decoration:none"}
         %h3= raw order.performance.production.name + ' on ' + order.performance.performance_date.to_formatted_s(:long_ordinal) + ' at ' + order.performance.performance_time.to_formatted_s(:hour_min)

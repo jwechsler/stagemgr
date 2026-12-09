@@ -1,0 +1,25 @@
+= content_for :title do
+  Locations
+= content_for :breadcrumbs do
+  = render "shared/components/breadcrumb", items: [{ label: "Locations" }]
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    %table
+      %thead
+        %tr
+          %th Name
+          %th Address
+          %th Venues
+          %th Blocks
+          %th Home
+      %tbody
+        - @locations.each do |location|
+          %tr
+            %td= link_to location.name, admin_location_path(location)
+            %td= location.full_address
+            %td= location.venues.map(&:name).sort.join(" · ")
+            %td= location.visit_blocks.size
+            %td.text-center= checkmark(location.home?)
+
+    = ui_button("New Location", new_admin_location_path) if can? :create, Location

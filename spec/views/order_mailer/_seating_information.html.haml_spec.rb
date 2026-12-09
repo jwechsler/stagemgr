@@ -10,9 +10,8 @@ RSpec.describe 'order_mailer/_seating_information', type: :view do
     SeatAssignment.new(seat: seat, accessibility: accessibility)
   end
 
-  def render_seating(seats: [], is_reserved: true, is_special_event: false, special_request: nil)
-    production = instance_double(Production, has_reserved_seating?: is_reserved,
-                                             treat_as_special_event?: is_special_event)
+  def render_seating(seats: [], is_reserved: true, special_request: nil)
+    production = instance_double(Production, has_reserved_seating?: is_reserved)
     performance = instance_double(Performance, production: production)
     order = double('order', performance: performance, seats: seats, special_request: special_request)
 
@@ -34,10 +33,10 @@ RSpec.describe 'order_mailer/_seating_information', type: :view do
       expect(text).to include('Your seats are A-05, A-06, B-02.')
     end
 
-    it 'says seating for this performance for a special event' do
-      text = render_seating(seats: [seat_assignment('A-05')], is_special_event: true)
+    it 'says reserved seats whatever the production class' do
+      text = render_seating(seats: [seat_assignment('A-05')])
 
-      expect(text).to include('You have reserved seating for this performance.')
+      expect(text).not_to include('seating for this performance')
     end
 
     # Regression: the old partial sorted seat features and raised

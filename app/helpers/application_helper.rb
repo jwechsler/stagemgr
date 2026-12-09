@@ -41,6 +41,14 @@ module ApplicationHelper
     end
   end
 
+  # The VisitInformation for an order, built once per order within a render.
+  # rubocop:disable Rails/HelperInstanceVariable -- a per-render memo
+  def visit_information(order)
+    @visit_information ||= {}
+    @visit_information[order.id || order.object_id] ||= VisitInformation.for(order)
+  end
+  # rubocop:enable Rails/HelperInstanceVariable
+
   def checkmark(value)
     if value
       raw fa_icon 'check'

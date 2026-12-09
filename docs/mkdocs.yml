@@ -37,6 +37,7 @@ nav:
     - Formatted Text Fields: getting-started/formatted-text.md
   - Setup & Configuration:
     - Theaters: setup/theaters.md
+    - Locations: setup/locations.md
     - Venues: setup/venues.md
     - Seat Maps: setup/seat-maps.md
     - Seat Map Editor: setup/seat-map-editor.md

@@ -111,6 +111,88 @@ RSpec.describe TheaterInfo do
     end
   end
 
+  # The building facts move to the home Location; the `theater:` block stays as
+  # the fallback, one key at a time.
+  describe 'building facts from the home location' do
+    let(:config_facts) do
+      {
+        'phone' => '555-CONFIG',
+        'street_address' => '1 Config Street',
+        'city_state_zip' => 'Configtown, IL 60601',
+        'pickup_window_text' => 'CONFIG WINDOW',
+        'doors_open_minutes_before' => 30
+      }
+    end
+
+    it 'returns the configured values when there is no home location' do
+      FactoryBot.create(:location, street_address: '9 Away Avenue')
+      house = info(config_facts)
+
+      expect(house.street_address).to eq('1 Config Street')
+      expect(house.city_state_zip).to eq('Configtown, IL 60601')
+      expect(house.pickup_window_text).to eq('CONFIG WINDOW')
+      expect(house.doors_open_minutes_before).to eq(30)
+    end
+
+    it "prefers the home location's values over the config" do
+      FactoryBot.create(:location, home: true, street_address: '2 Home Street', city_state_zip: 'Hometown, IL 60602',
+                                   pickup_window_text: 'HOME WINDOW', doors_open_minutes_before: 45)
+      house = info(config_facts)
+
+      expect(house.street_address).to eq('2 Home Street')
+      expect(house.city_state_zip).to eq('Hometown, IL 60602')
+      expect(house.pickup_window_text).to eq('HOME WINDOW')
+      expect(house.doors_open_minutes_before).to eq(45)
+      expect(house[:street_address]).to eq('2 Home Street')
+    end
+
+    it "keeps a home location's zero-minute doors-open time rather than falling back" do
+      FactoryBot.create(:location, home: true, doors_open_minutes_before: 0)
+
+      expect(info(config_facts).doors_open_minutes_before).to eq(0)
+    end
+
+    it 'falls back to the config only for the fields the home location leaves blank' do
+      FactoryBot.create(:location, home: true, street_address: '2 Home Street', city_state_zip: '',
+                                   pickup_window_text: nil, doors_open_minutes_before: nil)
+      house = info(config_facts)
+
+      expect(house.street_address).to eq('2 Home Street')
+      expect(house.city_state_zip).to eq('Configtown, IL 60601')
+      expect(house.pickup_window_text).to eq('CONFIG WINDOW')
+      expect(house.doors_open_minutes_before).to eq(30)
+    end
+
+    it 'leaves facts that are not about the building to the config' do
+      FactoryBot.create(:location, home: true, street_address: '2 Home Street')
+
+      expect(info(config_facts).phone).to eq('555-CONFIG')
+    end
+
+    it "builds the full address from the home location's halves" do
+      FactoryBot.create(:location, home: true, street_address: '2 Home Street', city_state_zip: 'Hometown, IL 60602')
+
+      expect(info(config_facts).full_address).to eq('2 Home Street, Hometown, IL 60602')
+    end
+
+    it 'mixes a home street address with a configured city line in the full address' do
+      FactoryBot.create(:location, home: true, street_address: '2 Home Street')
+
+      expect(info(config_facts).full_address).to eq('2 Home Street, Configtown, IL 60601')
+    end
+
+    it 'is never affected by a location that is not home' do
+      FactoryBot.create(:location, home: true)
+      FactoryBot.create(:location, street_address: '9 Away Avenue', city_state_zip: 'Awayville, WI 53000',
+                                   pickup_window_text: 'AWAY WINDOW', doors_open_minutes_before: 5)
+      house = info(config_facts)
+
+      expect(house.full_address).to eq('1 Config Street, Configtown, IL 60601')
+      expect(house.pickup_window_text).to eq('CONFIG WINDOW')
+      expect(house.doors_open_minutes_before).to eq(30)
+    end
+  end
+
   describe '#artistic_director?' do
     let(:director) do
       { 'artistic_director_name' => 'Test Director', 'artistic_director_email' => 'director@yourtheater.org' }

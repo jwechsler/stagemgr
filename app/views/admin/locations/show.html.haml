@@ -1,0 +1,44 @@
+= content_for :title do
+  = @location.name
+= content_for :breadcrumbs do
+  - crumbs = [{ label: "Locations", path: admin_locations_path }, { label: @location.name }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.medium-9.cell
+    %h2= @location.name
+    %p
+      - if @location.full_address.present?
+        = @location.full_address
+        %br
+      - if @location.home?
+        %strong Home location
+        %br
+      %b Tickets wait at:
+      = @location.pickup_point
+      - if @location.doors_open_minutes_before.present?
+        %br
+        %b Doors open:
+        #{@location.doors_open_minutes_before} minutes before
+      - if @location.pickup_window_text.present?
+        %br
+        %b Pickup window:
+        = @location.pickup_window_text
+    %p
+      %b Venues here:
+      - venues = @location.venues.order(:name)
+      - if venues.any?
+        = safe_join(venues.map { |venue| link_to(venue.name, admin_venue_path(venue)) }, " · ")
+      - else
+        No venues yet
+  .small-12.medium-3.cell.text-right
+    = ui_button("Edit location", edit_admin_location_path(@location)) if can? :edit, @location
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    %h3 Visit information
+    = render 'visit_blocks', location: @location, visit_blocks: @visit_blocks
+
+- preview_venues = @location.venues.order(:name).to_a
+- if preview_venues.any? && can?(:read, @location)
+  = render 'email_preview', location: @location, venues: preview_venues
