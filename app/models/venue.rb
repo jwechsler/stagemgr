@@ -43,6 +43,12 @@ class Venue < ApplicationRecord
     prods
   end
 
+  # Derived from the location's visit blocks rather than stored on the venue,
+  # so the capability and the wording patrons receive cannot disagree.
+  def offers_digital_tickets?
+    VisitBlock.digital_ticket_for(self).present?
+  end
+
   # A venue away from the house's own building.
   def external?
     !location.home?

@@ -46,6 +46,21 @@ RSpec.describe VisitBlock, type: :model do
       expect(FactoryBot.build(:visit_block, :seating_policy)).to be_valid
     end
 
+    it 'requires a body for a digital ticket block' do
+      new_block = FactoryBot.build(:visit_block, :digital_ticket, body: '')
+
+      expect(new_block).not_to be_valid
+      expect(new_block.errors[:body]).to be_present
+    end
+
+    it 'is valid as a digital ticket block from the factory trait' do
+      digital = FactoryBot.build(:visit_block, :digital_ticket)
+
+      expect(digital).to be_valid
+      expect(digital).to be_digital_ticket
+      expect(digital).not_to be_text
+    end
+
     it 'accepts venues at its own location' do
       venue = FactoryBot.create(:venue, location: location)
 
@@ -84,6 +99,125 @@ RSpec.describe VisitBlock, type: :model do
 
     it 'still allows text blocks alongside it' do
       expect(FactoryBot.build(:visit_block, location: location)).to be_valid
+    end
+  end
+
+  describe 'one digital ticket block per venue' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+    let(:overlap_message) { 'overlap another digital ticket block; a venue can have only one' }
+
+    def digital(**attrs)
+      FactoryBot.build(:visit_block, :digital_ticket, { location: location }.merge(attrs))
+    end
+
+    it 'rejects a second all-venues digital block at the same location' do
+      digital.save!
+      second = digital
+
+      expect(second).not_to be_valid
+      expect(second.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects a venue-limited digital block when an all-venues one exists' do
+      digital.save!
+      limited = digital(venues: [venue])
+
+      expect(limited).not_to be_valid
+      expect(limited.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects an all-venues digital block when a venue-limited one exists' do
+      digital(venues: [venue]).save!
+      everywhere = digital
+
+      expect(everywhere).not_to be_valid
+      expect(everywhere.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects two venue-limited digital blocks that share a venue' do
+      digital(venues: [venue, sibling]).save!
+      overlapping = digital(venues: [sibling])
+
+      expect(overlapping).not_to be_valid
+      expect(overlapping.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'allows two venue-limited digital blocks for different venues' do
+      digital(venues: [venue]).save!
+
+      expect(digital(venues: [sibling])).to be_valid
+    end
+
+    it 'lets an existing digital block be saved again without conflicting with itself' do
+      existing = digital
+      existing.save!
+      existing.title = 'Your digital ticket'
+
+      expect(existing.save).to be true
+    end
+
+    it 'lets an existing venue-limited digital block be saved again' do
+      existing = digital(venues: [venue])
+      existing.save!
+      existing.body = 'Updated wording'
+
+      expect(existing.save).to be true
+    end
+
+    it 'allows digital blocks at different locations' do
+      digital.save!
+
+      expect(digital(location: other_location)).to be_valid
+    end
+
+    it 'does not count text or seating policy blocks as conflicts' do
+      block
+      block(kind: VisitBlock::SEATING_POLICY, body: nil)
+
+      expect(digital).to be_valid
+    end
+
+    it 'does not stop text blocks being added beside a digital block' do
+      digital.save!
+
+      expect(FactoryBot.build(:visit_block, location: location)).to be_valid
+    end
+  end
+
+  describe '.digital_ticket_for' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+
+    it 'returns an all-venues digital block' do
+      everywhere = block(kind: VisitBlock::DIGITAL_TICKET)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to eq(everywhere)
+    end
+
+    it 'returns a digital block limited to the venue' do
+      mine = block(kind: VisitBlock::DIGITAL_TICKET, venues: [venue])
+
+      expect(VisitBlock.digital_ticket_for(venue)).to eq(mine)
+    end
+
+    it 'returns nil when the only digital block is limited to another venue' do
+      block(kind: VisitBlock::DIGITAL_TICKET, venues: [sibling])
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
+    end
+
+    it 'returns nil when the location has only text and seating policy blocks' do
+      block
+      block(kind: VisitBlock::SEATING_POLICY, body: nil)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
+    end
+
+    it "ignores another location's digital block" do
+      block(kind: VisitBlock::DIGITAL_TICKET, location: other_location)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
     end
   end
 

@@ -8,5 +8,10 @@ FactoryBot.define do
       kind { VisitBlock::SEATING_POLICY }
       body { nil }
     end
+
+    trait :digital_ticket do
+      kind { VisitBlock::DIGITAL_TICKET }
+      body { 'Show this code at the door.' }
+    end
   end
 end

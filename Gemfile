@@ -90,6 +90,7 @@ gem 'responders'
 gem 'dotenv-rails', groups: %i[development test]
 gem 'image_processing'
 # gem 'mini_magick'
+gem 'rqrcode_core' # QR code matrix for digital tickets (pure Ruby; drawn with ruby-vips)
 gem 'ruby-vips'
 
 gem 'whiny_validation'

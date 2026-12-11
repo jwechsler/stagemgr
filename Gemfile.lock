@@ -479,6 +479,7 @@ GEM
       resque (>= 1.27)
       rufus-scheduler (~> 3.2, != 3.3)
     rexml (3.3.9)
+    rqrcode_core (2.1.0)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -685,6 +686,7 @@ DEPENDENCIES
   resque-retry
   resque-scheduler
   ri_cal!
+  rqrcode_core
   rspec-rails (~> 7.1)
   rubocop
   rubocop-rails

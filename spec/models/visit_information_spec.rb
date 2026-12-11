@@ -51,6 +51,55 @@ RSpec.describe VisitInformation do
     it 'is empty without a venue' do
       expect(described_class.new(nil).blocks).to eq([])
     end
+
+    it 'leaves out the digital ticket block and keeps the others in order' do
+      first = FactoryBot.create(:visit_block, location: location, title: 'First')
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      last = FactoryBot.create(:visit_block, location: location, title: 'Last')
+
+      expect(described_class.new(venue).blocks).to eq([first, last])
+    end
+  end
+
+  describe '#digital_ticket_block' do
+    it 'returns the digital ticket block that applies to the venue' do
+      FactoryBot.create(:visit_block, location: location)
+      digital = FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+      expect(described_class.new(venue).digital_ticket_block).to eq(digital)
+    end
+
+    it 'is nil when the only digital block is limited to another venue' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [other_venue])
+
+      expect(described_class.new(venue).digital_ticket_block).to be_nil
+    end
+
+    it 'is nil when the location has no digital block' do
+      FactoryBot.create(:visit_block, location: location)
+
+      expect(described_class.new(venue).digital_ticket_block).to be_nil
+    end
+
+    it 'is nil without a venue' do
+      expect(described_class.new(nil).digital_ticket_block).to be_nil
+    end
+
+    it 'shares one visit block query with #blocks' do
+      FactoryBot.create(:visit_block, location: location)
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      information = described_class.new(venue.reload)
+      queries = []
+      callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('visit_blocks') }
+
+      ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+        information.blocks
+        information.digital_ticket_block
+        information.any?
+      end
+
+      expect(queries.size).to eq(1)
+    end
   end
 
   describe '#any?' do
@@ -58,6 +107,12 @@ RSpec.describe VisitInformation do
       FactoryBot.create(:visit_block, location: location)
 
       expect(described_class.new(venue).any?).to be(true)
+    end
+
+    it 'is false when the only block is the digital ticket block' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+      expect(described_class.new(venue).any?).to be(false)
     end
 
     it 'is false with only an address on the location' do

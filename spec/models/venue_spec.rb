@@ -91,6 +91,30 @@ RSpec.describe Venue, type: :model do
     end
   end
 
+  describe '#offers_digital_tickets?' do
+    let(:sibling) { FactoryBot.create(:venue, location: venue.location) }
+
+    it 'is false when the location has no digital ticket block' do
+      FactoryBot.create(:visit_block, location: venue.location)
+
+      expect(venue.offers_digital_tickets?).to be false
+    end
+
+    it 'is true when a digital ticket block applies to every venue at the location' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: venue.location)
+
+      expect(venue.offers_digital_tickets?).to be true
+      expect(sibling.offers_digital_tickets?).to be true
+    end
+
+    it 'is true only for the venue a digital ticket block is limited to' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+
+      expect(venue.offers_digital_tickets?).to be true
+      expect(sibling.offers_digital_tickets?).to be false
+    end
+  end
+
   describe '#external?' do
     it 'is false for a venue at the home location' do
       home = FactoryBot.create(:location, home: true)
