@@ -436,4 +436,43 @@ RSpec.describe VisitBlock, type: :model do
       expect(VisitBlock.where(location: other_location).order(:id).pluck(:id, :position)).to eq(before)
     end
   end
+
+  describe 'reordering around a digital ticket block' do
+    let!(:text_a) { block }
+    let!(:digital) { block(kind: VisitBlock::DIGITAL_TICKET) }
+    let!(:text_b) { block }
+
+    def non_digital_positions
+      VisitBlock.where(location: location).where.not(kind: VisitBlock::DIGITAL_TICKET).order(:position, :id)
+    end
+
+    it 'moves a text block up past the digital block, before the text block above it' do
+      expect(text_b.move_up!).to be true
+      expect(non_digital_positions.pluck(:id)).to eq([text_b.id, text_a.id])
+    end
+
+    it 'does not let the first text block move up into the digital block' do
+      expect(text_a.move_up!).to be false
+      expect(non_digital_positions.pluck(:id)).to eq([text_a.id, text_b.id])
+    end
+
+    it 'never changes the digital block' do
+      before = digital.reload.attributes.slice('position', 'updated_at')
+
+      text_b.move_up!
+      text_b.move_down!
+      text_a.move_down!
+
+      expect(digital.reload.attributes.slice('position', 'updated_at')).to eq(before)
+    end
+
+    it 'renumbers the non-digital blocks 1..n' do
+      text_a.update_columns(position: 10)
+      text_b.update_columns(position: 30)
+
+      text_b.move_up!
+
+      expect(non_digital_positions.pluck(:position)).to eq([1, 2])
+    end
+  end
 end

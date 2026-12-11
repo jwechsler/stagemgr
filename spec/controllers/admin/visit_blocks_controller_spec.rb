@@ -166,6 +166,46 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
 
         expect(VisitBlock.find_by!(title: 'Accessibility').location).to eq(location)
       end
+
+      it 'creates a digital ticket block' do
+        post :create, params: { location_id: location.id,
+                                visit_block: block_params(kind: VisitBlock::DIGITAL_TICKET, title: 'Your ticket',
+                                                          body: 'Show this code at the door.') }
+
+        expect(response).to redirect_to(blocks_path)
+        expect(VisitBlock.find_by!(title: 'Your ticket')).to be_digital_ticket
+      end
+
+      it 're-renders the form and creates nothing when a digital ticket block has no body' do
+        expect do
+          post :create, params: { location_id: location.id,
+                                  visit_block: block_params(kind: VisitBlock::DIGITAL_TICKET, body: '') }
+        end.not_to change(VisitBlock, :count)
+
+        expect(response).to render_template(:new)
+      end
+
+      it 'shows the overlap message when a second all-venues digital block is added' do
+        FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+        expect do
+          post :create, params: { location_id: location.id,
+                                  visit_block: block_params(kind: VisitBlock::DIGITAL_TICKET) }
+        end.not_to change(VisitBlock, :count)
+
+        expect(response).to render_template(:new)
+        expect(response.body).to include('only one')
+      end
+    end
+
+    describe 'GET #new' do
+      it 'offers the digital ticket kind' do
+        get :new, params: { location_id: location.id }
+
+        options = Nokogiri::HTML(response.body).css('select[name="visit_block[kind]"] option')
+        expect(options.map { |option| [option.text.strip, option['value']] })
+          .to include(['Digital ticket', VisitBlock::DIGITAL_TICKET])
+      end
     end
 
     describe 'PATCH #update' do

@@ -210,6 +210,32 @@ RSpec.describe Admin::LocationsController, type: :controller do
     end
   end
 
+  describe 'the show page block list with a digital ticket block' do
+    before { allow(controller).to receive(:current_user).and_return(box_office_user) }
+
+    let!(:digital_block) { FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket') }
+    let!(:text_block) { FactoryBot.create(:visit_block, location: location, title: 'Parking help') }
+    let!(:bar_block) { FactoryBot.create(:visit_block, location: location, title: 'Bar menu') }
+    let(:rows) { Nokogiri::HTML(response.body).css('#visit-blocks tbody tr') }
+
+    before { get :show, params: { id: location.id } }
+
+    it 'lists the digital block last, unnumbered and marked, after the numbered text blocks' do
+      cells = rows.map { |row| row.css('td').first(2).map { |cell| cell.text.squish } }
+
+      expect(cells).to eq([['1', 'Parking help'], ['2', 'Bar menu'], ['', 'Your ticket (Digital ticket)']])
+    end
+
+    it 'gives the digital block a note and no move buttons, and the text blocks their arrows' do
+      digital_row = rows.last
+
+      expect(digital_row.text.squish).to include('Shown at the top of digital-ticket emails')
+      expect(digital_row.css('[title^="Move"]')).to be_empty
+      expect(rows.first(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
+        .to eq([['Move down'], ['Move up']])
+    end
+  end
+
   describe 'the show page with no blocks' do
     before { allow(controller).to receive(:current_user).and_return(admin_user) }
 
@@ -344,6 +370,48 @@ RSpec.describe Admin::LocationsController, type: :controller do
         expect(response.body).to eq('That venue is not at this location.')
         expect(csp).to start_with('sandbox;')
       end
+
+      describe 'a digital ticket preview' do
+        let!(:studio) { FactoryBot.create(:venue, name: 'Studio One', location: location) }
+        let!(:digital_block) do
+          FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [stage],
+                                                           title: 'Your Ticket at the Door')
+        end
+        let(:page) { Nokogiri::HTML(response.body) }
+
+        it 'renders the digital block with the QR code inline as a data URI' do
+          get :email_preview, params: { id: location.id, kind: 'confirmation', venue_id: stage.id, digital: '1' }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.media_type).to eq('text/html')
+          expect(response.body).to include('Your Ticket at the Door')
+          expect(page.css('img').pluck('src')).to include(a_string_starting_with('data:image/jpeg;base64,'))
+          expect(response.body).not_to include('cid:')
+        end
+
+        it 'answers a venue without a digital ticket block with 422 and the reason' do
+          get :email_preview, params: { id: location.id, kind: 'confirmation', venue_id: studio.id, digital: '1' }
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.body).to include('does not offer digital tickets')
+          expect(csp).to start_with('sandbox;')
+        end
+
+        it 'answers a digital value other than 0 or 1 with 400' do
+          get :email_preview, params: { id: location.id, kind: 'confirmation', venue_id: stage.id, digital: 'maybe' }
+
+          expect(response).to have_http_status(:bad_request)
+          expect(csp).to start_with('sandbox;')
+        end
+
+        it 'previews a pickup order without the digital param' do
+          get :email_preview, params: { id: location.id, kind: 'confirmation', venue_id: stage.id }
+
+          expect(response).to have_http_status(:ok)
+          expect(page.text.squish).to include('will be waiting at the')
+          expect(response.body).not_to include('Your Ticket at the Door', 'data:image/jpeg')
+        end
+      end
     end
 
     it 'denies a theater user' do
@@ -401,6 +469,43 @@ RSpec.describe Admin::LocationsController, type: :controller do
           [email_preview_admin_location_path(location, kind: 'confirmation', venue_id: stage.id),
            email_preview_admin_location_path(location, kind: 'reminder', venue_id: stage.id)]
         )
+      end
+    end
+
+    context 'with a venue that offers digital tickets' do
+      let!(:stage) { FactoryBot.create(:venue, name: 'Stage Two', location: location) }
+      let!(:studio) { FactoryBot.create(:venue, name: 'Studio One', location: location) }
+      let(:digital_links) { page.css('a[data-email-preview-digital]') }
+
+      it 'offers the digital previews, flags each venue option, and shows them for a digital first venue' do
+        FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [stage])
+        get :show, params: { id: location.id }
+
+        options = page.css('select#email-preview-venue option')
+        expect(options.to_h { |option| [option.text, option['data-digital-tickets']] })
+          .to eq('Stage Two' => 'true', 'Studio One' => 'false')
+        expect(digital_links.map { |link| link.text.squish })
+          .to eq(['Preview digital confirmation', 'Preview digital reminder'])
+        expect(digital_links.pluck('href')).to eq(
+          [email_preview_admin_location_path(location, kind: 'confirmation', venue_id: stage.id, digital: 1),
+           email_preview_admin_location_path(location, kind: 'reminder', venue_id: stage.id, digital: 1)]
+        )
+        expect(digital_links.map { |link| link['class'].split }).to all(satisfy { |classes| classes.exclude?('hide') })
+      end
+
+      it 'hides the digital previews when the first venue does not offer digital tickets' do
+        FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [studio])
+        get :show, params: { id: location.id }
+
+        expect(digital_links.size).to eq(2)
+        expect(digital_links.map { |link| link['class'].split }).to all(include('hide'))
+      end
+
+      it 'renders no digital previews when no venue offers digital tickets' do
+        get :show, params: { id: location.id }
+
+        expect(links.size).to eq(2)
+        expect(digital_links).to be_empty
       end
     end
 

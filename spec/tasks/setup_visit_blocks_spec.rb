@@ -151,6 +151,88 @@ RSpec.describe Setup::VisitBlocks do
 
         expect { run_with }.to raise_error(described_class::Error, /entry 1 \(Getting Here\) .* text block with no body/)
       end
+
+      it 'reports a digital ticket entry with no body' do
+        write_blocks("- title: Getting Here\n  body: Take the train.\n- title: Door Ticket\n  kind: digital_ticket\n")
+
+        expect { run_with }.to raise_error(
+          described_class::Error, /entry 2 \(Door Ticket\) .* digital_ticket block with no body/
+        )
+        expect(VisitBlock.count).to eq(0)
+      end
+
+      it 'reports venues that are not a list' do
+        write_blocks("- title: Bar\n  body: Drinks.\n  venues: Main Stage\n")
+
+        expect { run_with }.to raise_error(described_class::Error, /entry 1 \(Bar\) .* must list its venues as a YAML list/)
+        expect(VisitBlock.count).to eq(0)
+      end
+    end
+
+    describe 'digital ticket entries and venues' do
+      let!(:main_stage) { FactoryBot.create(:venue, name: 'Main Stage', location: home) }
+      let!(:studio) { FactoryBot.create(:venue, name: 'Studio', location: home) }
+
+      it 'loads a digital ticket entry with a body' do
+        write_blocks("- title: Door Ticket\n  kind: digital_ticket\n  body: Show this code.\n")
+
+        expect(run_with).to eq(:created)
+
+        block = home.visit_blocks.reload.sole
+        expect(block).to be_digital_ticket
+        expect(block.body).to include('Show this code.')
+        expect(block.venues).to be_empty
+      end
+
+      it 'limits a block to the venues named, matching names case-insensitively' do
+        write_blocks(<<~YAML)
+          - title: Door Ticket
+            kind: digital_ticket
+            body: Show this code.
+            venues:
+              - main stage
+          - title: Studio bar
+            body: Drinks.
+            venues: [STUDIO, Main Stage]
+        YAML
+
+        run_with
+
+        blocks = home.visit_blocks.reload
+        expect(blocks.first.venues).to eq([main_stage])
+        expect(blocks.second.venues).to contain_exactly(main_stage, studio)
+      end
+
+      it 'aborts on a venue name not at the home location and creates nothing' do
+        write_blocks(<<~YAML)
+          - title: Getting Here
+            body: Take the train.
+          - title: Door Ticket
+            kind: digital_ticket
+            body: Show this code.
+            venues: [Main Stage, Rooftop]
+        YAML
+
+        expect { run_with }.to raise_error(described_class::Error, /'Door Ticket' names Rooftop, not a venue at Main Building/)
+        expect(VisitBlock.count).to eq(0)
+      end
+
+      it 'fails two overlapping digital entries with the overlap message and creates nothing' do
+        write_blocks(<<~YAML)
+          - title: Door Ticket
+            kind: digital_ticket
+            body: Show this code.
+          - title: Stage Ticket
+            kind: digital_ticket
+            body: Show this code at the stage.
+            venues: [Main Stage]
+        YAML
+
+        expect { run_with }.to raise_error(
+          described_class::Error, /could not create 'Stage Ticket': .*overlap another digital ticket block/
+        )
+        expect(VisitBlock.count).to eq(0)
+      end
     end
   end
 

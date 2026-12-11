@@ -3,7 +3,9 @@ module SampleEmails
   # location's venues, carrying the form's draft of the block. The draft is
   # saved inside the same rolled-back transaction as the order (see
   # SpecialFeatureEmail), so the block, its venue selection and its position
-  # are all back as they were afterwards.
+  # are all back as they were afterwards. A digital ticket block is sent with
+  # a digital-ticket order, so the sample shows the block as patrons get it:
+  # its title and text, then the order's QR code as the mail's inline image.
   class VisitBlockEmail < Base
     self.email_name = 'confirmation email'
 
@@ -18,7 +20,8 @@ module SampleEmails
     def deliver!
       ActiveRecord::Base.transaction do
         block = sample_block
-        order = SampleOrderBuilder.build_sample_order(default_theater, recipient, { venue_id: preview_venue(block).id })
+        order = SampleOrderBuilder.build_sample_order(default_theater, recipient, { venue_id: preview_venue(block).id },
+                                                      digital_ticket: block.digital_ticket?)
         OrderMailer.ticket_confirmation(order).deliver_now
         raise ActiveRecord::Rollback
       end

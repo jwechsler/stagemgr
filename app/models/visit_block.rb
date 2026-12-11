@@ -95,11 +95,14 @@ class VisitBlock < ApplicationRecord
   end
 
   # Swaps this block with its neighbour, then renumbers the location's blocks
-  # 1..n so tied or gapped positions cannot turn a move into a no-op.
+  # 1..n so tied or gapped positions cannot turn a move into a no-op. Digital
+  # ticket blocks are left out: their position has no effect on mail, so
+  # swapping with one would look like a move that did nothing.
   def move_by(offset)
     moved = false
     transaction do
-      ordered = VisitBlock.where(location_id: location_id).order(:position, :id).lock.to_a
+      ordered = VisitBlock.where(location_id: location_id).where.not(kind: DIGITAL_TICKET)
+                          .order(:position, :id).lock.to_a
       index = ordered.index { |block| block.id == id }
       target = index + offset
       if target.between?(0, ordered.size - 1)

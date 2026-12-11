@@ -1,6 +1,11 @@
 :ruby
-  kind_hint = "The built-in block prints the standard seating and late-arrival rules and has no text of its own."
-  kind_labels = { VisitBlock::TEXT => "Text", VisitBlock::SEATING_POLICY => "Seating and admission (built in)" }
+  kind_hint = "Text: your own wording, sent in the visit information. " \
+              "Seating and admission: prints the standard seating and late-arrival rules; it has no text of its own. " \
+              "Digital ticket: sent only with orders that chose a digital ticket, its text followed by the order's " \
+              "QR code; the venues it applies to offer digital tickets at checkout."
+  kind_labels = { VisitBlock::TEXT => "Text",
+                  VisitBlock::SEATING_POLICY => "Seating and admission (built in)",
+                  VisitBlock::DIGITAL_TICKET => "Digital ticket" }
   venues = location.venues.order(:name)
 = simple_form_for [:admin, location, visit_block] do |f|
   .grid-x.grid-padding-x
@@ -29,11 +34,11 @@
               = b.check_box
               = b.label
               %br
-          = f.error :venues
         - else
           %p
             #{location.name} has no venues yet. This block will apply to venues added
             to it later.
+        = f.error :venues
 
   = f.button :submit, class: 'button'
   = link_to "Cancel", admin_location_path(location, anchor: 'visit-blocks'), class: 'button secondary'

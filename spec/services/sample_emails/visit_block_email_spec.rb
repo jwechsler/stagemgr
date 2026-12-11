@@ -51,6 +51,33 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
     expect(last_mail_body).to include('Park in the <strong>draft lot</strong>.')
   end
 
+  describe 'a digital ticket draft' do
+    let(:digital_draft) do
+      { title: 'Draft Door Ticket', kind: VisitBlock::DIGITAL_TICKET, body: 'Show **this code** at the door.',
+        venue_scope: 'all' }
+    end
+
+    it 'sends one mail with the draft title and text and the QR code inline' do
+      expect { sample_for(digital_draft).deliver! }.to change { ActionMailer::Base.deliveries.count }.by(1)
+
+      mail = ActionMailer::Base.deliveries.last
+      expect(last_mail_body).to include('Draft Door Ticket', 'Show <strong>this code</strong> at the door.')
+      expect(mail.attachments.select(&:inline?).map(&:filename)).to eq([DigitalTicket::QR_ATTACHMENT])
+      expect(DigitalTicket::QR_ATTACHMENT).to eq('digital-ticket.jpg')
+    end
+
+    it 'leaves no block or order behind' do
+      expect { sample_for(digital_draft).deliver! }
+        .not_to(change { [VisitBlock.count, join_row_count, Order.count, Production.count] })
+    end
+
+    it 'sends a text block sample with no attachment' do
+      sample.deliver!
+
+      expect(ActionMailer::Base.deliveries.last.attachments).to be_empty
+    end
+  end
+
   context 'with a saved block' do
     let!(:saved_block) do
       FactoryBot.create(:visit_block, location: location, title: 'Saved Parking', body: 'Saved **lot** text.',
@@ -114,7 +141,7 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
                            venue_ids: ['', zeta_room.id.to_s, beta_room.id.to_s])).deliver!
 
     expect(SampleOrderBuilder).to have_received(:build_sample_order)
-      .with(default_theater, user.email, hash_including(venue_id: beta_room.id))
+      .with(default_theater, user.email, hash_including(venue_id: beta_room.id), digital_ticket: false)
     expect(last_mail_body).to include('Draft Parking')
   end
 
@@ -124,7 +151,7 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
     sample.deliver!
 
     expect(SampleOrderBuilder).to have_received(:build_sample_order)
-      .with(default_theater, user.email, hash_including(venue_id: alpha_room.id))
+      .with(default_theater, user.email, hash_including(venue_id: alpha_room.id), digital_ticket: false)
   end
 
   it 'ignores draft venues from another location' do
@@ -135,7 +162,7 @@ RSpec.describe SampleEmails::VisitBlockEmail, type: :service do
                            venue_ids: [foreign_venue.id.to_s, zeta_room.id.to_s])).deliver!
 
     expect(SampleOrderBuilder).to have_received(:build_sample_order)
-      .with(default_theater, user.email, hash_including(venue_id: zeta_room.id))
+      .with(default_theater, user.email, hash_including(venue_id: zeta_room.id), digital_ticket: false)
   end
 
   it 'raises a friendly error when the location has no venues' do
