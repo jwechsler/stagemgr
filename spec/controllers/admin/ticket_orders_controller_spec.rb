@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/digital_ticket_orders')
 
 # Characterization spec for the nested-params iteration in
 # Admin::TicketOrdersController#set_ticket_classes_for_line_items. A rubocop
@@ -385,6 +386,55 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect(order.reload).to be_digital_ticket
         expect(flash[:notice]).to eq('Note updated.')
       end
+    end
+  end
+
+  # The order page: how the order was fulfilled and the door scans of its ticket.
+  describe 'fulfillment and door scans on the order page' do
+    render_views
+
+    include_context 'digital ticket orders'
+
+    around { |example| travel_to(door_noon) { example.run } }
+
+    let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
+    let(:device) { FactoryBot.create(:scanner_device, name: 'North door') }
+
+    before do
+      allow(controller).to receive(:current_user).and_return(box_office_user)
+      allow(Resque).to receive(:enqueue)
+    end
+
+    def show_page(order)
+      get :show, params: { id: order.id }
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body)
+    end
+
+    it 'shows the Fulfilled line and a Door scans table naming the device for a scanned order' do
+      order = door_order
+      DigitalTicket::Scan.call(device: device, code: order.ticket_token)
+      order.reload
+
+      page = show_page(order)
+
+      expect(page.at_css('p.fulfillment__current').text.squish).to eq(
+        "Fulfilled: Digital ticket, #{order.fulfilled_at.to_formatted_s(:short_date_and_time)} (North door)"
+      )
+      legend = page.css('legend').find { |node| node.text.squish == 'Door scans' }
+      expect(legend).to be_present
+      rows = page.css('table.order-door-scans tbody tr')
+      expect(rows.size).to eq(1)
+      expect(rows.first.text).to include('North door')
+      expect(rows.first.text).to include('Admitted')
+    end
+
+    it 'has no Fulfilled line and no Door scans for an order with no scans' do
+      page = show_page(door_order)
+
+      expect(page.at_css('p.fulfillment__current')).to be_nil
+      expect(response.body).not_to include('Door scans')
+      expect(page.at_css('table.order-door-scans')).to be_nil
     end
   end
 end

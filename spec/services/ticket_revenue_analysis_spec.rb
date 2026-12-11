@@ -108,7 +108,8 @@ RSpec.describe TicketRevenueAnalysis, type: :service do
       fields = %i[production buckets comp_count total_capacity total_paid
                   capacity_utilization_pct gross_revenue cash_collected
                   overall_avg_paid_price total_dynamic_lift_dollars total_dynamic_lift_pct
-                  performance_count completed_performance_count special_offer_usage zone_sales]
+                  performance_count completed_performance_count special_offer_usage zone_sales
+                  paper_fulfilled_count digital_fulfilled_count]
       fields.each { |f| expect(TicketRevenueAnalysis::Summary.members).to include(f) }
     end
   end
@@ -955,6 +956,63 @@ RSpec.describe TicketRevenueAnalysis, type: :service do
       zone_sales = described_class.new(production).compute.zone_sales
       expect(zone_sales.map(&:sold)).to eq([0, 0])
       expect(zone_sales.map(&:stock)).to eq([2, 2])
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # paper / digital fulfillment counts (tickets, not orders)
+  # ---------------------------------------------------------------------------
+  describe '#compute fulfillment counts' do
+    let(:production) { make_production }
+    let!(:tc)        { make_ticket_class(production, price: 20.0, code: 'FUL') }
+    let!(:perf)      { make_performance(production) }
+
+    before { make_allocation(perf, tc) }
+
+    def order_with(count:, status:, via:)
+      order = make_order_with_line_item(perf, tc, count: count)
+      order.update_columns(status: status, fulfilled_via: via,
+                           fulfilled_at: status == Order::FULFILLED ? Time.current : nil)
+      order
+    end
+
+    subject(:result) { described_class.new(production).compute }
+
+    it 'counts tickets on digitally and paper fulfilled orders' do
+      order_with(count: 3, status: Order::FULFILLED, via: 'digital')
+      order_with(count: 2, status: Order::FULFILLED, via: 'paper')
+      order_with(count: 1, status: Order::FULFILLED, via: 'paper')
+
+      expect(result.digital_fulfilled_count).to eq(3)
+      expect(result.paper_fulfilled_count).to eq(3)
+    end
+
+    it 'counts a Processed order in neither' do
+      make_order_with_line_item(perf, tc, count: 4)
+
+      expect(result.digital_fulfilled_count).to eq(0)
+      expect(result.paper_fulfilled_count).to eq(0)
+    end
+
+    it 'counts an Unclaimed order that keeps its paper channel in neither' do
+      order_with(count: 2, status: Order::UNCLAIMED, via: 'paper')
+
+      expect(result.paper_fulfilled_count).to eq(0)
+      expect(result.digital_fulfilled_count).to eq(0)
+    end
+
+    it 'gives zero for both on a production with no orders' do
+      expect(result.paper_fulfilled_count).to eq(0)
+      expect(result.digital_fulfilled_count).to eq(0)
+    end
+  end
+
+  describe '#compute fulfillment counts with no ticket classes' do
+    it 'gives zero for both' do
+      result = described_class.new(make_production).compute
+
+      expect(result.paper_fulfilled_count).to eq(0)
+      expect(result.digital_fulfilled_count).to eq(0)
     end
   end
 end
