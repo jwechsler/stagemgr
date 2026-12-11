@@ -1,0 +1,47 @@
+= content_for :title do
+  = @scanner_device.name
+= content_for :breadcrumbs do
+  - crumbs = [{ label: "Scanner devices", path: admin_scanner_devices_path }, { label: @scanner_device.name }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.medium-9.cell
+    %h2= @scanner_device.name
+    %p
+      %b State:
+      = scanner_device_state(@scanner_device)
+      %br
+      %b Last seen:
+      = scanner_device_time(@scanner_device.last_seen_at)
+      %br
+      %b Added:
+      = scanner_device_time(@scanner_device.created_at)
+      - if @scanner_device.created_by
+        by #{@scanner_device.created_by.email}
+      - if @scanner_device.revoked?
+        %br
+        %b Revoked:
+        = scanner_device_time(@scanner_device.revoked_at)
+  .small-12.medium-3.cell.text-right
+    = render "actions", device: @scanner_device
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    %h3 Recent scans
+    - if @recent_scans.any?
+      %table.scanner-scans
+        %thead
+          %tr
+            %th Time
+            %th Result
+            %th Offline
+            %th Order
+        %tbody
+          - @recent_scans.each do |scan|
+            %tr
+              %td= scanner_device_time(scan.scanned_at)
+              %td= scan.result.humanize
+              %td.text-center= checkmark(scan.offline?)
+              %td= scan.order ? link_to("##{scan.order.id}", admin_ticket_order_path(scan.order)) : "—"
+    - else
+      %p This device has not scanned any tickets yet.

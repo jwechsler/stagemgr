@@ -278,6 +278,21 @@ $seat-overflow-ring-dash: 1 3;
   display: inline-block;
 }
 
+.scanner-devices__row--revoked {
+  color: $dark-gray;
+  opacity: 0.6;
+}
+
+.scanner-devices__action {
+  display: inline-block;
+}
+
+.scanner-pairing__qr {
+  display: block;
+  max-width: 20rem;
+  margin: 1rem 0;
+}
+
 .email-preview__frame {
   display: block;
   width: 100%;

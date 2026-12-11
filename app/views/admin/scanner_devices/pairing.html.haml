@@ -1,0 +1,19 @@
+= content_for :title do
+  Pair #{@scanner_device.name}
+= content_for :breadcrumbs do
+  - device_crumb = { label: @scanner_device.name, path: admin_scanner_device_path(@scanner_device) }
+  - crumbs = [{ label: "Scanner devices", path: admin_scanner_devices_path }, device_crumb, { label: "Pair" }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.medium-8.cell.scanner-pairing
+    %h2 Pair #{@scanner_device.name}
+    - expires_at = @scanner_device.pairing_expires_at.to_formatted_s(:standard_time)
+    %p
+      Open the scanner app on the phone and scan this code.
+      It works once and expires at #{expires_at}.
+    = image_tag @pairing_qr, alt: "Pairing code for #{@scanner_device.name}", class: "scanner-pairing__qr"
+    = render "shared/components/callout", variant: "warning" do
+      This code is shown only once. Reloading this page will not show it again:
+      if it expires or the page is closed first, use Pair again for a new code.
+    = ui_button("Done", admin_scanner_device_path(@scanner_device))

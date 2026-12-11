@@ -32,6 +32,28 @@ RSpec.describe DigitalTicket do
     end
   end
 
+  describe '.scanner_api_url' do
+    it 'is the absolute scanner API base URL under the mount point, once' do
+      url = described_class.scanner_api_url
+
+      expect(url).to match(%r{\Ahttps?://[^/]+/})
+      expect(url).to end_with('/api/scanner/v1')
+      expect(url.scan('/tickets').size).to eq(1)
+    end
+
+    it 'keeps the mount point once inside Passenger, where relative_url_root is set' do
+      allow(Rails.application.routes).to receive(:relative_url_root).and_return('/tickets')
+
+      expect(described_class.scanner_api_url.scan('/tickets').size).to eq(1)
+    end
+
+    it 'keeps the mount point in a worker, where relative_url_root is unset' do
+      allow(Rails.application.routes).to receive(:relative_url_root).and_return(nil)
+
+      expect(described_class.scanner_api_url).to end_with('/tickets/api/scanner/v1')
+    end
+  end
+
   describe '.token_from' do
     it 'takes a bare token' do
       expect(described_class.token_from(token)).to eq(token)

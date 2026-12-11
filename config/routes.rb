@@ -368,6 +368,13 @@ Rails.application.routes.draw do
       end
     end
 
+    resources :scanner_devices, only: %i[index show new create] do
+      member do
+        post :pair
+        post :revoke
+      end
+    end
+
     resources :venues do
       resources :seat_maps do
         member do

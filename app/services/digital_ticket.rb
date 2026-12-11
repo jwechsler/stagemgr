@@ -2,7 +2,7 @@
 
 # The public ticket page URL that a digital ticket's QR code carries, and the
 # way back from a scanned code to its token. The mailer, the ticket page and
-# the scanner API all go through these two methods.
+# the scanner API all go through these methods.
 module DigitalTicket
   # Name of the QR code's inline attachment in order mail.
   QR_ATTACHMENT = 'digital-ticket.jpg'
@@ -21,6 +21,15 @@ module DigitalTicket
     Rails.application.routes.url_helpers.digital_ticket_url(
       order.ticket_token, **Rails.application.config.action_mailer.default_url_options
     )
+  end
+
+  # Absolute base URL of the scanner API (.../api/scanner/v1), from the same
+  # mailer URL options as url_for so the sub-URI appears exactly once. The
+  # pairing QR carries it so the phone knows which server to talk to.
+  def self.scanner_api_url
+    Rails.application.routes.url_helpers.api_scanner_v1_pairing_url(
+      **Rails.application.config.action_mailer.default_url_options
+    ).delete_suffix('/pairing')
   end
 
   # The token in a scanned +code+: a ticket page URL or a bare token. Nil for

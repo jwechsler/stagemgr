@@ -152,5 +152,8 @@ class Ability
     can :manage, DefaultTicketClass
     can :manage, ResourcedTicketClass
     can :bulk_update, FlexPassOffer
+    # Admin > Scanner devices: pair and revoke usher phones. No update or
+    # destroy: devices are kept for the scan log.
+    can %i[read create pair revoke], ScannerDevice
   end
 end
