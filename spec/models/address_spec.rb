@@ -113,4 +113,45 @@ RSpec.describe Address do
       expect(patron.customer_tag).to start_with('0021')
     end
   end
+
+  describe '#real_email?' do
+    it 'is true for a non-placeholder address with an email containing @' do
+      expect(FactoryBot.build(:address, email: 'patron@example.com').real_email?).to be true
+    end
+
+    it 'is false for a blank email' do
+      expect(FactoryBot.build(:address, email: '').real_email?).to be false
+      expect(FactoryBot.build(:address, email: nil).real_email?).to be false
+    end
+
+    it 'is false for an email without @' do
+      expect(FactoryBot.build(:address, email: 'not-an-email').real_email?).to be false
+    end
+
+    it 'is false for a placeholder address even with an email' do
+      expect(FactoryBot.build(:address, email: 'walkup@example.com', placeholder: true).real_email?).to be false
+    end
+
+    it 'agrees with the SQL filter in PerformanceBroadcast#recipient_orders' do
+      performance = FactoryBot.create(:performance)
+      addresses = {
+        real: FactoryBot.create(:address, email: 'real@example.com'),
+        blank: FactoryBot.create(:address, email: ''),
+        placeholder: FactoryBot.create(:address, email: 'walkup@example.com', placeholder: true),
+        no_at: FactoryBot.create(:address).tap { |a| a.update_column(:email, 'no-at-sign') }
+      }
+      orders = addresses.transform_values do |address|
+        FactoryBot.create(:ticket_order, performance: performance, address: address).tap do |order|
+          order.update_column(:status, Order::HOLD)
+        end
+      end
+      broadcast = FactoryBot.build(:performance_broadcast, performance: performance)
+
+      sql_recipients = broadcast.recipient_orders.to_a
+      ruby_recipients = orders.values.select { |order| order.address.reload.real_email? }
+
+      expect(sql_recipients).to contain_exactly(orders[:real])
+      expect(ruby_recipients).to match_array(sql_recipients)
+    end
+  end
 end

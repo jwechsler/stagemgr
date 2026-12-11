@@ -1,0 +1,329 @@
+require 'rails_helper'
+
+RSpec.describe DigitalTicketable do
+  let(:email_message) { 'A digital ticket needs an email address to send it to.' }
+
+  let(:performance) { FactoryBot.create(:performance) }
+  let(:production) { performance.production }
+  let(:venue) { production.venue }
+
+  def offer_digital_tickets(at_venue = venue)
+    FactoryBot.create(:visit_block, :digital_ticket, location: at_venue.location, venues: [at_venue])
+  end
+
+  def in_person_class
+    performance.ticket_class_allocations.map(&:ticket_class).find(&:admission_in_person?)
+  end
+
+  def extra_class(code, **attrs)
+    ticket_class = FactoryBot.create(:ticket_class, { production: production, class_code: code }.merge(attrs))
+    FactoryBot.create(:ticket_class_allocation, performance: performance, ticket_class: ticket_class,
+                                                ticket_limit: 10)
+    ticket_class
+  end
+
+  def unsaved_order(ticket_class: in_person_class, count: 1, **attrs)
+    order = FactoryBot.build(:ticket_order, { performance: performance }.merge(attrs))
+    order.ticket_line_items.build(ticket_class: ticket_class, ticket_count: count)
+    order
+  end
+
+  def paid_digital_order
+    order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+    offer_digital_tickets(order.performance.production.venue)
+    order.update!(digital_ticket: true)
+    order
+  end
+
+  describe '#digital_ticket_available?' do
+    it 'is false when the venue has no digital ticket visit block' do
+      expect(unsaved_order.digital_ticket_available?).to be false
+    end
+
+    it 'is true when the venue offers digital tickets and someone attends in person' do
+      offer_digital_tickets
+
+      expect(unsaved_order.digital_ticket_available?).to be true
+    end
+
+    it 'works on an order that has not been saved' do
+      offer_digital_tickets
+      order = unsaved_order
+
+      expect(order).to be_new_record
+      expect(order.digital_ticket_available?).to be true
+    end
+
+    it 'is false for an order holding only virtual tickets' do
+      offer_digital_tickets
+      stream = extra_class('DTSTRM', admission: 'virtual', holds_seats: false)
+
+      expect(unsaved_order(ticket_class: stream).digital_ticket_available?).to be false
+    end
+
+    context 'when a line item ticket class requires pickup' do
+      let(:pickup_class) { extra_class('DTPICK', requires_pickup: true) }
+      let(:order) do
+        unsaved_order.tap { |o| o.ticket_line_items.build(ticket_class: pickup_class, ticket_count: 1) }
+      end
+
+      before { offer_digital_tickets }
+
+      it 'is false' do
+        expect(order.digital_ticket_available?).to be false
+      end
+
+      it 'is true again when that line item has a zero count' do
+        order.ticket_line_items.last.ticket_count = 0
+
+        expect(order.digital_ticket_available?).to be true
+      end
+
+      it 'is true again when that line item is marked for destruction' do
+        order.ticket_line_items.last.mark_for_destruction
+
+        expect(order.digital_ticket_available?).to be true
+      end
+    end
+  end
+
+  describe '#pickup_only_ticket_classes' do
+    it 'lists each pickup-only class once' do
+      first_pickup = extra_class('DTPK1', requires_pickup: true)
+      second_pickup = extra_class('DTPK2', requires_pickup: true)
+      order = unsaved_order
+      order.ticket_line_items.build(ticket_class: first_pickup, ticket_count: 1)
+      order.ticket_line_items.build(ticket_class: first_pickup, ticket_count: 2)
+      order.ticket_line_items.build(ticket_class: second_pickup, ticket_count: 1)
+
+      expect(order.pickup_only_ticket_classes).to contain_exactly(first_pickup, second_pickup)
+    end
+
+    it 'is empty when no class requires pickup' do
+      expect(unsaved_order.pickup_only_ticket_classes).to be_empty
+    end
+  end
+
+  describe 'normalisation on save' do
+    it 'stores false when digital tickets are not available' do
+      order = unsaved_order(digital_ticket: true)
+
+      order.save!
+
+      expect(order.reload.digital_ticket).to be false
+    end
+
+    it 'keeps true when digital tickets are available' do
+      offer_digital_tickets
+      order = unsaved_order(digital_ticket: true)
+
+      order.save!
+
+      expect(order.reload.digital_ticket).to be true
+    end
+  end
+
+  describe 'email validation' do
+    before { offer_digital_tickets }
+
+    [Order::HOLD, Order::PROCESSING, Order::PROCESSED].each do |status|
+      it "rejects a #{status} digital order with a placeholder address" do
+        order = unsaved_order(digital_ticket: true, status: status,
+                              address: FactoryBot.build(:address, placeholder: true))
+
+        order.valid?
+
+        expect(order.errors[:base]).to include(email_message)
+      end
+
+      it "rejects a #{status} digital order whose address has no email" do
+        order = unsaved_order(digital_ticket: true, status: status, address: FactoryBot.build(:address, email: nil))
+
+        order.valid?
+
+        expect(order.errors[:base]).to include(email_message)
+      end
+    end
+
+    it 'accepts a held digital order with a real email' do
+      order = unsaved_order(digital_ticket: true, status: Order::HOLD)
+
+      order.valid?
+
+      expect(order.errors[:base]).not_to include(email_message)
+    end
+
+    it 'does not check a New order' do
+      order = unsaved_order(digital_ticket: true, status: Order::NEW,
+                            address: FactoryBot.build(:address, placeholder: true))
+
+      order.valid?
+
+      expect(order.errors[:base]).not_to include(email_message)
+    end
+
+    it 'never checks a pickup order' do
+      order = unsaved_order(digital_ticket: false, status: Order::HOLD,
+                            address: FactoryBot.build(:address, placeholder: true))
+
+      order.valid?
+
+      expect(order.errors[:base]).not_to include(email_message)
+    end
+
+    it 'does not re-check a Processed digital order when an unrelated attribute changes' do
+      order = unsaved_order(digital_ticket: true, status: Order::PROCESSED)
+      order.save!
+      order.address.update_column(:placeholder, true)
+      order.reload
+
+      order.notes = 'Patron called about parking'
+      order.valid?
+
+      expect(order.digital_ticket).to be true
+      expect(order.errors[:base]).not_to include(email_message)
+    end
+  end
+
+  describe 'ticket token' do
+    before { offer_digital_tickets }
+
+    it 'is issued on the first save as digital: 32 URL-safe characters' do
+      order = unsaved_order(digital_ticket: true)
+
+      order.save!
+
+      expect(order.reload.ticket_token).to match(/\A[A-Za-z0-9_-]{32}\z/)
+    end
+
+    it 'is nil for a pickup order' do
+      order = unsaved_order(digital_ticket: false)
+
+      order.save!
+
+      expect(order.reload.ticket_token).to be_nil
+    end
+
+    it 'is unchanged by later saves' do
+      order = unsaved_order(digital_ticket: true)
+      order.save!
+      token = order.ticket_token
+
+      order.update!(notes: 'Second save')
+
+      expect(order.reload.ticket_token).to eq(token)
+    end
+
+    it 'is kept when the order is switched to pickup' do
+      order = unsaved_order(digital_ticket: true)
+      order.save!
+      token = order.ticket_token
+
+      order.update!(digital_ticket: false)
+
+      expect(order.reload.ticket_token).to eq(token)
+      expect(order.digital_ticket).to be false
+    end
+
+    it 'differs between two orders' do
+      first = unsaved_order(digital_ticket: true).tap(&:save!)
+      second = unsaved_order(digital_ticket: true).tap(&:save!)
+
+      expect(first.ticket_token).not_to eq(second.ticket_token)
+    end
+  end
+
+  describe 'splitting a digital order' do
+    it 'gives each split copy its own token and leaves the original its own' do
+      original = paid_digital_order
+      original_token = original.ticket_token
+      expect(original_token).to be_present
+
+      split_one, split_two = original.split([original.flatten_ticket_line_items[0]])
+
+      expect(original.reload.ticket_token).to eq(original_token)
+      [split_one, split_two].each do |copy|
+        expect(copy.reload.ticket_token).to be_present
+        expect(copy.ticket_token).not_to eq(original_token)
+      end
+      expect(split_one.ticket_token).not_to eq(split_two.ticket_token)
+    end
+  end
+
+  describe '#stamp_fulfillment and #fulfillment_method' do
+    let(:order) { unsaved_order }
+
+    it 'stamps the method and time without saving' do
+      at = Time.current.change(usec: 0)
+
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_DIGITAL, at: at)
+
+      expect(order.fulfilled_via).to eq('digital')
+      expect(order.fulfilled_at).to eq(at)
+      expect(order).to be_new_record
+    end
+
+    it 'defaults the time to now' do
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+
+      expect(order.fulfilled_at).to be_present
+    end
+
+    it 'is :digital when stamped digital' do
+      order.status = Order::FULFILLED
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_DIGITAL)
+
+      expect(order.fulfillment_method).to eq(:digital)
+    end
+
+    it 'is :paper when Fulfilled and stamped paper' do
+      order.status = Order::FULFILLED
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+
+      expect(order.fulfillment_method).to eq(:paper)
+    end
+
+    it 'is :paper for a legacy Fulfilled order with no method and printable tickets' do
+      order.status = Order::FULFILLED
+
+      expect(order.fulfilled_via).to be_blank
+      expect(order.fulfillment_method).to eq(:paper)
+    end
+
+    it 'is nil for a Fulfilled order with no method and nothing printable' do
+      stream = extra_class('DTSTRM2', admission: 'virtual', holds_seats: false)
+      virtual_order = unsaved_order(ticket_class: stream, status: Order::FULFILLED)
+
+      expect(virtual_order.fulfillment_method).to be_nil
+    end
+
+    it 'is nil for a Processed order' do
+      order.status = Order::PROCESSED
+
+      expect(order.fulfillment_method).to be_nil
+    end
+
+    it 'is nil for a Processed order even if stamped paper' do
+      order.status = Order::PROCESSED
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+
+      expect(order.fulfillment_method).to be_nil
+    end
+  end
+
+  describe 'Fulfilled to Unclaimed' do
+    it 'clears the fulfillment stamp' do
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+      order.status = Order::FULFILLED
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+      order.save!
+
+      order.transition_to!(Order::UNCLAIMED)
+
+      order.reload
+      expect(order.status).to eq(Order::UNCLAIMED)
+      expect(order.fulfilled_via).to be_nil
+      expect(order.fulfilled_at).to be_nil
+    end
+  end
+end

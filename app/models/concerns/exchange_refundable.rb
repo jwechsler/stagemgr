@@ -60,8 +60,18 @@ module ExchangeRefundable
   def prepare_exchange_from(original_order)
     self.exchange_source = original_order
     self.address = original_order.address
+    carry_over_digital_ticket_from(original_order)
     self.status = Order::EXCHANGING
     exchange_source.status = Order::RELEASING
+  end
+
+  # The exchange keeps the original's delivery choice unless one was assigned
+  # to this order (a form posting it). DigitalTicketable's normalisation then
+  # decides whether it stands at the new performance's venue.
+  def carry_over_digital_ticket_from(original_order)
+    return if digital_ticket_came_from_user?
+
+    self.digital_ticket = original_order.digital_ticket
   end
 
   # Plain exchange: Carryover write-off or a new charge for the difference.

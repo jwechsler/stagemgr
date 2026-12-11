@@ -447,6 +447,13 @@ end
     line1.present? || email.present?
   end
 
+  # An address mail can actually reach: not a placeholder (box office walk-up)
+  # and an email with an @. The same test PerformanceBroadcast#recipient_orders
+  # makes in SQL.
+  def real_email?
+    !placeholder? && email.present? && email.include?('@')
+  end
+
   def current_member?
     is_current_member?
   end

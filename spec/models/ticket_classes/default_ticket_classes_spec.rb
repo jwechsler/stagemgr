@@ -13,6 +13,17 @@ RSpec.describe DefaultTicketClass do
     end
   end
 
+  it 'carries requires_pickup onto the ticket class a new production builds from it' do
+    FactoryBot.create(:default_ticket_class, class_code: 'IDCHK', requires_pickup: true)
+    FactoryBot.create(:default_ticket_class, class_code: 'NOPICK')
+
+    production = FactoryBot.create(:production)
+
+    by_code = production.ticket_classes.index_by(&:class_code)
+    expect(by_code.fetch('IDCHK').requires_pickup).to be true
+    expect(by_code.fetch('NOPICK').requires_pickup).to be false
+  end
+
   describe '#destroy' do
     it 'destroys a default ticket class not referenced by any offer' do
       dtc = FactoryBot.create(:default_ticket_class, class_code: 'UNUSED')
