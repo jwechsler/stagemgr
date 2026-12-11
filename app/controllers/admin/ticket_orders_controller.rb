@@ -254,8 +254,13 @@ class Admin::TicketOrdersController < Admin::OrdersController
     @order = TicketOrder.find(params[:id])
     update_order_notes_from_params(@order, params)
     @order.special_request = params[:special_request] if params.key?(:special_request)
+    assign_digital_ticket_choice(@order)
 
-    flash[:notice] = 'Note updated.' if @order.save
+    if @order.save
+      flash[:notice] = ['Note updated.', delivery_switch_sentence(@order)].compact.join(' ')
+    else
+      flash[:error] = @order.errors.full_messages.to_sentence
+    end
     redirect_to action: 'show', id: @order.id
   end
 
@@ -363,7 +368,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
   def redirect_after_processing(order)
     return nil unless order.addition_placed?
 
-    flash[:notice] = "Added to order ##{order.merge_target_id}."
+    flash[:notice] = ["Added to order ##{order.merge_target_id}.", merge_pickup_sentence(order)].compact.join(' ')
     admin_ticket_order_path(order.merge_target_id)
   end
 
@@ -372,6 +377,35 @@ class Admin::TicketOrdersController < Admin::OrdersController
   end
 
   private
+
+  # The notes form's delivery radios, shown only while the choice may change
+  # (TicketOrder#digital_ticket_choice_editable?). The model switches an order
+  # that cannot be digital back to pickup on save.
+  def assign_digital_ticket_choice(order)
+    return unless order.digital_ticket_choice_editable?
+
+    # Read without require: a notes update that does not carry the choice
+    # (or no ticket_order key at all) leaves the order's choice alone.
+    value = params.dig(:ticket_order, :digital_ticket)
+    order.digital_ticket = value unless value.nil?
+  end
+
+  def delivery_switch_sentence(order)
+    return unless order.saved_change_to_digital_ticket?
+
+    if order.digital_ticket?
+      'Use Resend Confirmation to email the digital ticket.'
+    else
+      'This order is now box office pickup; a QR code already emailed will no longer admit.'
+    end
+  end
+
+  def merge_pickup_sentence(addition)
+    names = addition.merge_switched_to_pickup_for
+    return if names.blank?
+
+    "#{names.to_sentence} tickets must be picked up at the box office, so this order is now box office pickup."
+  end
 
   def apply_wheelchair_switch(assignment, value)
     result = assignment.set_wheelchair!(value)

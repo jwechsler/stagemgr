@@ -248,4 +248,143 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       expect(shown).to include('A digital ticket needs an email address to send it to.')
     end
   end
+
+  # The order page: the current delivery choice in the detail, and radios in
+  # the notes form while the choice may still change.
+  describe 'delivery choice on the order page' do
+    render_views
+
+    let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
+
+    before do
+      allow(controller).to receive(:current_user).and_return(box_office_user)
+      allow(Resque).to receive(:enqueue)
+    end
+
+    def processed_order(at_digital_venue: true, digital: false)
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+      venue = order.performance.production.venue
+      FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue]) if at_digital_venue
+      order.update!(digital_ticket: true) if digital
+      order.reload
+    end
+
+    def show_page(order)
+      get :show, params: { id: order.id }
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body)
+    end
+
+    def notes_form(page)
+      page.at_css('#update_note_control form')
+    end
+
+    it 'keeps the Save update button and shows no radios at a venue without digital tickets' do
+      form = notes_form(show_page(processed_order(at_digital_venue: false)))
+
+      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+      expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+    end
+
+    it 'shows a digital order as digital, with both radios and the submit button' do
+      page = show_page(processed_order(digital: true))
+      form = notes_form(page)
+
+      expect(page.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Digital ticket')
+      expect(form.css('input[type="radio"][name="ticket_order[digital_ticket]"]').size).to eq(2)
+      expect(form.at_css('#ticket_order_digital_ticket_true')['checked']).to eq('checked')
+      expect(form.at_css('#ticket_order_digital_ticket_false')['checked']).to be_nil
+      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+    end
+
+    it 'shows a pickup order at a digital venue as box office pickup' do
+      page = show_page(processed_order)
+
+      expect(page.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Box office pickup')
+      expect(notes_form(page).at_css('#ticket_order_digital_ticket_false')['checked']).to eq('checked')
+    end
+
+    it 'disables the digital radio with the reason when a class requires pickup' do
+      order = processed_order
+      ticket_class = order.ticket_line_items.first.ticket_class
+      ticket_class.update!(requires_pickup: true)
+      form = notes_form(show_page(order))
+
+      expect(form.at_css('#ticket_order_digital_ticket_true')['disabled']).to eq('disabled')
+      expect(form.at_css('.delivery-choice__pickup-notice').text.squish)
+        .to eq("#{ticket_class.class_name} tickets must be picked up at the box office, " \
+               'so this order cannot be a digital ticket.')
+    end
+
+    it 'shows no radios on a Fulfilled order' do
+      order = processed_order(digital: true)
+      order.update_column(:status, Order::FULFILLED)
+      form = notes_form(show_page(order))
+
+      expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+    end
+
+    describe 'POST #update_notes' do
+      def update_notes(order, digital: nil)
+        ticket_order = { hold_under: 'Walk Up' }
+        ticket_order[:digital_ticket] = digital unless digital.nil?
+        post :update_notes, params: { id: order.id, notes: 'Called ahead', ticket_order: ticket_order }
+        expect(response).to redirect_to(action: 'show', id: order.id)
+      end
+
+      it 'switches a pickup order to digital, issues a token and says to resend' do
+        order = processed_order
+        expect(order.ticket_token).to be_nil
+
+        update_notes(order, digital: 'true')
+
+        order.reload
+        expect(order).to be_digital_ticket
+        expect(order.ticket_token).to be_present
+        expect(flash[:notice]).to eq('Note updated. Use Resend Confirmation to email the digital ticket.')
+      end
+
+      it 'switches a digital order to pickup and warns the emailed code no longer admits' do
+        order = processed_order(digital: true)
+
+        update_notes(order, digital: 'false')
+
+        expect(order.reload).not_to be_digital_ticket
+        expect(flash[:notice]).to include('a QR code already emailed will no longer admit')
+      end
+
+      it 'refuses to switch an order without a real email to digital' do
+        order = processed_order
+        order.address.update_columns(email: nil)
+
+        update_notes(order, digital: 'true')
+
+        expect(order.reload).not_to be_digital_ticket
+        expect(flash[:error]).to eq('A digital ticket needs an email address to send it to.')
+        expect(flash[:notice]).to be_blank
+      end
+
+      it 'leaves the choice alone on a plain notes update' do
+        order = processed_order(digital: true)
+
+        update_notes(order)
+
+        order.reload
+        expect(order).to be_digital_ticket
+        expect(order.notes).to eq('Called ahead')
+        expect(flash[:notice]).to eq('Note updated.')
+      end
+
+      it 'ignores a posted choice on a Fulfilled order' do
+        order = processed_order(digital: true)
+        order.update_column(:status, Order::FULFILLED)
+
+        update_notes(order, digital: 'false')
+
+        expect(order.reload).to be_digital_ticket
+        expect(flash[:notice]).to eq('Note updated.')
+      end
+    end
+  end
 end

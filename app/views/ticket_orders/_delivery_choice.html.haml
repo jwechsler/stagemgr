@@ -8,18 +8,23 @@
   delivery_choice.js does the same live from data-pickup-only-classes; the
   order switches itself to pickup on save whatever is posted.
 
-  Locals: order_form, production, box_office (true on the admin form).
+  Locals: order_form, production, box_office (true on the admin forms),
+  is_live (default true; false on the order page's notes form, which has no
+  ticket rows for delivery_choice.js to watch, so the server state stands).
 :ruby
   order = order_form.object
   box_office = local_assigns.fetch(:box_office, false)
+  is_live = local_assigns.fetch(:is_live, true)
   pickup_only_names = order.pickup_only_ticket_classes.map(&:class_name)
   is_pickup_forced = pickup_only_names.any?
   is_digital = order.digital_ticket? && !is_pickup_forced
   pickup_only_classes = production.ticket_classes.select(&:requires_pickup?).to_h { |tc| [tc.id.to_s, tc.class_name] }
+  choice_data = is_live ? { pickup_only_classes: pickup_only_classes.to_json } : {}
   notice_suffix = ' tickets must be picked up at the box office, so this order cannot be a digital ticket.'
-= content_for :js do
-  = javascript_include_tag 'delivery_choice'
-%fieldset.fieldset.delivery-choice{ data: { pickup_only_classes: pickup_only_classes.to_json } }
+- if is_live
+  = content_for :js do
+    = javascript_include_tag 'delivery_choice'
+%fieldset.fieldset.delivery-choice{ data: choice_data }
   %legend= box_office ? 'Tickets' : 'How would you like your tickets?'
   .delivery-choice__option
     = order_form.radio_button :digital_ticket, true,

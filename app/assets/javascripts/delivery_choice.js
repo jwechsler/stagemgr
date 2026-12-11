@@ -86,6 +86,8 @@
   }
 
   $(document).ready(function() {
-    $('.delivery-choice').each(function() { watch_delivery_choice($(this)); });
+    // A choice without data-pickup-only-classes is not live (the order
+    // page's notes form): leave its server-rendered state alone.
+    $('.delivery-choice[data-pickup-only-classes]').each(function() { watch_delivery_choice($(this)); });
   });
 })(jQuery);

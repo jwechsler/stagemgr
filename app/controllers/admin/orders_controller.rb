@@ -11,6 +11,7 @@ class Admin::OrdersController < Admin::ApplicationController
   before_action :redirect_edits_to_proper_action, only: %i[show edit]
 
   LGL_DONATIONS_ONLY = 'Only donations are sent to LGL as gifts'
+  SWITCHED_TO_PICKUP = 'Switched to box office pickup.'
 
   VALID_SEARCH_COLUMNS = [
     'orders.id',
@@ -49,14 +50,7 @@ class Admin::OrdersController < Admin::ApplicationController
     orders = Order.where(id: params[:ids])
     logger.debug("Fulfill #{ids}")
     statuses = {}
-    orders.each do |order|
-      if [Order::PROCESSED, Order::FULFILLED].include?(order.status)
-        order.transition_to!(Order::FULFILLED)
-        statuses[order.id] = { success: true }
-      else
-        statuses[order.id] = { success: false }
-      end
-    end
+    orders.each { |order| statuses[order.id] = fulfill_one_selected(order) }
     render json: statuses.to_json
   end
 
@@ -76,9 +70,17 @@ class Admin::OrdersController < Admin::ApplicationController
     render json: statuses.to_json
   end
 
+  # For a digital ticket order this means the patron needs paper after all:
+  # the order is switched to box office pickup, then printed as usual.
   def fulfill
     params[:commit] = 'Fulfill'
-    process_order(@order, Order::FULFILLED)
+    is_switching = @order.is_a?(TicketOrder) && @order.digital_ticket?
+    @order.switch_to_pickup! if is_switching
+    is_printing = process_order(@order, Order::FULFILLED)
+    flash[:notice] = "#{SWITCHED_TO_PICKUP} #{flash[:notice]}" if is_switching && is_printing
+    show
+  rescue ActiveRecord::RecordInvalid => e
+    flash[:error] = e.record.errors.full_messages.to_sentence
     show
   end
 
@@ -200,6 +202,16 @@ class Admin::OrdersController < Admin::ApplicationController
   end
 
   private
+
+  # One order's entry in fulfill_selected's JSON. A digital ticket order is
+  # fulfilled only by a door scan, never by bulk printing, so it is skipped.
+  def fulfill_one_selected(order)
+    return { success: false, skipped: 'digital' } if order.is_a?(TicketOrder) && order.digital_ticket?
+    return { success: false } unless [Order::PROCESSED, Order::FULFILLED].include?(order.status)
+
+    order.transition_to!(Order::FULFILLED)
+    { success: true }
+  end
 
   def filter_by_allowed
     @order = Order.accessible_by(current_ability).find(params[:id])

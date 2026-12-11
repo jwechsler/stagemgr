@@ -329,6 +329,62 @@ RSpec.describe DigitalTicketable do
     end
   end
 
+  describe '#switch_to_pickup!' do
+    it 'saves the order as pickup and keeps its token' do
+      order = paid_digital_order
+      token = order.ticket_token
+
+      order.switch_to_pickup!
+
+      order.reload
+      expect(order.digital_ticket).to be false
+      expect(order.ticket_token).to eq(token)
+      expect(order.status).to eq(Order::PROCESSED)
+    end
+  end
+
+  describe '#digital_ticket_choice_shown?' do
+    it 'is true for a digital order' do
+      offer_digital_tickets
+
+      expect(unsaved_order(digital_ticket: true).digital_ticket_choice_shown?).to be true
+    end
+
+    it 'is true for a pickup order at a venue offering digital tickets' do
+      offer_digital_tickets
+
+      expect(unsaved_order(digital_ticket: false).digital_ticket_choice_shown?).to be true
+    end
+
+    it 'is false for a pickup order at a venue without digital tickets' do
+      expect(unsaved_order(digital_ticket: false).digital_ticket_choice_shown?).to be false
+    end
+
+    it 'is false for a virtual-only order at a venue offering digital tickets' do
+      offer_digital_tickets
+      stream = extra_class('DTSTRM4', admission: 'virtual', holds_seats: false)
+
+      expect(unsaved_order(ticket_class: stream).digital_ticket_choice_shown?).to be false
+    end
+  end
+
+  describe '#digital_ticket_choice_editable?' do
+    before { offer_digital_tickets }
+
+    { Order::HOLD => true, Order::PROCESSED => true, Order::UNCLAIMED => true,
+      Order::NEW => false, Order::FULFILLED => false, Order::REFUNDED => false }.each do |status, expected|
+      it "is #{expected} for a #{status} order whose choice is shown" do
+        expect(unsaved_order(status: status).digital_ticket_choice_editable?).to be expected
+      end
+    end
+
+    it 'is false for a Processed order whose choice is not shown' do
+      stream = extra_class('DTSTRM5', admission: 'virtual', holds_seats: false)
+
+      expect(unsaved_order(ticket_class: stream, status: Order::PROCESSED).digital_ticket_choice_editable?).to be false
+    end
+  end
+
   describe '#door_seating' do
     it 'lists the sorted seat labels of a reserved-seating order' do
       order = FactoryBot.create(:ticket_order, :reserved_seating, :for_a_pair_of_tickets, :paid_with_cash)

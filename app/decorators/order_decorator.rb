@@ -23,7 +23,7 @@ class OrderDecorator < ApplicationDecorator
   end
 
   def status
-    h.safe_join([status_label, review_label].compact, ' ')
+    h.safe_join([status_label, digital_label, review_label].compact, ' ')
   end
 
   def address
@@ -79,6 +79,13 @@ class OrderDecorator < ApplicationDecorator
     return unless object.needs_review?
 
     h.content_tag(:span, 'Review', class: 'label alert review-flag', title: object.review_reason)
+  end
+
+  # A ticket order emailed as a QR code. Reads only the order's own column.
+  def digital_label
+    return unless object.is_a?(TicketOrder) && object.digital_ticket?
+
+    h.content_tag(:span, 'Digital', class: 'label primary digital-flag')
   end
 
   def label(text, severity)

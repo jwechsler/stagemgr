@@ -24,6 +24,10 @@ module TicketOrderMergeable
     # merge commits.
     attr_writer :send_merge_confirmation
 
+    # Names of the pickup-only ticket classes that switched a digital target
+    # to box office pickup in the merge (TicketOrderAddition), for the flash.
+    attr_accessor :merge_switched_to_pickup_for
+
     after_initialize :suppress_own_tasks, if: :addition?
     # prepend: Order#set_defaults reads the address during validation.
     before_validation :use_target_address, if: :addition?, prepend: true

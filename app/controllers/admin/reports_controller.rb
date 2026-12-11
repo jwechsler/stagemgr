@@ -417,7 +417,7 @@ class Admin::ReportsController < Admin::ApplicationController
     orders = TicketOrder.joins(:performance).joins(performance: :production).joins(:address).includes(:ticket_line_items).where(
       "orders.status = ? and performances.status = 'Active' and performances.performance_date <= ? and performances.performance_date > ? and productions.status in (?)",
       Order::PROCESSED, through_date, through_date - 1.day, Production.visible_statuses
-    ).order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
+    ).where(digital_ticket: false).order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
 
     orders = orders.sort_by do |o|
       [o.performance.performance_code,

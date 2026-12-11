@@ -224,6 +224,51 @@ RSpec.describe TicketOrderAddition do
       expect(target.audits.reload.last.comment).to eq("Added from order ##{addition.id}: 2× Captioning tablet")
     end
 
+    describe 'on a digital ticket order' do
+      def make_digital(order)
+        venue = production.venue
+        FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+        order.update!(digital_ticket: true)
+        expect(order.reload).to be_digital_ticket
+        order
+      end
+
+      it 'switches the order to pickup when a pickup-only class is added, keeping the token' do
+        make_digital(target)
+        token = target.ticket_token
+        pickup_tablet = addon_class(production, performance, requires_pickup: true, class_name: 'Pickup tablet')
+
+        addition = place_addition(target, payment_type: cash, lines: [[pickup_tablet, 1]])
+
+        target.reload
+        expect(target).not_to be_digital_ticket
+        expect(target.ticket_token).to eq(token)
+        expect(target.audits.reload.last.audited_changes).to eq('digital_ticket' => [true, false])
+        expect(addition.merge_switched_to_pickup_for).to eq(['Pickup tablet'])
+      end
+
+      it 'stays digital when an ordinary class is added' do
+        make_digital(target)
+
+        addition = place_addition(target, payment_type: cash, lines: [[tablet, 1]])
+
+        expect(target.reload).to be_digital_ticket
+        expect(target.audits.reload.last.audited_changes).to eq({})
+        expect(addition.merge_switched_to_pickup_for).to be_blank
+      end
+
+      it 'leaves a pickup order untouched when a pickup-only class is added' do
+        pickup_tablet = addon_class(production, performance, requires_pickup: true)
+
+        addition = place_addition(target, payment_type: cash, lines: [[pickup_tablet, 1]])
+
+        expect(target.reload).not_to be_digital_ticket
+        expect(target.ticket_token).to be_nil
+        expect(target.audits.reload.last.audited_changes).to eq({})
+        expect(addition.merge_switched_to_pickup_for).to be_blank
+      end
+    end
+
     it 'queues one house-count refresh for the order once the merge has committed' do
       target
       expect(Resque).to receive(:enqueue).with(CalculateHouseCountsJob, performance.id).once

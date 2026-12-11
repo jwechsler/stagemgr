@@ -168,14 +168,32 @@ class TicketOrderAddition
   end
 
   # No validation runs on the target after the charge: an audit row for the
-  # history, the addition's notes, and updated_at for the house-count sweep.
+  # history, the addition's notes, updated_at for the house-count sweep, and
+  # digital_ticket when a moved pickup-only class makes the target pickup.
   def record_on_target!(charges)
-    target.audits.create!(action: 'update', audited_changes: {}, comment: audit_comment(charges))
-    target.update_columns(notes: merged_notes, updated_at: Time.current)
+    target.reload
+    pickup_switch = digital_ticket_switch
+    target.audits.create!(action: 'update', audited_changes: pickup_switch.to_h { |column, value| [column.to_s, [!value, value]] },
+                          comment: audit_comment(charges))
+    target.update_columns(notes: merged_notes, updated_at: Time.current, **pickup_switch)
     target.reload
     return if target.total_due == target.total_paid
 
     raise "order ##{target.id} would be unbalanced after the merge (due #{target.total_due}, paid #{target.total_paid})"
+  end
+
+  # The rule DigitalTicketable applies on save, applied here without one: a
+  # digital target that now holds a pickup-only class becomes pickup. Its
+  # ticket_token is kept, as on any switch to pickup. Returns the column
+  # change ({} or { digital_ticket: false }) and tells the addition why.
+  def digital_ticket_switch
+    return {} unless target.digital_ticket?
+
+    names = target.pickup_only_ticket_classes.map(&:class_name)
+    return {} if names.empty?
+
+    addition.merge_switched_to_pickup_for = names
+    { digital_ticket: false }
   end
 
   # Staff's notes on the addition are appended to the target's own.

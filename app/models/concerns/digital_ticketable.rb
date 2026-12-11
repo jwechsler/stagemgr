@@ -34,8 +34,25 @@ module DigitalTicketable
     return false unless attends_in_person?
     return false if pickup_only_ticket_classes.any?
 
+    venue_offers_digital_tickets?
+  end
+
+  def venue_offers_digital_tickets?
     venue = performance&.production&.venue
     venue.present? && venue.offers_digital_tickets?
+  end
+
+  # The order page shows the delivery choice (read-only in the detail, as
+  # radios in the notes form) for an order that is digital, or that someone
+  # attends in person at a venue offering digital tickets (a pickup-only
+  # class then shows the digital choice disabled, with the reason).
+  def digital_ticket_choice_shown?
+    digital_ticket? || (attends_in_person? && venue_offers_digital_tickets?)
+  end
+
+  # The box office may change the choice on a Hold, Processed or Unclaimed order.
+  def digital_ticket_choice_editable?
+    (fulfillable? || status == Order::HOLD) && digital_ticket_choice_shown?
   end
 
   # Ticket classes on the order that must be picked up at the box office.
@@ -66,6 +83,13 @@ module DigitalTicketable
     return :ready if digital_ticket? && processed?
 
     :see_box_office
+  end
+
+  # The patron needs paper after all: the order becomes box office pickup
+  # (its token is kept, but the door no longer admits it) and is saved.
+  # The caller then prints it through the usual fulfill path.
+  def switch_to_pickup!
+    update!(digital_ticket: false)
   end
 
   # Records how and when the order was fulfilled; the caller saves.

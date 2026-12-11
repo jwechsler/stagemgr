@@ -8,6 +8,10 @@
     %fieldset.fieldset
       %legend Buyer
       =render '/admin/addresses/info', :address=>ticket_order.address, :breadcrumb_order=>ticket_order
+    - if ticket_order.digital_ticket_choice_shown?
+      %p.delivery-choice__current
+        Tickets:
+        = ticket_order.digital_ticket? ? 'Digital ticket' : 'Box office pickup'
   .small-12.medium-6.cell
     - if ticket_order.exchanged? || !ticket_order.exchange_source_id.nil?
       %div.grid-x.grid-padding-x
