@@ -30,6 +30,9 @@
       = f.input :hide_pricing, :hint=>"Hide the actual price from the customer"
       = f.input :suppress_receipt, :hint=>"Suppress automatic confirmation email"
       = render 'admin/ticket_classes/admission_input', f: f
+      - pickup_hint = 'Orders containing this ticket class cannot be sent as a digital ticket'
+      - pickup_hint += ' (for example, tickets that need an ID check).'
+      = f.input :requires_pickup, label: 'Must be picked up at the box office', hint: pickup_hint
       = f.input :complimentary, :label=>"Treat as comp ticket", :hint=>"Comp tickets are separately inventoried and reported. Not the same as a $0 ticket"
       = f.input :holds_seats, :default=>true, :hint=>"Reserve seats from inventory"
       = f.input :assigns_seats, :default=>false,  :label=>"Manual seat assignment required", :hint=>"Requires house management seating"

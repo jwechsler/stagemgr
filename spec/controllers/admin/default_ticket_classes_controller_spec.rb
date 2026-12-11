@@ -40,6 +40,15 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       sample = Nokogiri::HTML(response.body).at_css('.markdown-editor__sample')
       expect(sample['data-url']).to end_with('/admin/sample_emails?kind=default_ticket_class')
     end
+
+    it 'offers the pickup-only checkbox labelled for the box office' do
+      get :new
+
+      page = Nokogiri::HTML(response.body)
+      checkbox = page.at_css('input[type="checkbox"][name="default_ticket_class[requires_pickup]"]')
+      expect(checkbox).to be_present
+      expect(page.at_css("label[for=\"#{checkbox['id']}\"]").text.squish).to include('Must be picked up at the box office')
+    end
   end
 
   describe 'POST #create' do
@@ -74,6 +83,12 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
 
       expect(DefaultTicketClass.find_by(class_code: 'ZONEP').admission).to eq('virtual')
     end
+
+    it 'persists requires_pickup' do
+      post :create, params: { default_ticket_class: valid_params(requires_pickup: '1') }
+
+      expect(DefaultTicketClass.find_by(class_code: 'ZONEP').requires_pickup).to be true
+    end
   end
 
   describe 'PATCH #update' do
@@ -89,6 +104,16 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       expect(default_class.assigns_seats).to be true
       expect(default_class.show_in_pricing_range).to be false
       expect(default_class.complimentary).to be true
+    end
+
+    it 'turns requires_pickup on and back off' do
+      default_class = DefaultTicketClass.create!(valid_params)
+
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(requires_pickup: '1') }
+      expect(default_class.reload.requires_pickup).to be true
+
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(requires_pickup: '0') }
+      expect(default_class.reload.requires_pickup).to be false
     end
   end
 end

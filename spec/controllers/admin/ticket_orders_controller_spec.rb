@@ -167,4 +167,85 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       expect(splits.map { |o| o.seats.count }.sort).to eq([1, 1])
     end
   end
+
+  # Box office entry at a venue that offers digital tickets: staff choose,
+  # pickup is preselected, and a digital order needs a real email.
+  describe 'delivery choice on box office entry' do
+    render_views
+
+    let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
+    let(:location) { FactoryBot.create(:location) }
+    let(:digital_venue) { FactoryBot.create(:venue, location: location) }
+    let(:plain_venue) { FactoryBot.create(:venue, location: FactoryBot.create(:location)) }
+    let(:cash) { FactoryBot.create(:cash_payment_type) }
+
+    before do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [digital_venue])
+      allow(controller).to receive(:current_user).and_return(box_office_user)
+      allow(Resque).to receive(:enqueue)
+    end
+
+    def production_at(venue)
+      FactoryBot.create(:production, venue: venue, capacity: 20)
+    end
+
+    def performance_of(production)
+      tc = FactoryBot.create(:ticket_class, production: production, class_code: "BOX#{SecureRandom.hex(2).upcase}")
+      performance = FactoryBot.create(:performance, production: production, performance_date: Date.current + 7.days,
+                                                    performance_time: Time.zone.parse('19:00'))
+      [performance, tc]
+    end
+
+    def new_order_page(venue)
+      cash
+      post :new_for_production, params: { new_production_id: production_at(venue).id }
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body)
+    end
+
+    def place(email:, digital: '1')
+      performance, tc = performance_of(production_at(digital_venue))
+      post :create, params: {
+        submit_action: 'Place Order', uuid: SecureRandom.uuid,
+        ticket_order: { performance_code: performance.performance_code, payment_type_id: cash.id,
+                        digital_ticket: digital,
+                        address_attributes: { full_name: 'Walk Up', email: email },
+                        ticket_line_items_attributes: { '0' => { ticket_class_id: tc.id, ticket_count: 2 } } }
+      }
+      performance
+    end
+
+    it 'offers the choice with pickup preselected and box office wording at a digital venue' do
+      page = new_order_page(digital_venue)
+
+      expect(page.at_css('fieldset.delivery-choice legend').text).to eq('Tickets')
+      expect(page.at_css('label[for="ticket_order_digital_ticket_true"]').text).to eq('Email a digital ticket')
+      expect(page.at_css('#ticket_order_digital_ticket_false')['checked']).to eq('checked')
+      expect(page.at_css('#ticket_order_digital_ticket_true')['checked']).to be_nil
+    end
+
+    it 'leaves the choice out at a venue without a digital block' do
+      page = new_order_page(plain_venue)
+
+      expect(page.at_css('fieldset.delivery-choice')).to be_nil
+    end
+
+    it 'places a digital order with a ticket token for a patron with an email' do
+      performance = place(email: 'walkup@example.com')
+
+      order = TicketOrder.find_by(performance_id: performance.id)
+      expect(flash[:error]).to be_blank
+      expect(order).to be_processed
+      expect(order).to be_digital_ticket
+      expect(order.ticket_token).to be_present
+    end
+
+    it 'refuses a digital order without an email and says why' do
+      performance = place(email: '')
+
+      expect(TicketOrder.where(performance_id: performance.id, status: Order::PROCESSED)).not_to exist
+      shown = [flash[:error], Nokogiri::HTML(response.body).text].join(' ')
+      expect(shown).to include('A digital ticket needs an email address to send it to.')
+    end
+  end
 end

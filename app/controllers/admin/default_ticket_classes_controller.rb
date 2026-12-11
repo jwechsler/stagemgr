@@ -51,6 +51,6 @@ class Admin::DefaultTicketClassesController < Admin::ApplicationController
     params.require(:default_ticket_class).permit(:class_code, :class_name, :minutes_before_show, :ticket_price,
                                                  :ticket_type, :ticketing_fee, :web_visible, :auto_attach, :software_managed, :holds_seats, :purchase_page_annotation,
                                                  :purchase_email_annotation, :suppress_receipt, :admission, :hide_pricing, :exchangeable, :royalty_amount,
-                                                 :zone_id, :assigns_seats, :show_in_pricing_range, :complimentary)
+                                                 :zone_id, :assigns_seats, :show_in_pricing_range, :complimentary, :requires_pickup)
   end
 end

@@ -17,6 +17,9 @@ module TicketOrdersHelper
     order.status = Order::NEW
     order.address = Address.new
     order.uuid = SecureRandom.uuid if order.uuid.blank?
+    # Public checkout preselects a digital ticket where the venue offers one;
+    # from here on the form posts the buyer's choice back.
+    order.digital_ticket = true if performance.production.venue&.offers_digital_tickets?
     available_ticket_classes.each { |tc| order.ticket_line_items.build(ticket_class: tc) }
     @order = order
   end
@@ -33,7 +36,7 @@ module TicketOrdersHelper
   end
 
   def ticket_order_common_params
-    common_params + [:production_code, :performance_code, :special_request,
+    common_params + [:production_code, :performance_code, :special_request, :digital_ticket,
                      { ticket_line_items_attributes: %i[id ticket_class ticket_class_id ticket_class_code ticket_count price_override seat_assignment_id _destroy] }]
   end
 
