@@ -47,17 +47,18 @@ module DigitalTicket
 
     def order_details
       performance = order.performance
+      performance_at = performance&.performance_at
       { holder_name: order.door_holder_name }
         .merge(order.door_seating)
         .merge(production: performance&.production&.name,
-               performance_at: performance&.performance_at&.iso8601)
+               performance_at: performance_at&.in_time_zone&.iso8601)
     end
 
     # When and how the order was first admitted. fulfilled_at is nil on
     # orders fulfilled before it was recorded.
     def first_admission
       digital = order.fulfilled_via == DigitalTicketable::FULFILLED_VIA_DIGITAL
-      { first_admitted_at: order.fulfilled_at&.iso8601,
+      { first_admitted_at: order.fulfilled_at&.in_time_zone&.iso8601,
         first_admitted_via: order.fulfilled_via,
         first_admitted_by: (admitting_device_name if digital) }
     end

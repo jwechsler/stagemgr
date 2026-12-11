@@ -411,6 +411,21 @@ Rails.application.routes.draw do
     resource :account
   end
 
+  # JSON API for the usher scanner app (digital tickets at the door). Devices
+  # authenticate with a bearer token; see Api::Scanner::V1::BaseController.
+  namespace :api, defaults: { format: :json } do
+    namespace :scanner do
+      namespace :v1 do
+        resource :pairing, only: :create
+        resources :scans, only: :create do
+          post :batch, on: :collection
+        end
+        resource :door_list, only: :show
+        resource :status, only: :show
+      end
+    end
+  end
+
   resource :user_session
   root to: 'current_user/accounts#show'
   get '/login', controller: 'user_sessions', action: 'new'
