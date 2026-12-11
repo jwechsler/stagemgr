@@ -283,36 +283,37 @@ RSpec.describe DigitalTicketable do
       expect(order.fulfillment_method).to eq(:paper)
     end
 
-    it 'is :paper for a legacy Fulfilled order with no method and printable tickets' do
+    it 'is nil for a Fulfilled order with no method, even with printable tickets' do
       order.status = Order::FULFILLED
 
+      expect(order.contains_printable_tickets?).to be true
       expect(order.fulfilled_via).to be_blank
-      expect(order.fulfillment_method).to eq(:paper)
+      expect(order.fulfillment_method).to be_nil
     end
 
-    it 'is nil for a Fulfilled order with no method and nothing printable' do
-      stream = extra_class('DTSTRM2', admission: 'virtual', holds_seats: false)
-      virtual_order = unsaved_order(ticket_class: stream, status: Order::FULFILLED)
-
-      expect(virtual_order.fulfillment_method).to be_nil
-    end
-
-    it 'is nil for a Processed order' do
+    it 'is nil for a Processed order with no method' do
       order.status = Order::PROCESSED
 
       expect(order.fulfillment_method).to be_nil
     end
 
-    it 'is nil for a Processed order even if stamped paper' do
+    it 'reports the stamped channel whatever the status' do
       order.status = Order::PROCESSED
       order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
 
-      expect(order.fulfillment_method).to be_nil
+      expect(order.fulfillment_method).to eq(:paper)
+    end
+
+    it 'keeps reporting the channel of an Unclaimed order' do
+      order.status = Order::UNCLAIMED
+      order.fulfilled_via = DigitalTicketable::FULFILLED_VIA_DIGITAL
+
+      expect(order.fulfillment_method).to eq(:digital)
     end
   end
 
   describe 'Fulfilled to Unclaimed' do
-    it 'clears the fulfillment stamp' do
+    it 'clears the fulfillment time but keeps the channel' do
       order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
       order.status = Order::FULFILLED
       order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
@@ -322,8 +323,61 @@ RSpec.describe DigitalTicketable do
 
       order.reload
       expect(order.status).to eq(Order::UNCLAIMED)
-      expect(order.fulfilled_via).to be_nil
+      expect(order.fulfilled_via).to eq('paper')
       expect(order.fulfilled_at).to be_nil
+      expect(order.fulfillment_method).to eq(:paper)
+    end
+  end
+
+  describe '#door_seating' do
+    it 'lists the sorted seat labels of a reserved-seating order' do
+      order = FactoryBot.create(:ticket_order, :reserved_seating, :for_a_pair_of_tickets, :paid_with_cash)
+      labels = SeatAssignment.where(order_uuid: order.uuid).includes(:seat).map { |sa| sa.seat.location }
+
+      result = order.reload.door_seating
+
+      expect(labels.size).to eq(2)
+      expect(result).to eq(seating: 'reserved', seats: labels.sort)
+    end
+
+    it 'counts the in-person seat-holding tickets of a general admission order' do
+      stream = extra_class('DTSTRM3', admission: 'virtual', holds_seats: false)
+      order = unsaved_order(count: 2)
+      order.ticket_line_items.build(ticket_class: stream, ticket_count: 3)
+
+      expect(order.door_seating).to eq(seating: 'general', ticket_count: 2)
+    end
+  end
+
+  describe '#door_status' do
+    before { offer_digital_tickets }
+
+    def order_in(status, digital: true)
+      unsaved_order(digital_ticket: digital, status: status)
+    end
+
+    it 'is :ready for a Processed digital order' do
+      expect(order_in(Order::PROCESSED).door_status).to eq(:ready)
+    end
+
+    it 'is :used for a Fulfilled order' do
+      expect(order_in(Order::FULFILLED).door_status).to eq(:used)
+    end
+
+    it 'is :see_box_office for a Processed pickup order' do
+      expect(order_in(Order::PROCESSED, digital: false).door_status).to eq(:see_box_office)
+    end
+
+    [Order::HOLD, Order::UNCLAIMED].each do |status|
+      it "is :see_box_office for a #{status} digital order" do
+        expect(order_in(status).door_status).to eq(:see_box_office)
+      end
+    end
+
+    [Order::REFUNDED, Order::CANCELED, Order::EXCHANGED].each do |status|
+      it "is :not_valid for a #{status} order" do
+        expect(order_in(status).door_status).to eq(:not_valid)
+      end
     end
   end
 end

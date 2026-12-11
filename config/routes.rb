@@ -82,6 +82,9 @@ Rails.application.routes.draw do
     post :confirm, on: :member
   end
 
+  # The public, read-only page a digital ticket's QR code opens.
+  get '/t/:token', to: 'digital_tickets#show', as: :digital_ticket
+
   resources :flex_pass_orders do
     post :confirm, on: :member
   end

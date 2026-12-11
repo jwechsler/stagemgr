@@ -8,7 +8,11 @@
 -# the count rather than say "0 tickets". The confirmation's pickup sentence counts only
 -# TicketOrder#box_office_ticket_count (in-person, seat-holding tickets), and
 -# drops the number when there are none ("Your tickets will be waiting").
--# Both versions name the venue location's pickup point.
+-# Both versions name the venue location's pickup point, except for a digital
+-# order (TicketOrder#digital_ticket?), whose ticket is the QR code that
+-# _digital_ticket prints below this paragraph: there both versions say the
+-# digital ticket is below instead, and the confirmation keeps its membership,
+-# flex pass and charge endings.
 - attending = order.attending_ticket_count
 - pickup_point = visit_information(order).pickup_point
 - if local_assigns[:reminder]
@@ -21,10 +25,13 @@
   = order.performance.performance_time.strftime('%l:%M %p')
   this
   = "#{Date::DAYNAMES[order.performance.performance_date.wday]}."
-  We look forward to seeing you! Your tickets will be waiting at the
-  = pickup_point
-  under
-  = order.hold_under.blank? ? 'your name' : order.hold_under
+  - if order.digital_ticket?
+    We look forward to seeing you! Your digital ticket is below in this email.
+  - else
+    We look forward to seeing you! Your tickets will be waiting at the
+    = pickup_point
+    under
+    = order.hold_under.presence || 'your name'
 - else
   - if attending.zero?
     Your order is confirmed for
@@ -38,18 +45,31 @@
   = "#{order.performance.performance_date.strftime('%A, %B %_d')}"
   at
   = "#{order.performance.performance_time.strftime('%l:%M %p')}."
-  Your
-  - pickup_count = order.box_office_ticket_count
-  = pickup_count.zero? ? 'tickets' : pluralize(pickup_count, 'ticket')
-  will be waiting at the
-  = pickup_point
-  under
-  - display_payment = order.hold_under.blank? ? 'your name' : order.hold_under
-  - if !order.membership_payments.empty?
-    = display_payment + " and were purchased with your #{order.membership_payments.first.membership.membership_offer.name}."
-  - elsif !order.flex_pass_payments.empty?
-    = display_payment + " and were purchased with your flex pass."
-  - elsif order.customer_visible_total <= 0
-    = display_payment + "."
+  - if order.digital_ticket?
+    - total = order.customer_visible_total
+    - if !order.membership_payments.empty?
+      Your tickets were purchased with your
+      = succeed(',') { order.membership_payments.first.membership.membership_offer.name }
+      and your digital ticket is below in this email.
+    - elsif !order.flex_pass_payments.empty?
+      Your tickets were purchased with your flex pass, and your digital ticket is below in this email.
+    - elsif total <= 0
+      Your digital ticket is below in this email.
+    - else
+      Your digital ticket is below in this email, and the total charge was $#{format('%0.2f', total)}.
   - else
-    = display_payment + " and the total charge was $#{'%0.2f' % order.customer_visible_total}."
+    Your
+    - pickup_count = order.box_office_ticket_count
+    = pickup_count.zero? ? 'tickets' : pluralize(pickup_count, 'ticket')
+    will be waiting at the
+    = pickup_point
+    under
+    - display_payment = order.hold_under.blank? ? 'your name' : order.hold_under
+    - if !order.membership_payments.empty?
+      = display_payment + " and were purchased with your #{order.membership_payments.first.membership.membership_offer.name}."
+    - elsif !order.flex_pass_payments.empty?
+      = display_payment + " and were purchased with your flex pass."
+    - elsif order.customer_visible_total <= 0
+      = display_payment + "."
+    - else
+      = display_payment + " and the total charge was $#{'%0.2f' % order.customer_visible_total}."

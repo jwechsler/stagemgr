@@ -1,0 +1,20 @@
+-#
+  The public digital ticket page (DigitalTicketsController#show): what the
+  QR code in the patron's email opens. Read-only.
+- order = @ticket_order
+- performance = order.performance
+.grid-x.grid-padding-x.digital-ticket
+  .small-12.cell
+    %h3.digital-ticket__title= performance.production.name
+    %p.digital-ticket__when
+      = performance.performance_date.to_formatted_s(:long_ordinal)
+      at
+      = performance.performance_time.to_formatted_s(:hour_min)
+    %p.digital-ticket__status
+      %strong= digital_ticket_status_message(order)
+    %p.digital-ticket__holder
+      Order ##{order.id} under #{digital_ticket_holder_name(order)}
+      %br
+      = digital_ticket_seating_line(order)
+    = image_tag @qr_src, class: 'digital-ticket__code', width: 300, height: 300,
+                         alt: "Digital ticket code for order #{order.id}"

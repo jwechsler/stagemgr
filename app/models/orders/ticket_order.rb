@@ -1014,8 +1014,9 @@ end
   end
 
   def transition_fulfilled_to_unclaimed!(redirect_to = nil)
-    # An unclaimed order was not fulfilled after all.
-    stamp_fulfillment(nil, at: nil)
+    # Unclaimed keeps fulfilled_via, so staff can still see whether the order
+    # had been scanned or printed; only the time is cleared.
+    self.fulfilled_at = nil
     transition_processed_to_unclaimed!(nil)
   end
 

@@ -12,6 +12,8 @@ module DigitalTicketable
   # given an address by then. NEW is still being filled in, and a FULFILLED
   # order is resaved by the scan and print paths, which must never fail on it.
   EMAIL_CHECKED_STATUSES = [Order::HOLD, Order::PROCESSING, Order::PROCESSED].freeze
+  # Statuses in which a ticket no longer admits anyone.
+  DOOR_INVALID_STATUSES = [Order::REFUNDED, Order::CANCELED, Order::EXCHANGED, Order::SPLIT].freeze
 
   included do
     # Normalised before validation (so the email check sees the final choice)
@@ -41,22 +43,44 @@ module DigitalTicketable
     counted_ticket_line_items.filter_map(&:ticket_class).select(&:requires_pickup?).uniq
   end
 
+  # What the door sees for this order, for the mail, the public ticket page
+  # and the scanner: the seat labels of its in-person tickets when the
+  # production has reserved seating, otherwise only the count of in-person,
+  # seat-holding tickets. Seat labels come the same way as in the seating
+  # paragraph of the confirmation and the order reports.
+  def door_seating
+    if performance&.production&.has_reserved_seating?
+      { seating: 'reserved', seats: seats.map { |sa| sa.seat.location }.sort }
+    else
+      { seating: 'general', ticket_count: box_office_ticket_count }
+    end
+  end
+
+  # The ticket's standing at the door, as the public ticket page shows it:
+  # :ready (a digital order to scan), :used (already fulfilled),
+  # :see_box_office (switched to pickup, on hold, unclaimed, or mid-change)
+  # or :not_valid (refunded, canceled, exchanged or split away).
+  def door_status
+    return :not_valid if DOOR_INVALID_STATUSES.include?(status)
+    return :used if fulfilled?
+    return :ready if digital_ticket? && processed?
+
+    :see_box_office
+  end
+
   # Records how and when the order was fulfilled; the caller saves.
   def stamp_fulfillment(via, at: Time.current)
     self.fulfilled_via = via
     self.fulfilled_at = at
   end
 
-  # :digital, :paper or nil, for the order page and reports.
+  # :digital, :paper or nil, for the order page and reports. Kept on an
+  # Unclaimed order, which was scanned or printed before it was unclaimed.
   def fulfillment_method
-    return :digital if fulfilled_via == FULFILLED_VIA_DIGITAL
-    return nil unless fulfilled?
-    return :paper if fulfilled_via == FULFILLED_VIA_PAPER
-    # LEGACY: ticket orders fulfilled before digital tickets have no
-    # fulfilled_via, and every one of them was printed. Not dead code.
-    return :paper if fulfilled_via.blank? && contains_printable_tickets?
-
-    nil
+    case fulfilled_via
+    when FULFILLED_VIA_DIGITAL then :digital
+    when FULFILLED_VIA_PAPER then :paper
+    end
   end
 
   private

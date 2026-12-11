@@ -6,4 +6,6 @@
   for
   = order.performance.production.name
 
+- if order.digital_ticket?
+  = render partial: 'digital_ticket', locals: { order: order }
 = render :partial=>"confirmation_ticket_details", :locals=>{:order=>order}
