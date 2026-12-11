@@ -18,7 +18,7 @@ module DigitalTicketsHelper
 
   # The name the order is held under, as the box office knows it.
   def digital_ticket_holder_name(order)
-    order.hold_under.presence || order.address&.full_name
+    order.door_holder_name
   end
 
   def digital_ticket_status_message(order)

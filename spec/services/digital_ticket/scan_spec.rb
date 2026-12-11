@@ -1,0 +1,255 @@
+require 'rails_helper'
+require Rails.root.join('spec/support/digital_ticket_orders')
+
+# One scan of a digital ticket by an usher's phone: decides the outcome under
+# a lock on the order, admits a Processed digital order for today (Fulfilled,
+# stamped digital, never printed) and logs every attempt as a TicketScan.
+RSpec.describe DigitalTicket::Scan do
+  include_context 'digital ticket orders'
+
+  around { |example| travel_to(door_noon) { example.run } }
+
+  let(:device) { FactoryBot.create(:scanner_device, name: 'North Door') }
+  let(:other_device) { FactoryBot.create(:scanner_device, name: 'South Door') }
+
+  def scan(code, with: device, **opts)
+    described_class.call(device: with, code: code, **opts)
+  end
+
+  def followups_for(order)
+    OutreachTask.where(order_id: order.id).select { |t| t.method_symbol&.include?('followup') }
+  end
+
+  context 'with a Processed digital order for today' do
+    let(:order) { door_order }
+
+    it 'admits it, fulfilling the order digitally at the scan time' do
+      outcome = scan(order.ticket_token)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      order.reload
+      expect(order.status).to eq(Order::FULFILLED)
+      expect(order.fulfilled_via).to eq('digital')
+      expect(order.fulfilled_at).to eq(door_noon)
+    end
+
+    it 'logs a TicketScan with the device, order and result' do
+      outcome = scan(order.ticket_token)
+
+      ticket_scan = TicketScan.find_by!(order_id: order.id)
+      expect(outcome.ticket_scan).to eq(ticket_scan)
+      expect(ticket_scan.scanner_device).to eq(device)
+      expect(ticket_scan.result).to eq(TicketScan::ADMITTED)
+      expect(ticket_scan.scanned_at).to eq(door_noon)
+      expect(ticket_scan.offline).to be(false)
+    end
+
+    it 'sends nothing to the printer' do
+      allow(Resque).to receive(:enqueue).and_call_original
+      expect(PrintingService).not_to receive(:print_order)
+      expect(PrintingService).not_to receive(:print_orders)
+
+      scan(order.ticket_token)
+
+      expect(Resque).not_to have_received(:enqueue).with(PrintTicketOrder, any_args)
+    end
+
+    it 'schedules the follow-up as for a printed order' do
+      expect(followups_for(order)).to be_empty
+
+      scan(order.ticket_token)
+
+      expect(followups_for(order).map(&:method_symbol)).to eq(['first_time_followup'])
+    end
+
+    it 'marks the device as seen' do
+      scan(order.ticket_token)
+
+      expect(device.reload.last_seen_at).to eq(door_noon)
+    end
+
+    it 'accepts the full ticket URL' do
+      expect(scan(DigitalTicket.url_for(order)).result).to eq(TicketScan::ADMITTED)
+    end
+
+    it 'answers a second scan as already admitted, naming the first device' do
+      scan(order.ticket_token)
+      before = order.reload.attributes
+
+      outcome = scan(order.ticket_token, with: other_device)
+
+      expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+      expect(order.reload.attributes).to eq(before)
+      payload = outcome.to_h
+      expect(payload).to include(first_admitted_via: 'digital', first_admitted_by: 'North Door')
+      expect(Time.iso8601(payload[:first_admitted_at])).to eq(door_noon)
+      expect(TicketScan.where(order_id: order.id).pluck(:result))
+        .to contain_exactly(TicketScan::ADMITTED, TicketScan::ALREADY_ADMITTED)
+    end
+  end
+
+  it 'answers an order fulfilled on paper as already admitted on paper' do
+    order = door_order
+    order.status = Order::FULFILLED
+    order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER, at: door_noon - 1.hour)
+    order.save!
+
+    outcome = scan(order.ticket_token)
+
+    expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+    payload = outcome.to_h
+    expect(payload).to include(first_admitted_via: 'paper', first_admitted_by: nil)
+    expect(Time.iso8601(payload[:first_admitted_at])).to eq(door_noon - 1.hour)
+  end
+
+  it 'refuses an order for another date and leaves it Processed' do
+    order = door_order(date: door_date + 1.day)
+
+    outcome = scan(order.ticket_token)
+
+    expect(outcome.result).to eq(TicketScan::WRONG_PERFORMANCE)
+    expect(order.reload.status).to eq(Order::PROCESSED)
+    expect(order.fulfilled_at).to be_nil
+  end
+
+  describe 'orders the door cannot admit' do
+    let(:order) { door_order }
+
+    it 'sends an order switched to pickup to the box office' do
+      order.switch_to_pickup!
+
+      expect(scan(order.ticket_token).result).to eq(TicketScan::SEE_BOX_OFFICE)
+      expect(order.reload.status).to eq(Order::PROCESSED)
+    end
+
+    [Order::HOLD, Order::UNCLAIMED].each do |status|
+      it "sends a #{status} order to the box office" do
+        order.update_column(:status, status)
+
+        expect(scan(order.ticket_token).result).to eq(TicketScan::SEE_BOX_OFFICE)
+        expect(order.reload.status).to eq(status)
+      end
+    end
+
+    [Order::REFUNDED, Order::CANCELED, Order::EXCHANGED].each do |status|
+      it "refuses a #{status} order as not valid" do
+        order.update_column(:status, status)
+
+        outcome = scan(order.ticket_token)
+
+        expect(outcome.result).to eq(TicketScan::NOT_VALID)
+        expect(outcome.ticket_scan.order_id).to eq(order.id)
+        expect(order.reload.status).to eq(status)
+      end
+    end
+  end
+
+  ['an unknown token', 'garbage', ''].each do |label|
+    it "refuses #{label.presence || 'a blank code'} as not valid and logs a scan without an order" do
+      code = { 'an unknown token' => SecureRandom.urlsafe_base64(24), 'garbage' => 'not a ticket %%%',
+               '' => '' }.fetch(label)
+
+      outcome = nil
+      expect { outcome = scan(code) }.to change(TicketScan, :count).by(1)
+
+      expect(outcome.result).to eq(TicketScan::NOT_VALID)
+      expect(outcome.order).to be_nil
+      expect(outcome.ticket_scan.order_id).to be_nil
+      expect(outcome.to_h).to eq(result: 'not_valid', message: 'Not a valid ticket', order_id: nil)
+    end
+  end
+
+  describe 'payload' do
+    it 'describes a reserved order by its seats' do
+      order = reserved_door_order
+      seats = order.seats.map { |sa| sa.seat.location }.sort
+      expect(seats.size).to eq(2)
+
+      payload = scan(order.ticket_token).to_h
+
+      expect(payload).to include(result: 'admitted', message: 'Admitted', order_id: order.id,
+                                 seating: 'reserved', seats: seats, holder_name: 'Test Customer',
+                                 production: 'Reserved Play',
+                                 performance_at: order.performance.performance_at.iso8601)
+      expect(payload).not_to have_key(:ticket_count)
+    end
+
+    it 'describes a general admission order by its ticket count' do
+      order = door_order
+
+      payload = scan(order.ticket_token).as_json
+
+      expect(payload).to include('seating' => 'general', 'ticket_count' => 2, 'holder_name' => 'Test Customer',
+                                 'production' => 'Regular Play', 'message' => 'Admitted',
+                                 'performance_at' => order.performance.performance_at.iso8601)
+      expect(payload).not_to have_key('seats')
+    end
+  end
+
+  describe 'a retried upload (client_scan_id)' do
+    let(:order) { door_order }
+
+    it 'returns the first outcome without logging again or touching the order' do
+      first = scan(order.ticket_token, client_scan_id: 'scan-1')
+      before = order.reload.attributes
+
+      again = nil
+      expect { again = scan(order.ticket_token, client_scan_id: 'scan-1') }.not_to change(TicketScan, :count)
+
+      expect(again.result).to eq(TicketScan::ADMITTED)
+      expect(again.ticket_scan).to eq(first.ticket_scan)
+      expect(order.reload.attributes).to eq(before)
+    end
+
+    it 'treats the same client_scan_id from another device as a separate scan' do
+      scan(order.ticket_token, client_scan_id: 'scan-1')
+
+      outcome = nil
+      expect { outcome = scan(order.ticket_token, with: other_device, client_scan_id: 'scan-1') }
+        .to change(TicketScan, :count).by(1)
+
+      expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+    end
+  end
+
+  describe 'offline scans' do
+    let(:order) { door_order }
+
+    it 'admits at the phone time on the performance date' do
+      earlier = door_noon - 2.hours
+
+      outcome = scan(order.ticket_token, offline: true, scanned_at: earlier)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      expect(order.reload.fulfilled_at).to eq(earlier)
+      expect(outcome.ticket_scan.offline).to be(true)
+      expect(outcome.ticket_scan.scanned_at).to eq(earlier)
+    end
+
+    it 'clamps a phone time in the future to now' do
+      outcome = scan(order.ticket_token, offline: true, scanned_at: door_noon + 3.hours)
+
+      expect(outcome.ticket_scan.scanned_at).to eq(door_noon)
+      expect(order.reload.fulfilled_at).to eq(door_noon)
+    end
+
+    it 'moves fulfilled_at back to an earlier offline scan' do
+      scan(order.ticket_token)
+
+      outcome = scan(order.ticket_token, with: other_device, offline: true, scanned_at: door_noon - 1.hour)
+
+      expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+      expect(order.reload.fulfilled_at).to eq(door_noon - 1.hour)
+    end
+
+    it 'does not move fulfilled_at for a later offline scan' do
+      scan(order.ticket_token)
+      travel_to(door_noon + 1.hour)
+
+      outcome = scan(order.ticket_token, with: other_device, offline: true, scanned_at: door_noon + 30.minutes)
+
+      expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+      expect(order.reload.fulfilled_at).to eq(door_noon)
+    end
+  end
+end

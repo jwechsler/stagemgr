@@ -436,4 +436,33 @@ RSpec.describe DigitalTicketable do
       end
     end
   end
+
+  describe '#door_holder_name' do
+    it 'is the name the order is held under' do
+      order = unsaved_order(hold_under: 'Held Name')
+
+      expect(order.door_holder_name).to eq('Held Name')
+    end
+
+    it "falls back to the patron's full name" do
+      address = FactoryBot.create(:address)
+      order = unsaved_order(hold_under: '', address: address)
+
+      expect(address.full_name).to be_present
+      expect(order.door_holder_name).to eq(address.full_name)
+    end
+  end
+
+  describe '#ticket_scans' do
+    it "keeps an order's scans when the order is deleted, without the order" do
+      order = FactoryBot.create(:ticket_order, performance: performance)
+      ticket_scan = FactoryBot.create(:ticket_scan, order: order, result: TicketScan::NOT_VALID)
+      expect(order.ticket_scans).to eq([ticket_scan])
+
+      TicketOrder.where(id: order.id).delete_all
+
+      expect(TicketScan.where(id: ticket_scan.id)).to exist
+      expect(ticket_scan.reload.order_id).to be_nil
+    end
+  end
 end

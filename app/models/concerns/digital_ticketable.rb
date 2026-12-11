@@ -16,6 +16,9 @@ module DigitalTicketable
   DOOR_INVALID_STATUSES = [Order::REFUNDED, Order::CANCELED, Order::EXCHANGED, Order::SPLIT].freeze
 
   included do
+    # Every scan of this order's ticket. The foreign key nullifies on delete.
+    has_many :ticket_scans, foreign_key: :order_id, inverse_of: :order
+
     # Normalised before validation (so the email check sees the final choice)
     # and again before save (for saves that skip validation). Whatever a form
     # posts, the server applies the one rule: an order that cannot be digital
@@ -71,6 +74,12 @@ module DigitalTicketable
     else
       { seating: 'general', ticket_count: box_office_ticket_count }
     end
+  end
+
+  # The name the order is held under, as the box office knows it: for the
+  # public ticket page and the scanner.
+  def door_holder_name
+    hold_under.presence || address&.full_name
   end
 
   # The ticket's standing at the door, as the public ticket page shows it:
