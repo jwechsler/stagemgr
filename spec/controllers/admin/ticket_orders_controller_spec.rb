@@ -588,7 +588,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order.reload
         expect(order).to be_digital_ticket
         expect(order.ticket_token).to be_present
-        expect(flash[:notice]).to eq('Digital ticket issued. The confirmation email is being sent again with the ticket.')
+        expect(flash[:notice]).to eq('Digital ticket issued. Resent confirmation email.')
         expect(flash[:error]).to be_blank
         expect(response).to redirect_to(admin_ticket_order_path(order))
       end
@@ -649,7 +649,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order.reload
         expect(order).not_to be_digital_ticket
         expect(order.ticket_token).to eq(token)
-        expect(flash[:notice]).to eq('This order is now box office pickup. The digital ticket code will no longer admit.')
+        expect(flash[:notice]).to eq('This order is now a box office pickup. The digital ticket code will no longer admit.')
         expect(response).to redirect_to(admin_ticket_order_path(order))
       end
 

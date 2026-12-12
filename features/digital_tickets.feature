@@ -135,13 +135,13 @@ Feature: Digital tickets
     And I should not see "Issue Digital Ticket"
     When I note the emails sent so far
     And I follow "Issue Paper Ticket"
-    Then I should see "This order is now box office pickup. The digital ticket code will no longer admit."
+    Then I should see "This order is now a box office pickup. The digital ticket code will no longer admit."
     And I should see "Box office pickup"
     And I should not see "Issue Paper Ticket"
     And the digital order should be for box office pickup
     And no email should have been sent since
     When I follow "Issue Digital Ticket"
-    Then I should see "Digital ticket issued. The confirmation email is being sent again with the ticket."
+    Then I should see "Digital ticket issued. Resent confirmation email."
     And I should see "Digital ticket"
     And the digital order should be a digital ticket
     And the confirmation email sent since should contain the digital ticket

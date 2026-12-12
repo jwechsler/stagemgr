@@ -165,7 +165,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
       flash[:error] = 'This order cannot be issued as a digital ticket.'
     elsif @ticket_order.update(digital_ticket: true)
       @ticket_order.resend_confirmation!
-      flash[:notice] = 'Digital ticket issued. The confirmation email is being sent again with the ticket.'
+      flash[:notice] = 'Digital ticket issued. Resent confirmation email.'
     else
       flash[:error] = @ticket_order.errors.full_messages.to_sentence
     end
@@ -177,7 +177,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
   def issue_paper_ticket
     if @ticket_order.can_issue_paper_ticket?
       @ticket_order.switch_to_pickup!
-      flash[:notice] = 'This order is now box office pickup. The digital ticket code will no longer admit.'
+      flash[:notice] = 'This order is now a box office pickup. The digital ticket code will no longer admit.'
     else
       flash[:error] = 'This order cannot be switched to box office pickup.'
     end
