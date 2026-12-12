@@ -6,9 +6,10 @@ module Setup
   # Seeds the home location's visit information blocks from the active site
   # theme's sites/<slug>/visit_blocks.yml: a YAML list, in display order, of
   # entries with a `title:`, an optional `kind:` (`text` by default,
-  # `seating_policy` or `digital_ticket`), for text and digital ticket entries a
-  # markdown `body:`, and an optional `venues:` list of the home location's
-  # venue names the block is limited to (all of its venues when absent).
+  # `seating_policy`, `digital_ticket` or `non_digital_ticket`), for text,
+  # digital ticket and non-digital ticket entries a markdown `body:`, and an
+  # optional `venues:` list of the home location's venue names the block is
+  # limited to (all of its venues when absent).
   #
   # A one-time load, not a sync: once the home location has any blocks they are
   # edited in the admin screens, so this never overwrites them. The whole file is
@@ -19,7 +20,7 @@ module Setup
   class VisitBlocks
     FILENAME = 'visit_blocks.yml'
     # Kinds whose entries need a markdown body.
-    BODY_KINDS = [VisitBlock::TEXT, VisitBlock::DIGITAL_TICKET].freeze
+    BODY_KINDS = [VisitBlock::TEXT, VisitBlock::DIGITAL_TICKET, VisitBlock::NON_DIGITAL_TICKET].freeze
 
     # Raised for conditions the operator has to fix. The rake task turns these
     # into `abort`, so the message is all they see.

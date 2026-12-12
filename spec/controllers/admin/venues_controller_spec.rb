@@ -75,6 +75,27 @@ RSpec.describe Admin::VenuesController, type: :controller do
         expect(line.text.squish).to include('Digital tickets: not offered')
         expect(line.at_css('a')).to be_nil
       end
+
+      it 'says not offered when only a non-digital block applies to the venue' do
+        FactoryBot.create(:visit_block, :non_digital_ticket, location: location, venues: [stage])
+
+        get :show, params: { id: stage.id }
+
+        expect(line.text.squish).to include('Digital tickets: not offered')
+        expect(line.at_css('a')).to be_nil
+      end
+    end
+
+    it 'marks each ticket delivery block in the venue list with the orders it is shown with' do
+      FactoryBot.create(:visit_block, location: location, title: 'Parking help')
+      FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket')
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup')
+
+      get :show, params: { id: stage.id }
+
+      expect(listed_titles).to eq(['Parking help',
+                                   'Your ticket (Digital ticket: shown only with digital-ticket orders)',
+                                   'Pickup (Non-digital ticket: shown only with box office pickup orders)'])
     end
   end
 

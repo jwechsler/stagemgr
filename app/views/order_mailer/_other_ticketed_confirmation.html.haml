@@ -15,4 +15,6 @@
 = render :partial=>"charge_information", :locals=>{:order=>order}
 - if order.digital_ticket?
   = render partial: 'digital_ticket', locals: { order: order }
+- elsif order.attends_in_person?
+  = render partial: 'non_digital_ticket', locals: { order: order }
 = render :partial=>"confirmation_ticket_details", :locals=>{:order=>order}

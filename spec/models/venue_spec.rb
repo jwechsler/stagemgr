@@ -100,6 +100,12 @@ RSpec.describe Venue, type: :model do
       expect(venue.offers_digital_tickets?).to be false
     end
 
+    it 'is false when only a non-digital ticket block applies to the venue' do
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: venue.location)
+
+      expect(venue.offers_digital_tickets?).to be false
+    end
+
     it 'is true when a digital ticket block applies to every venue at the location' do
       FactoryBot.create(:visit_block, :digital_ticket, location: venue.location)
 

@@ -8,12 +8,14 @@
 #
 # Each entry has a `title:`, an optional `kind:` (`text`, the default,
 # `seating_policy` for the built-in seating and admission block, which takes no
-# body, or `digital_ticket`, the text above the QR code in digital-ticket
-# emails) and, for text and digital ticket blocks, a markdown `body:`. An
-# optional `venues:` list of the home location's venue names limits a block to
-# those venues; without it the block applies to all of them. A venue offers
-# digital tickets when a digital ticket block applies to it, and at most one
-# may.
+# body, `digital_ticket`, the text above the QR code in digital-ticket
+# emails, or `non_digital_ticket`, the text atop emails for orders picked up
+# at the box office) and, for text, digital ticket and non-digital ticket
+# blocks, a markdown `body:`. An optional `venues:` list of the home
+# location's venue names limits a block to those venues; without it the block
+# applies to all of them. A venue offers digital tickets when a digital ticket
+# block applies to it, and at most one may; likewise at most one non-digital
+# ticket block may apply to a venue.
 
 - title: Getting Here
   body: |
@@ -32,3 +34,12 @@
 #     the box office.
 #   venues:
 #     - Main Stage
+
+# Uncomment to send pickup details with orders collected at the box office
+# (orders that are not digital):
+#
+# - title: Picking Up Your Tickets
+#   kind: non_digital_ticket
+#   body: |
+#     Your tickets wait at the box office under your name. Bring a photo ID and
+#     arrive 15 minutes early.

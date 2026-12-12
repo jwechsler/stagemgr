@@ -59,6 +59,50 @@ RSpec.describe VisitInformation do
 
       expect(described_class.new(venue).blocks).to eq([first, last])
     end
+
+    it 'leaves out the non-digital ticket block and keeps the others in order' do
+      first = FactoryBot.create(:visit_block, location: location, title: 'First')
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
+      last = FactoryBot.create(:visit_block, location: location, title: 'Last')
+
+      expect(described_class.new(venue).blocks).to eq([first, last])
+    end
+  end
+
+  describe '#non_digital_ticket_block' do
+    it 'returns the non-digital ticket block that applies to the venue' do
+      FactoryBot.create(:visit_block, location: location)
+      pickup = FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
+
+      expect(described_class.new(venue).non_digital_ticket_block).to eq(pickup)
+    end
+
+    it 'is nil when the only non-digital block is limited to another venue' do
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location, venues: [other_venue])
+
+      expect(described_class.new(venue).non_digital_ticket_block).to be_nil
+    end
+
+    it 'is nil when the location has no non-digital block' do
+      FactoryBot.create(:visit_block, location: location)
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+      expect(described_class.new(venue).non_digital_ticket_block).to be_nil
+    end
+
+    it 'is nil without a venue' do
+      expect(described_class.new(nil).non_digital_ticket_block).to be_nil
+    end
+
+    it 'keeps the digital and non-digital blocks apart when both apply' do
+      pickup = FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
+      digital = FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      information = described_class.new(venue)
+
+      expect(information.digital_ticket_block).to eq(digital)
+      expect(information.non_digital_ticket_block).to eq(pickup)
+      expect(information.blocks).to be_empty
+    end
   end
 
   describe '#digital_ticket_block' do
@@ -111,6 +155,13 @@ RSpec.describe VisitInformation do
 
     it 'is false when the only block is the digital ticket block' do
       FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+      expect(described_class.new(venue).any?).to be(false)
+    end
+
+    it 'is false when the only blocks are the ticket delivery blocks' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
 
       expect(described_class.new(venue).any?).to be(false)
     end

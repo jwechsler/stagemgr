@@ -135,12 +135,13 @@ intended — but it means a careless rename is a very visible edit.
 A theme may ship `sites/<slug>/visit_blocks.yml`: a YAML list of blocks, in
 display order, each with a `title:`, an optional `kind:` (`text`, the default,
 `seating_policy` for the built-in seating and admission block, or
-`digital_ticket` for the text shown with the QR code in digital-ticket emails),
-for text and digital ticket blocks a markdown `body:`, and an optional
-`venues:` list of the home location's venue names the block is limited to. A
-venue offers digital tickets when a `digital_ticket` block applies to it, and
-at most one may. The header of `sites/example/visit_blocks.yml`
-documents the format. Load it with
+`digital_ticket` for the text shown with the QR code in digital-ticket emails,
+or `non_digital_ticket` for the text shown in box office pickup emails), for
+text, digital ticket and non-digital ticket blocks a markdown `body:`, and an
+optional `venues:` list of the home location's venue names the block is
+limited to. A venue offers digital tickets when a `digital_ticket` block
+applies to it, and at most one may. The header of
+`sites/example/visit_blocks.yml` documents the format. Load it with
 
 ```sh
 bundle exec rake setup:visit_blocks

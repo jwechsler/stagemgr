@@ -236,6 +236,35 @@ RSpec.describe Admin::LocationsController, type: :controller do
     end
   end
 
+  describe 'the show page block list with digital and non-digital ticket blocks' do
+    before { allow(controller).to receive(:current_user).and_return(box_office_user) }
+
+    let!(:text_block) { FactoryBot.create(:visit_block, location: location, title: 'Parking help') }
+    let!(:digital_block) { FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket') }
+    let!(:pickup_block) { FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup') }
+    let!(:bar_block) { FactoryBot.create(:visit_block, location: location, title: 'Bar menu') }
+    let(:rows) { Nokogiri::HTML(response.body).css('#visit-blocks tbody tr') }
+
+    before { get :show, params: { id: location.id } }
+
+    it 'lists both ticket delivery blocks last, unnumbered and marked, after the numbered text blocks' do
+      cells = rows.map { |row| row.css('td').first(2).map { |cell| cell.text.squish } }
+
+      expect(cells).to eq([['1', 'Parking help'], ['2', 'Bar menu'], ['', 'Your ticket (Digital ticket)'],
+                           ['', 'Pickup (Non-digital ticket)']])
+    end
+
+    it 'gives the non-digital block its own note and no move buttons' do
+      pickup_row = rows.last
+
+      expect(pickup_row.text.squish).to include('Shown at the top of non-digital-ticket emails')
+      expect(pickup_row.text.squish).not_to include('Shown at the top of digital-ticket emails')
+      expect(pickup_row.css('[title^="Move"]')).to be_empty
+      expect(rows.first(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
+        .to eq([['Move down'], ['Move up']])
+    end
+  end
+
   describe 'the show page with no blocks' do
     before { allow(controller).to receive(:current_user).and_return(admin_user) }
 

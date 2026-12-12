@@ -1,13 +1,22 @@
 # One block of visit information a location sends patrons: a titled markdown
-# text, the built-in seating policy, or the wording that goes with a digital
-# ticket's QR code. A block with no venues applies to every venue at its
-# location; selecting venues limits it to those.
+# text, the built-in seating policy, the wording that goes with a digital
+# ticket's QR code, or the wording sent with a box office pickup (non-digital)
+# order. A block with no venues applies to every venue at its location;
+# selecting venues limits it to those.
 class VisitBlock < ApplicationRecord
   include TextSanitizable
 
   VISIT_BLOCK_KINDS = (
-    TEXT, SEATING_POLICY, DIGITAL_TICKET = 'text', 'seating_policy', 'digital_ticket'
+    TEXT, SEATING_POLICY, DIGITAL_TICKET, NON_DIGITAL_TICKET =
+      'text', 'seating_policy', 'digital_ticket', 'non_digital_ticket'
   )
+
+  # Kinds that print under an order's ticket summary, not in the "About your
+  # visit" list; a venue can have at most one block of each.
+  TICKET_DELIVERY_KINDS = [DIGITAL_TICKET, NON_DIGITAL_TICKET].freeze
+
+  # How the one-per-venue error names each ticket delivery kind.
+  TICKET_DELIVERY_NAMES = { DIGITAL_TICKET => 'digital ticket', NON_DIGITAL_TICKET => 'non-digital ticket' }.freeze
 
   # The form's "Applies to" choice: every venue at the location, or only the
   # venues checked.
@@ -28,11 +37,11 @@ class VisitBlock < ApplicationRecord
 
   validates :kind, inclusion: { in: VISIT_BLOCK_KINDS }
   validates :title, presence: true
-  validates :body, presence: true, if: -> { text? || digital_ticket? }
+  validates :body, presence: true, if: -> { text? || ticket_delivery? }
   validate :venues_at_location
   validate :venues_chosen_when_limited
   validate :one_seating_policy_per_location, if: :seating_policy?
-  validate :one_digital_ticket_block_per_venue, if: :digital_ticket?
+  validate :one_ticket_delivery_block_per_venue, if: :ticket_delivery?
 
   # The blocks a patron of +venue+ receives, in order: those of the venue's
   # location with no venues selected, or with +venue+ among them. One query,
@@ -65,6 +74,16 @@ class VisitBlock < ApplicationRecord
     kind == DIGITAL_TICKET
   end
 
+  def non_digital_ticket?
+    kind == NON_DIGITAL_TICKET
+  end
+
+  # Prints under the ticket summary of matching orders, not in the visit list,
+  # so its position has no effect on mail.
+  def ticket_delivery?
+    TICKET_DELIVERY_KINDS.include?(kind)
+  end
+
   # The scope the form last submitted, else the one the saved venues imply.
   def venue_scope
     @venue_scope.presence || (venues.empty? ? ALL_VENUES : SOME_VENUES)
@@ -95,13 +114,13 @@ class VisitBlock < ApplicationRecord
   end
 
   # Swaps this block with its neighbour, then renumbers the location's blocks
-  # 1..n so tied or gapped positions cannot turn a move into a no-op. Digital
-  # ticket blocks are left out: their position has no effect on mail, so
+  # 1..n so tied or gapped positions cannot turn a move into a no-op. Ticket
+  # delivery blocks are left out: their position has no effect on mail, so
   # swapping with one would look like a move that did nothing.
   def move_by(offset)
     moved = false
     transaction do
-      ordered = VisitBlock.where(location_id: location_id).where.not(kind: DIGITAL_TICKET)
+      ordered = VisitBlock.where(location_id: location_id).where.not(kind: TICKET_DELIVERY_KINDS)
                           .order(:position, :id).lock.to_a
       index = ordered.index { |block| block.id == id }
       target = index + offset
@@ -143,17 +162,18 @@ class VisitBlock < ApplicationRecord
     errors.add(:kind, 'this location already has a seating and admission block')
   end
 
-  # A venue may have only one digital ticket block: a block for all venues
-  # conflicts with any other, and two limited blocks conflict on a shared venue.
-  def one_digital_ticket_block_per_venue
-    others = VisitBlock.where(location_id: location_id, kind: DIGITAL_TICKET).includes(:venues)
+  # A venue may have only one block of each ticket delivery kind: a block for
+  # all venues conflicts with any other of its kind, and two limited blocks
+  # conflict on a shared venue. Blocks of different kinds never conflict.
+  def one_ticket_delivery_block_per_venue
+    others = VisitBlock.where(location_id: location_id, kind: kind).includes(:venues)
     others = others.where.not(id: id) if persisted? # NOT id = NULL would match nothing
-    return unless others.any? { |other| digital_overlap?(other) }
+    return unless others.any? { |other| venue_overlap?(other) }
 
-    errors.add(:venues, 'overlap another digital ticket block; a venue can have only one')
+    errors.add(:venues, "overlap another #{TICKET_DELIVERY_NAMES.fetch(kind)} block; a venue can have only one")
   end
 
-  def digital_overlap?(other)
+  def venue_overlap?(other)
     venues.empty? || other.venues.empty? || venues.to_a.intersect?(other.venues.to_a)
   end
 

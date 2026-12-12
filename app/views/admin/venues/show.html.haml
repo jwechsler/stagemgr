@@ -36,6 +36,8 @@
             = block.title
             - if block.digital_ticket?
               %em (Digital ticket: shown only with digital-ticket orders)
+            - elsif block.non_digital_ticket?
+              %em (Non-digital ticket: shown only with box office pickup orders)
     - else
       %p No visit information applies to this venue yet.
     %p= link_to "Edit these on the location page", admin_location_path(@venue.location)

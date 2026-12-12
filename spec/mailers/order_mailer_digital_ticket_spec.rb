@@ -318,4 +318,85 @@ RSpec.describe OrderMailer, type: :mailer do
       it_behaves_like 'a mail for a pickup order'
     end
   end
+
+  # The inverse block: a pickup (non-digital) in-person order gets the
+  # location's non-digital ticket block under its ticket summary; a digital
+  # order at the same venue gets the digital block instead.
+  describe 'the non-digital ticket block' do
+    let!(:pickup_block) do
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: home_location, venues: [venue],
+                                                           title: 'Picking Up Your Tickets',
+                                                           body: 'Ask at the **front window**.')
+    end
+    let(:pickup_title) { 'Picking Up Your Tickets' }
+    let(:pickup_body) { 'Ask at the front window.' }
+    let(:bare_venue) { FactoryBot.create(:venue, location: home_location) }
+    let(:stream_note) { 'Stream link: https://stream.example.com/watch' }
+
+    def bare_production(production_class)
+      FactoryBot.create(:production, theater: theater, venue: bare_venue, name: 'Bare Venue Play',
+                                     production_class: production_class)
+    end
+
+    # The order with its in-person tickets swapped for virtual ones.
+    def virtual_only(order)
+      production = order.performance.production
+      stream_class = FactoryBot.create(:ticket_class, production: production, class_code: 'STRM',
+                                                      holds_seats: false, admission: 'virtual',
+                                                      purchase_email_annotation: stream_note)
+      FactoryBot.create(:ticket_class_allocation, performance: order.performance, ticket_class: stream_class,
+                                                  ticket_limit: 10)
+      order.ticket_line_items.each(&:destroy)
+      FactoryBot.create(:ticket_line_item, ticket_class: stream_class, ticket_count: 2, order: order)
+      order.reload
+    end
+
+    {
+      'templated confirmation' => [Production::PRIMETIME, :confirmation],
+      'templated reminder' => [Production::PRIMETIME, :reminder],
+      'generic confirmation' => [Production::CONFERENCE, :confirmation],
+      'generic reminder' => [Production::CONFERENCE, :reminder]
+    }.each do |variant, (production_class, mailer)|
+      describe "in the #{variant}" do
+        let(:production) { production_at(name: 'Pickup Play', production_class: production_class) }
+
+        define_method(:mail_for) { |order| send(mailer, order) }
+
+        it 'gives a pickup order the block title and markdown body, once, outside About your visit' do
+          mail = mail_for(order_for(production, digital: false))
+
+          expect(text(mail)).to include(pickup_title, pickup_body)
+          expect(html(mail)).to include('<strong>front window</strong>')
+          expect(text(mail).scan(pickup_title).size).to eq(1)
+          expect(visit_section(mail)).not_to include(pickup_title)
+          expect(mail.attachments).to be_empty
+        end
+
+        it 'gives a digital order the digital block and not the non-digital text' do
+          mail = mail_for(order_for(production))
+
+          expect(text(mail)).to include('Your Ticket at the Door', 'Show this code to the usher.')
+          expect(text(mail)).not_to include(pickup_title)
+          expect(text(mail)).not_to include(pickup_body)
+        end
+
+        it 'gives a pickup order at a venue without a non-digital block neither heading' do
+          mail = mail_for(order_for(bare_production(production_class), digital: false))
+
+          expect(text(mail)).not_to include(pickup_title, pickup_body)
+          expect(text(mail)).not_to include('Your Ticket at the Door', 'Your digital ticket')
+        end
+
+        it 'leaves the block out of a virtual-only order' do
+          order = virtual_only(order_for(production, digital: false))
+          expect(order).not_to be_attends_in_person
+
+          mail = mail_for(order)
+
+          expect(text(mail)).not_to include(pickup_title)
+          expect(text(mail)).not_to include(pickup_body)
+        end
+      end
+    end
+  end
 end

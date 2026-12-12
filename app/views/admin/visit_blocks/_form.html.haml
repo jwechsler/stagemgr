@@ -1,18 +1,15 @@
 :ruby
-  kind_hint = "Text: your own wording, sent in the visit information. " \
-              "Seating and admission: prints the standard seating and late-arrival rules; it has no text of its own. " \
-              "Digital ticket: sent only with orders that chose a digital ticket, its text followed by the order's " \
-              "QR code; the venues it applies to offer digital tickets at checkout."
   kind_labels = { VisitBlock::TEXT => "Text",
                   VisitBlock::SEATING_POLICY => "Seating and admission (built in)",
-                  VisitBlock::DIGITAL_TICKET => "Digital ticket" }
+                  VisitBlock::DIGITAL_TICKET => "Digital ticket",
+                  VisitBlock::NON_DIGITAL_TICKET => "Non-digital ticket" }
   venues = location.venues.order(:name)
 = simple_form_for [:admin, location, visit_block] do |f|
   .grid-x.grid-padding-x
     .cell.small-12.medium-8
       = f.input :title
       - if visit_block.new_record?
-        = f.input :kind, collection: kind_labels.invert, include_blank: false, hint: kind_hint
+        = f.input :kind, collection: kind_labels.invert, include_blank: false
       - else
         %p
           %b Kind:

@@ -6,6 +6,8 @@ module SampleEmails
   # are all back as they were afterwards. A digital ticket block is sent with
   # a digital-ticket order, so the sample shows the block as patrons get it:
   # its title and text, then the order's QR code as the mail's inline image.
+  # Any other kind, a non-digital ticket block included, is sent with an
+  # in-person box office pickup order, which shows a non-digital block.
   class VisitBlockEmail < Base
     self.email_name = 'confirmation email'
 

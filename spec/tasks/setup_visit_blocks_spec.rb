@@ -161,6 +161,15 @@ RSpec.describe Setup::VisitBlocks do
         expect(VisitBlock.count).to eq(0)
       end
 
+      it 'reports a non-digital ticket entry with no body' do
+        write_blocks("- title: Getting Here\n  body: Take the train.\n- title: Pickup\n  kind: non_digital_ticket\n")
+
+        expect { run_with }.to raise_error(
+          described_class::Error, /entry 2 \(Pickup\) .* non_digital_ticket block with no body/
+        )
+        expect(VisitBlock.count).to eq(0)
+      end
+
       it 'reports venues that are not a list' do
         write_blocks("- title: Bar\n  body: Drinks.\n  venues: Main Stage\n")
 
@@ -182,6 +191,24 @@ RSpec.describe Setup::VisitBlocks do
         expect(block).to be_digital_ticket
         expect(block.body).to include('Show this code.')
         expect(block.venues).to be_empty
+      end
+
+      it 'loads a non-digital ticket entry with a body beside a digital one' do
+        write_blocks(<<~YAML)
+          - title: Door Ticket
+            kind: digital_ticket
+            body: Show this code.
+          - title: Pickup
+            kind: non_digital_ticket
+            body: Collect your tickets at the box office.
+        YAML
+
+        expect(run_with).to eq(:created)
+
+        pickup = home.visit_blocks.reload.find_by!(title: 'Pickup')
+        expect(pickup).to be_non_digital_ticket
+        expect(pickup.body).to include('Collect your tickets at the box office.')
+        expect(pickup.venues).to be_empty
       end
 
       it 'limits a block to the venues named, matching names case-insensitively' do

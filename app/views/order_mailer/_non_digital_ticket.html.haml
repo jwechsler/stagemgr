@@ -1,0 +1,9 @@
+-#
+  The location's non-digital-ticket block (title and markdown body) in
+  confirmation and reminder mail, rendered only for an in-person order that is
+  not digital, i.e. picked up at the box office. Prints nothing when no such
+  block applies to the venue.
+- block = visit_information(order).non_digital_ticket_block
+- if block
+  %h4= block.title
+  = display_markdown(block.body)

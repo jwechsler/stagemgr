@@ -176,6 +176,27 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
         expect(VisitBlock.find_by!(title: 'Your ticket')).to be_digital_ticket
       end
 
+      it 'creates a non-digital ticket block' do
+        post :create, params: { location_id: location.id,
+                                visit_block: block_params(kind: VisitBlock::NON_DIGITAL_TICKET, title: 'Pickup',
+                                                          body: 'Collect your tickets at the box office.') }
+
+        expect(response).to redirect_to(blocks_path)
+        expect(VisitBlock.find_by!(title: 'Pickup')).to be_non_digital_ticket
+      end
+
+      it 'shows the non-digital overlap message when a second all-venues non-digital block is added' do
+        FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
+
+        expect do
+          post :create, params: { location_id: location.id,
+                                  visit_block: block_params(kind: VisitBlock::NON_DIGITAL_TICKET) }
+        end.not_to change(VisitBlock, :count)
+
+        expect(response).to render_template(:new)
+        expect(response.body).to include('overlap another non-digital ticket block')
+      end
+
       it 're-renders the form and creates nothing when a digital ticket block has no body' do
         expect do
           post :create, params: { location_id: location.id,
@@ -205,6 +226,15 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
         options = Nokogiri::HTML(response.body).css('select[name="visit_block[kind]"] option')
         expect(options.map { |option| [option.text.strip, option['value']] })
           .to include(['Digital ticket', VisitBlock::DIGITAL_TICKET])
+      end
+
+      it 'offers the non-digital ticket kind' do
+        get :new, params: { location_id: location.id }
+
+        options = Nokogiri::HTML(response.body).css('select[name="visit_block[kind]"] option')
+        expect(options.map { |option| [option.text.strip, option['value']] })
+          .to include(['Non-digital ticket', VisitBlock::NON_DIGITAL_TICKET])
+        expect(response.body).not_to include('Text: your own wording')
       end
     end
 
