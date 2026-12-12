@@ -8,9 +8,27 @@
     %fieldset.fieldset
       %legend Buyer
       =render '/admin/addresses/info', :address=>ticket_order.address, :breadcrumb_order=>ticket_order
+    - recent_scans = ticket_order_recent_scans(ticket_order).to_a
     - fulfillment_line = ticket_order_fulfillment_line(ticket_order)
-    - if fulfillment_line
+    - if fulfillment_line && show_fulfillment_line?(ticket_order, recent_scans)
       %p.fulfillment__current= fulfillment_line
+    - if recent_scans.any?
+      %fieldset.fieldset
+        %legend Door scans
+        %table.order-door-scans
+          %thead
+            %tr
+              %th Time
+              %th Result
+              %th Device
+              %th
+          %tbody
+            - recent_scans.each do |scan|
+              %tr
+                %td= scan.scanned_at.to_formatted_s(:short_date_and_time)
+                %td= scan.result.humanize
+                %td= scan.scanner_device.name
+                %td= 'offline' if scan.offline?
   .small-12.medium-6.cell
     - if ticket_order.exchanged? || !ticket_order.exchange_source_id.nil?
       %div.grid-x.grid-padding-x
@@ -43,26 +61,6 @@
                 = link_to "#{o.id}#{', ' if index < split_to.size}", [:admin, o]
                 - index += 1
     = render partial:'/admin/ticket_line_items/table', locals:{:order=>ticket_order}
-    - recent_scans = ticket_order_recent_scans(ticket_order).to_a
-    - if recent_scans.any?
-      .grid-x.grid-padding-x
-        .small-12.cell
-          %fieldset.fieldset
-            %legend Door scans
-            %table.order-door-scans
-              %thead
-                %tr
-                  %th Time
-                  %th Result
-                  %th Device
-                  %th
-              %tbody
-                - recent_scans.each do |scan|
-                  %tr
-                    %td= scan.scanned_at.to_formatted_s(:short_date_and_time)
-                    %td= scan.result.humanize
-                    %td= scan.scanner_device.name
-                    %td= 'offline' if scan.offline?
     = render '/admin/service_line_items/table', :order=>ticket_order
     = render '/admin/special_offer_line_items/table', :order=>ticket_order
     = render '/admin/adjustment_line_items/table', order: ticket_order

@@ -26,6 +26,15 @@ module Admin::TicketOrdersHelper
     device_name.present? ? "#{line} (#{device_name})" : line
   end
 
+  # The fulfilment line repeats the Door scans table for an order that is
+  # currently fulfilled digitally, so it shows only when it adds something:
+  # paper, Unclaimed ("Was fulfilled"), or a digital order with no scans listed.
+  def show_fulfillment_line?(ticket_order, recent_scans)
+    return true if recent_scans.empty? || ticket_order.unclaimed?
+
+    ticket_order.fulfillment_method != :digital
+  end
+
   # The order's most recent door scans with their devices preloaded.
   def ticket_order_recent_scans(ticket_order)
     ticket_order.ticket_scans.includes(:scanner_device)

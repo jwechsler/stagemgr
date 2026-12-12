@@ -771,22 +771,76 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       Nokogiri::HTML(response.body)
     end
 
-    it 'shows the Fulfilled line and a Door scans table naming the device for a scanned order' do
+    # The column holding the Buyer fieldset, and its fieldset legends in page order.
+    def buyer_column(page)
+      page.css('legend').find { |node| node.text.squish == 'Buyer' }.ancestors('.cell').first
+    end
+
+    def legends_in(node)
+      node.css('legend').map { |legend| legend.text.squish }
+    end
+
+    # A Fulfilled order printed at the box office, the way the fulfil action stamps it.
+    def paper_fulfilled_order
+      order = door_order(digital: false)
+      order.update_columns(status: Order::FULFILLED, fulfilled_via: 'paper', fulfilled_at: Time.current)
+      order.reload
+    end
+
+    it 'shows Door scans under the Buyer and no Fulfilled line for a digitally admitted order' do
       order = door_order
       DigitalTicket::Scan.call(device: device, code: order.ticket_token)
       order.reload
+      expect(order.fulfillment_method).to eq(:digital)
+
+      page = show_page(order)
+
+      expect(page.at_css('p.fulfillment__current')).to be_nil
+      column = buyer_column(page)
+      expect(legends_in(column)).to eq(['Buyer', 'Door scans'])
+      rows = column.css('table.order-door-scans tbody tr')
+      expect(rows.size).to eq(1)
+      expect(rows.first.text).to include('North door')
+      expect(rows.first.text).to include('Admitted')
+      expect(page.css('table.order-door-scans').size).to eq(1)
+    end
+
+    it 'shows the Fulfilled line and no Door scans for a paper-fulfilled order' do
+      order = paper_fulfilled_order
 
       page = show_page(order)
 
       expect(page.at_css('p.fulfillment__current').text.squish).to eq(
-        "Fulfilled: Digital ticket, #{order.fulfilled_at.to_formatted_s(:short_date_and_time)} (North door)"
+        "Fulfilled: Paper ticket, #{order.fulfilled_at.to_formatted_s(:short_date_and_time)}"
       )
-      legend = page.css('legend').find { |node| node.text.squish == 'Door scans' }
-      expect(legend).to be_present
-      rows = page.css('table.order-door-scans tbody tr')
-      expect(rows.size).to eq(1)
-      expect(rows.first.text).to include('North door')
-      expect(rows.first.text).to include('Admitted')
+      expect(page.at_css('table.order-door-scans')).to be_nil
+    end
+
+    it 'shows the Fulfilled line, then Door scans, for a paper-fulfilled order with a refused scan' do
+      order = paper_fulfilled_order
+      FactoryBot.create(:ticket_scan, scanner_device: device, order: order, scanned_at: 1.minute.ago,
+                                      result: TicketScan::NOT_VALID)
+
+      page = show_page(order)
+
+      column = buyer_column(page)
+      line = column.at_css('p.fulfillment__current')
+      expect(line.text.squish).to start_with('Fulfilled: Paper ticket, ')
+      scans = column.at_css('table.order-door-scans')
+      expect(scans).to be_present
+      nodes = column.css('p.fulfillment__current, table.order-door-scans')
+      expect(nodes.map(&:name)).to eq(%w[p table])
+    end
+
+    it 'keeps the Was fulfilled line for an Unclaimed order that was admitted digitally' do
+      order = door_order
+      DigitalTicket::Scan.call(device: device, code: order.ticket_token)
+      order.reload.update_columns(status: Order::UNCLAIMED, fulfilled_at: nil)
+
+      page = show_page(order.reload)
+
+      expect(page.at_css('p.fulfillment__current').text.squish).to eq('Was fulfilled: Digital ticket')
+      expect(buyer_column(page).at_css('table.order-door-scans')).to be_present
     end
 
     def fulfill_link(page)

@@ -182,13 +182,13 @@ A phone that loses its connection can keep scanning and upload its scans later. 
 
 **On the order page**, under the buyer:
 
-- "Fulfilled: Digital ticket, 12/12/26 07:31pm (Lobby phone 1)" for an order admitted by a scan, with the device that admitted it
+- An order admitted by a scan shows a **Door scans** panel listing its 20 most recent scans: the time, the result, the device and whether the scan was made offline. The admitted scan is the record of when and where the patron came in.
 - "Fulfilled: Paper ticket, 12/12/26 06:58pm" for an order fulfilled by printing
 - "Was fulfilled: Digital ticket" or "Was fulfilled: Paper ticket" for an **Unclaimed** order, which keeps how it had been fulfilled but not the time
 
 Orders fulfilled before digital tickets were added read "Fulfilled: Paper ticket" with no time. Orders with only virtual or other tickets, which are fulfilled without printing, show no line.
 
-When an order has been scanned, a **Door scans** panel lists its 20 most recent scans: the time, the result, the device and whether the scan was made offline.
+Any order that has been scanned, including a printed order whose ticket was refused at the door, shows the **Door scans** panel below its fulfilment line.
 
 **In reports**: the order-level CSV exports ([Production Attendees](../reports/production-attendees.md) and the [Daily Receipts](../reports/daily-receipts.md) download) have two columns, **fulfilled_via** (`digital`, `paper` or blank) and **fulfilled_at**.
 

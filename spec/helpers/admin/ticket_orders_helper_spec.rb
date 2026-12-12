@@ -50,6 +50,40 @@ RSpec.describe Admin::TicketOrdersHelper, type: :helper do
     end
   end
 
+  describe '#show_fulfillment_line?' do
+    let(:scan) { FactoryBot.build(:ticket_scan, scanner_device: device) }
+
+    def fulfilled_order(status:, via:)
+      order = door_order(digital: via == 'digital')
+      order.update_columns(status: status, fulfilled_via: via, fulfilled_at: Time.current)
+      order.reload
+    end
+
+    it 'is false for an order fulfilled digitally whose scans are listed' do
+      order = fulfilled_order(status: Order::FULFILLED, via: 'digital')
+
+      expect(helper.show_fulfillment_line?(order, [scan])).to be(false)
+    end
+
+    it 'is true for an order fulfilled digitally with no scans listed' do
+      order = fulfilled_order(status: Order::FULFILLED, via: 'digital')
+
+      expect(helper.show_fulfillment_line?(order, [])).to be(true)
+    end
+
+    it 'is true for a paper-fulfilled order even when it has scans' do
+      order = fulfilled_order(status: Order::FULFILLED, via: 'paper')
+
+      expect(helper.show_fulfillment_line?(order, [scan])).to be(true)
+    end
+
+    it 'is true for an Unclaimed order that was fulfilled digitally' do
+      order = fulfilled_order(status: Order::UNCLAIMED, via: 'digital')
+
+      expect(helper.show_fulfillment_line?(order, [scan])).to be(true)
+    end
+  end
+
   describe '#ticket_order_recent_scans' do
     let(:order) { door_order }
 
