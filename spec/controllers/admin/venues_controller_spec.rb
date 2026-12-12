@@ -86,16 +86,16 @@ RSpec.describe Admin::VenuesController, type: :controller do
       end
     end
 
-    it 'marks each ticket delivery block in the venue list with the orders it is shown with' do
+    it 'lists ticket delivery blocks first and marks each in the venue list with the orders it is shown with' do
       FactoryBot.create(:visit_block, location: location, title: 'Parking help')
       FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket')
       FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup')
 
       get :show, params: { id: stage.id }
 
-      expect(listed_titles).to eq(['Parking help',
-                                   'Your ticket (Digital ticket: shown only with digital-ticket orders)',
-                                   'Pickup (Non-digital ticket: shown only with box office pickup orders)'])
+      expect(listed_titles).to eq(['Your ticket (Digital ticket: shown only with digital-ticket orders)',
+                                   'Pickup (Non-digital ticket: shown only with box office pickup orders)',
+                                   'Parking help'])
     end
   end
 

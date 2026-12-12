@@ -31,7 +31,7 @@
         not offered. Adding a digital ticket block on the location turns them on.
     - if visit_blocks.any?
       %ol#venue-visit-blocks
-        - visit_blocks.each do |block|
+        - VisitBlock.partition_delivery(visit_blocks).flatten(1).each do |block|
           %li
             = block.title
             - if block.digital_ticket?

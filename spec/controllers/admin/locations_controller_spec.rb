@@ -220,18 +220,18 @@ RSpec.describe Admin::LocationsController, type: :controller do
 
     before { get :show, params: { id: location.id } }
 
-    it 'lists the digital block last, unnumbered and marked, after the numbered text blocks' do
+    it 'lists the digital block first, unnumbered and marked, before the numbered text blocks' do
       cells = rows.map { |row| row.css('td').first(2).map { |cell| cell.text.squish } }
 
-      expect(cells).to eq([['1', 'Parking help'], ['2', 'Bar menu'], ['', 'Your ticket (Digital ticket)']])
+      expect(cells).to eq([['', 'Your ticket (Digital ticket)'], ['1', 'Parking help'], ['2', 'Bar menu']])
     end
 
     it 'gives the digital block a note and no move buttons, and the text blocks their arrows' do
-      digital_row = rows.last
+      digital_row = rows.first
 
       expect(digital_row.text.squish).to include('Shown at the top of digital-ticket emails')
       expect(digital_row.css('[title^="Move"]')).to be_empty
-      expect(rows.first(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
+      expect(rows.to_a.last(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
         .to eq([['Move down'], ['Move up']])
     end
   end
@@ -247,20 +247,26 @@ RSpec.describe Admin::LocationsController, type: :controller do
 
     before { get :show, params: { id: location.id } }
 
-    it 'lists both ticket delivery blocks last, unnumbered and marked, after the numbered text blocks' do
+    it 'lists both ticket delivery blocks first, unnumbered and marked, before the numbered text blocks' do
       cells = rows.map { |row| row.css('td').first(2).map { |cell| cell.text.squish } }
 
-      expect(cells).to eq([['1', 'Parking help'], ['2', 'Bar menu'], ['', 'Your ticket (Digital ticket)'],
-                           ['', 'Pickup (Non-digital ticket)']])
+      expect(cells).to eq([['', 'Your ticket (Digital ticket)'], ['', 'Pickup (Non-digital ticket)'],
+                           ['1', 'Parking help'], ['2', 'Bar menu']])
+    end
+
+    it 'hides move up on the first ordered row and move down on the last, though delivery rows precede' do
+      labels = rows.map { |row| row.css('[title^="Move"]').map { |el| el['title'] } }
+
+      expect(labels).to eq([[], [], ['Move down'], ['Move up']])
     end
 
     it 'gives the non-digital block its own note and no move buttons' do
-      pickup_row = rows.last
+      pickup_row = rows[1]
 
       expect(pickup_row.text.squish).to include('Shown at the top of non-digital-ticket emails')
       expect(pickup_row.text.squish).not_to include('Shown at the top of digital-ticket emails')
       expect(pickup_row.css('[title^="Move"]')).to be_empty
-      expect(rows.first(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
+      expect(rows.to_a.last(2).map { |row| row.css('[title^="Move"]').map { |el| el['title'] } })
         .to eq([['Move down'], ['Move up']])
     end
   end

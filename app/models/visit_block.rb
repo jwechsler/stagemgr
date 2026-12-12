@@ -56,6 +56,14 @@ class VisitBlock < ApplicationRecord
       .order(:position, :id)
   end
 
+  # Splits +blocks+ into [delivery, ordered]: the ticket delivery blocks
+  # (digital before non-digital) that print atop the email, and the rest in
+  # the order given. Admin lists show delivery blocks first.
+  def self.partition_delivery(blocks)
+    delivery, ordered = blocks.partition(&:ticket_delivery?)
+    [delivery.sort_by { |block| TICKET_DELIVERY_KINDS.index(block.kind) }, ordered]
+  end
+
   # The digital ticket block that applies to +venue+, or nil. The overlap
   # validation keeps it to at most one.
   def self.digital_ticket_for(venue)

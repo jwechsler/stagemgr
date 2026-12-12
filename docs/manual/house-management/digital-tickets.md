@@ -24,7 +24,7 @@ A venue offers digital tickets when a **Digital ticket** visit block applies to 
 
 A venue can have only one digital ticket block. A block for all venues at a location conflicts with any other digital ticket block there, and two limited blocks cannot share a venue.
 
-The digital ticket block is not part of the "About your visit" list. It prints at the top of digital-ticket emails, directly under the ticket summary, so it has no position: on the location page it is listed last, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons. Orders that pick up at the box office never see it.
+The digital ticket block is not part of the "About your visit" list. It prints at the top of digital-ticket emails, directly under the ticket summary, so it has no position: on the location page it is listed first, above the numbered blocks, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons. Orders that pick up at the box office never see it.
 
 To give box office pickup orders their own instructions, add a **Non-digital ticket** block. It is sent only with in-person orders that are not digital, in the same place under the ticket summary, and does not affect whether the venue offers digital tickets. A venue can have both blocks. See [Locations](../setup/locations.md#the-non-digital-ticket-block).
 

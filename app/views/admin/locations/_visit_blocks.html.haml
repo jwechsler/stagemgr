@@ -14,12 +14,15 @@
             %th
               %span.show-for-sr Actions
       %tbody
-        -# Ticket delivery blocks print atop (non-)digital ticket mail whatever their position: list them last.
-        - delivery_blocks, ordered_blocks = visit_blocks.partition(&:ticket_delivery?)
-        - last_number = ordered_blocks.size
-        - (ordered_blocks + delivery_blocks).each.with_index(1) do |block, number|
+        -# Delivery blocks print atop the email: list them first, unnumbered; only ordered blocks are numbered.
+        :ruby
+          delivery_blocks, ordered_blocks = VisitBlock.partition_delivery(visit_blocks)
+          last_number = ordered_blocks.size
+          ordered_numbers = ordered_blocks.each.with_index(1).to_h
+        - (delivery_blocks + ordered_blocks).each do |block|
+          - number = ordered_numbers[block]
           %tr
-            %td= number unless block.ticket_delivery?
+            %td= number
             %td
               = block.title
               - if block.seating_policy?

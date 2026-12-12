@@ -85,7 +85,7 @@ Give it whatever title suits you, and place it in the list like any other block.
 A **Digital ticket** block turns on [digital tickets](../house-management/digital-tickets.md) for the venues it applies to: patrons buying for those venues can choose an emailed QR code instead of box office pickup. Its title and text print at the top of digital-ticket emails, directly above the order's QR code, and nowhere else; orders picking up at the box office never see it.
 
 - A venue can have only one digital ticket block. A block for **All venues** conflicts with any other digital ticket block at the location, and two blocks limited to some venues cannot share a venue.
-- The block has no place in the visit information order. It is listed last on the location page, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons.
+- The block has no place in the visit information order. It is listed first on the location page, above the numbered blocks, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons.
 
 ### The Non-Digital Ticket Block
 
@@ -94,7 +94,7 @@ A **Non-digital ticket** block is the counterpart of the digital ticket block: u
 - It is sent only with in-person orders that are not digital, in both confirmation and reminder emails. It prints directly under the ticket summary, in the place the digital ticket block occupies for a digital order.
 - A venue can have only one non-digital ticket block, and may have both a digital and a non-digital block.
 - It has no effect on whether a venue offers digital tickets; only a digital ticket block does that. At a venue with no digital ticket block, every in-person order is a box office pickup order and receives it.
-- The block has no place in the visit information order. It is not part of the "About your visit" list and has no move buttons. It is listed on the location page after the ordered blocks, with "Shown at the top of non-digital-ticket emails" in place of the move buttons.
+- The block has no place in the visit information order. It is not part of the "About your visit" list and has no move buttons. It is listed on the location page above the numbered blocks, after the digital ticket block if there is one, with "Shown at the top of non-digital-ticket emails" in place of the move buttons.
 
 ### Ordering Blocks
 

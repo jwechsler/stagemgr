@@ -277,6 +277,31 @@ RSpec.describe VisitBlock, type: :model do
     end
   end
 
+  describe '.partition_delivery' do
+    it 'returns delivery blocks (digital first) and ordered blocks in the order given' do
+      text_a = block(title: 'A')
+      pickup = FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup')
+      text_b = block(title: 'B')
+      digital = FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Ticket')
+
+      delivery, ordered = VisitBlock.partition_delivery([text_a, pickup, text_b, digital])
+
+      expect(delivery).to eq([digital, pickup])
+      expect(ordered).to eq([text_a, text_b])
+    end
+
+    it 'keeps ordered blocks in the given order, not by position' do
+      first = block(title: 'First')
+      second = block(title: 'Second')
+
+      expect(VisitBlock.partition_delivery([second, first]).last).to eq([second, first])
+    end
+
+    it 'returns two empty lists for empty input' do
+      expect(VisitBlock.partition_delivery([])).to eq([[], []])
+    end
+  end
+
   describe '.digital_ticket_for' do
     let(:venue) { FactoryBot.create(:venue, location: location) }
     let(:sibling) { FactoryBot.create(:venue, location: location) }
