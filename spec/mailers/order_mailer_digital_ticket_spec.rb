@@ -103,11 +103,13 @@ RSpec.describe OrderMailer, type: :mailer do
       expect(html(mail)).to include('<strong>this code</strong>')
     end
 
-    it 'links to the public ticket page' do
+    it 'does not link to the public ticket page' do
       url = DigitalTicket.url_for(order)
 
-      expect(url).to include("/tickets/t/#{order.ticket_token}")
-      expect(html(mail)).to include(%(href="#{url}"))
+      expect(text(mail)).not_to include('Trouble seeing the code')
+      expect(text(mail)).not_to include(url)
+      expect(html(mail)).not_to include(url)
+      expect(html(mail)).not_to include(order.ticket_token)
     end
 
     it 'leaves out the pickup sentence' do
@@ -131,7 +133,7 @@ RSpec.describe OrderMailer, type: :mailer do
       it_behaves_like 'a mail carrying the digital ticket'
 
       it 'gives the order line with the ticket count and no seats' do
-        expect(text(mail)).to include("Order ##{order.id} · 2 tickets Trouble seeing the code?")
+        expect(text(mail)).to include("Order ##{order.id} · 2 tickets")
         expect(text(mail)).not_to match(/Order ##{order.id} · 2 tickets · Seats?/)
       end
 
@@ -276,7 +278,7 @@ RSpec.describe OrderMailer, type: :mailer do
       end
 
       it 'gives the order line with the ticket count' do
-        expect(text(mail)).to include("Order ##{order.id} · 2 tickets Trouble seeing the code?")
+        expect(text(mail)).to include("Order ##{order.id} · 2 tickets")
       end
     end
 

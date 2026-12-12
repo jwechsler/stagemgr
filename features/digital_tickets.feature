@@ -128,11 +128,11 @@ Feature: Digital tickets
     Then I should see "Switched to box office pickup."
     And the digital order should be switched to pickup and queued for printing
 
-  Scenario: The public ticket page shows the ticket and changes nothing
+  Scenario: The public ticket page shows only the production and changes nothing
     Given the venue offers digital tickets
     And a processed digital ticket order for performance "TEST01" exists
     When I visit the ticket page for the digital order
-    Then I should see the digital ticket for that order
+    Then I should see only the production and the usher line
     And the digital order should be unchanged
 
   Scenario: An unknown ticket token gives the not-found page

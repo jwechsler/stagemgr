@@ -57,7 +57,7 @@ The location's address is not added to the email automatically. If patrons shoul
 | Field | Description |
 |-------|-------------|
 | **Title** | The heading patrons see above the block |
-| **Kind** | **Text** for your own copy, **Seating and admission (built in)**, or **Digital ticket** (see below). Chosen when the block is created and cannot be changed afterwards. |
+| **Kind** | **Text** for your own copy, **Seating and admission (built in)**, **Digital ticket** or **Non-digital ticket** (see below). Chosen when the block is created and cannot be changed afterwards. |
 | **Text** | The block's content, in markdown. The editor shows a preview of how it looks in an email. Required for text blocks. |
 | **Applies to** | **All venues at** the location, or **Only** the venues you tick |
 
@@ -87,9 +87,18 @@ A **Digital ticket** block turns on [digital tickets](../house-management/digita
 - A venue can have only one digital ticket block. A block for **All venues** conflicts with any other digital ticket block at the location, and two blocks limited to some venues cannot share a venue.
 - The block has no place in the visit information order. It is listed last on the location page, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons.
 
+### The Non-Digital Ticket Block
+
+A **Non-digital ticket** block is the counterpart of the digital ticket block: use it for information that only matters to patrons collecting tickets at the box office, such as where to queue or what to bring. Choose the kind **Non-digital ticket**, give it a title and text in markdown, and choose which venues it applies to (all, or only some).
+
+- It is sent only with in-person orders that are not digital, in both confirmation and reminder emails. It prints directly under the ticket summary, in the place the digital ticket block occupies for a digital order.
+- A venue can have only one non-digital ticket block, and may have both a digital and a non-digital block.
+- It has no effect on whether a venue offers digital tickets; only a digital ticket block does that. At a venue with no digital ticket block, every in-person order is a box office pickup order and receives it.
+- The block has no place in the visit information order. It is not part of the "About your visit" list and has no move buttons. It is listed on the location page after the ordered blocks, with "Shown at the top of non-digital-ticket emails" in place of the move buttons.
+
 ### Ordering Blocks
 
-Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown. A digital ticket block cannot be moved (see above).
+Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown. Digital and non-digital ticket blocks cannot be moved (see above).
 
 ### Deleting Blocks
 
@@ -114,7 +123,7 @@ Previews use the saved blocks. Nothing is saved and no email is sent.
 In **confirmation and reminder emails** for an order with in-person tickets:
 
 - An **About your visit to *location name*** section, listing the blocks that apply to the performance's venue, in order. The section is left out when no block applies, and for orders with only virtual or other non-in-person tickets.
-- The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office"). A [digital ticket](../house-management/digital-tickets.md) order instead says its digital ticket is below, followed by the digital ticket block and the QR code.
+- The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office"). A [digital ticket](../house-management/digital-tickets.md) order instead says its digital ticket is below, followed by the digital ticket block and the QR code. An in-person order that is not digital shows the non-digital ticket block, if one applies, under the ticket summary.
 - For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
 - The **Also playing** list shows up to three upcoming shows, picked at random from every show at the order's location (whichever company presents it), every show by the default theater or a co-production theater at any location, and every show by the order's own company. A show at a different location is labelled with that location's name.
 

@@ -1,8 +1,9 @@
 require 'rails_helper'
 
 # GET /t/:token is the public page a digital ticket's QR code opens. It shows
-# the order and where the ticket stands at the door, is never indexed or
-# cached, and changes nothing: only the usher app's scan admits anyone.
+# only the production's name and a line to show the code to the usher, for any
+# order status. It is never indexed or cached and changes nothing: only the
+# usher app's scan admits anyone.
 RSpec.describe 'Digital ticket page', type: :request do
   let!(:home_location) { FactoryBot.create(:location, home: true, name: 'Main Building') }
   let(:venue) { FactoryBot.create(:venue, location: home_location) }
@@ -48,29 +49,20 @@ RSpec.describe 'Digital ticket page', type: :request do
 
     before { visit_ticket(order) }
 
-    it 'shows the production, performance, order, holder and ticket count' do
-      performance = order.performance
+    it 'shows the production heading and the usher line' do
+      doc = Nokogiri::HTML(response.body)
 
       expect(response).to have_http_status(:ok)
-      expect(text).to include('Regular Play')
-      expect(text).to include(
-        "#{performance.performance_date.to_formatted_s(:long_ordinal)} at " \
-        "#{performance.performance_time.to_formatted_s(:hour_min)}".squish
-      )
-      expect(text).to include("Order ##{order.id} under Test Customer")
-      expect(text).to include('2 tickets')
-      expect(text).not_to match(/2 tickets · Seats?/)
+      expect(doc.at_css('h3.digital-ticket__title').text.squish).to eq('Regular Play Digital Ticket')
+      expect(text).to include('Show this code to the usher at the door.')
     end
 
-    it 'shows the QR code as an inline JPEG data URI' do
-      img = Nokogiri::HTML(response.body).at_css('img.digital-ticket__code')
-
-      expect(response.body).to include('<img')
-      expect(img['src']).to start_with('data:image/jpeg;base64,')
-    end
-
-    it 'says the ticket is ready to scan' do
-      expect(text).to include('Ready to scan')
+    it 'shows nothing else about the order' do
+      expect(text).not_to include('Test Customer')
+      expect(text).not_to include("Order ##{order.id}")
+      expect(text).not_to include('2 tickets')
+      expect(text).not_to include('Ready to scan')
+      expect(response.body).not_to include('<img')
     end
 
     it 'is never indexed or cached' do
@@ -82,39 +74,37 @@ RSpec.describe 'Digital ticket page', type: :request do
   context 'with a Processed digital reserved-seating order' do
     let(:order) { order_for(reserved_production, traits: %i[reserved_seating for_a_pair_of_tickets paid_with_cash]) }
 
-    it 'lists the seat labels' do
+    it 'does not show the seat labels' do
       labels = order.seats.map { |sa| sa.seat.location }.sort
       expect(labels.size).to eq(2)
 
       visit_ticket(order)
 
       expect(response).to have_http_status(:ok)
-      expect(text).to include("2 tickets · Seats #{labels.join(', ')}")
+      expect(text).to include('Reserved Play Digital Ticket')
+      labels.each { |label| expect(text).not_to include(label) }
+      expect(response.body).not_to include('<img')
     end
   end
 
-  it 'names the patron when the order has no hold_under name' do
-    order = order_for(regular_production)
-    order.update_columns(hold_under: nil)
-
-    visit_ticket(order)
-
-    expect(order.address.full_name).to be_present
-    expect(text).to include("Order ##{order.id} under #{order.address.full_name}")
-  end
-
-  describe 'door status' do
+  describe 'whatever the order status' do
     let(:order) { order_for(regular_production) }
 
-    it 'says a Fulfilled ticket has already been used' do
-      order.update_columns(status: Order::FULFILLED)
+    def page_for(status)
+      order.update_columns(status: status)
       visit_ticket(order)
-
-      expect(text).to include('already been used')
-      expect(text).not_to include('Ready to scan')
+      expect(response).to have_http_status(:ok)
+      response.body
     end
 
-    it 'sends an order switched to pickup to the box office, keeping its token' do
+    it 'is the same page for Processed, Fulfilled, Canceled and Refunded orders' do
+      bodies = [Order::PROCESSED, Order::FULFILLED, Order::CANCELED, Order::REFUNDED].map { |s| page_for(s) }
+
+      expect(bodies.map { |b| Nokogiri::HTML(b).css('.digital-ticket').text.squish }.uniq)
+        .to eq(['Regular Play Digital Ticket Show this code to the usher at the door.'])
+    end
+
+    it 'shows the same page for an order switched to pickup, keeping its token' do
       token = order.ticket_token
       order.update!(digital_ticket: false)
       expect(order.reload.ticket_token).to eq(token)
@@ -122,25 +112,8 @@ RSpec.describe 'Digital ticket page', type: :request do
       visit_ticket(order)
 
       expect(response).to have_http_status(:ok)
-      expect(text).to include('see the box office')
-      expect(text).not_to include('Ready to scan')
-    end
-
-    it 'sends an Unclaimed order to the box office' do
-      order.update_columns(status: Order::UNCLAIMED)
-      visit_ticket(order)
-
-      expect(text).to include('see the box office')
-    end
-
-    [Order::REFUNDED, Order::CANCELED].each do |status|
-      it "says a #{status} ticket is no longer valid" do
-        order.update_columns(status: status)
-        visit_ticket(order)
-
-        expect(text).to include('no longer valid')
-        expect(text).not_to include('Ready to scan')
-      end
+      expect(text).to include('Regular Play Digital Ticket')
+      expect(text).not_to include('see the box office')
     end
   end
 

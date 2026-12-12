@@ -68,7 +68,8 @@ Then(/^the confirmation email should contain the digital ticket$/) do
   html = mail_html(confirmation_mail_for(@order))
   expect(html).to include(DIGITAL_BLOCK_TITLE)
   expect(html).to include(DIGITAL_BLOCK_BODY)
-  expect(html).to include("/t/#{@order.ticket_token}")
+  expect(html).to include("Order ##{@order.id}")
+  expect(html).not_to include("/t/#{@order.ticket_token}")
 end
 
 Then(/^the confirmation email should not contain a digital ticket$/) do
@@ -147,15 +148,13 @@ When(/^I visit the ticket page for an unknown token$/) do
   visit digital_ticket_path('no-such-token')
 end
 
-Then(/^I should see the digital ticket for that order$/) do
-  performance = @order.performance
-  expect(page).to have_css('.digital-ticket__title', text: performance.production.name)
-  expect(page).to have_content(performance.performance_date.to_formatted_s(:long_ordinal))
-  expect(page).to have_content(performance.performance_time.to_formatted_s(:hour_min))
-  expect(page).to have_content("Order ##{@order.id} under Digital Patron")
-  expect(page).to have_content("#{@order.box_office_ticket_count} tickets")
-  expect(page).to have_content(DigitalTicketsHelper::DOOR_STATUS_MESSAGES.fetch(:ready))
-  expect(page).to have_css('img.digital-ticket__code[src^="data:image/"]')
+Then(/^I should see only the production and the usher line$/) do
+  production_name = @order.performance.production.name
+  expect(page).to have_css('.digital-ticket__title', text: "#{production_name} Digital Ticket")
+  expect(page).to have_content('Show this code to the usher at the door.')
+  expect(page).to have_no_content("Order ##{@order.id}")
+  expect(page).to have_no_content('Digital Patron')
+  expect(page).to have_no_css('img')
 end
 
 Then(/^the digital order should be unchanged$/) do

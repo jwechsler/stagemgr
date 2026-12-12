@@ -150,7 +150,7 @@ each location, edited by staff under **Options > Locations**. Rooms in
 different buildings need different copy, and the box office keeps it current.
 
 A theme may ship `sites/<slug>/visit_blocks.yml` to seed the home location's
-blocks. The file format is documented in the header of
+blocks, including `digital_ticket` and `non_digital_ticket` blocks. The file format is documented in the header of
 `sites/example/visit_blocks.yml`. Load it with:
 
 ```sh

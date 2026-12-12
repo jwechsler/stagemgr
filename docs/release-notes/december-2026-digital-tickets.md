@@ -12,13 +12,15 @@ The one rule to remember: **a digital order is never printed unless someone pres
 
 Digital tickets are on for a venue only when its location has a **Digital ticket** block (Options > Locations, Add block, kind Digital ticket). Its text prints at the top of digital-ticket emails, right above the code, and you choose which rooms it applies to like any other block. Until one exists, checkout and the box office work exactly as before.
 
+There is also a **Non-digital ticket** block, the mirror image: it is sent only with box office pickup orders, in the same spot under the ticket summary. Use it for pickup instructions, such as where to queue. It doesn't turn digital tickets on or off.
+
 The location's email preview gains **Preview digital confirmation** and **Preview digital reminder**, so you can see what those patrons get before anyone buys.
 
 ————————
 
 ## Box office
 
-* **Online**, patrons at a digital venue see "How would you like your tickets?" with the digital ticket selected. Their email has the code and a link to a ticket page.
+* **Online**, patrons at a digital venue see "How would you like your tickets?" with the digital ticket selected. Their email has the code.
 * **When you enter an order**, the new **Tickets** choice starts on **Pickup at box office**. Choose **Email a digital ticket** only if you have the patron's email address; without one the order won't save.
 * **Ticket classes can now say "Must be picked up at the box office"** (on the ticket class and the default ticket class). Student tickets, for example. An order with any of those tickets can't be digital, and the form tells you why.
 * **To change a placed order**, use Add note / Update Note on the order page; the Tickets choice is there. Switching doesn't send email. If you switch an order to digital, press **Resend Confirmation** so the patron gets the code. If you switch it to pickup, the code they already have stops working.

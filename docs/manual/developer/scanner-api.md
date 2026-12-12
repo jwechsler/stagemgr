@@ -30,7 +30,7 @@ JSON. All times are ISO 8601 with a UTC offset, in the server's time zone.
 - **Pairing code**: issued by **Pair again** or **Add device**, valid once,
   for 15 minutes. Also stored only as a SHA-256 digest.
 - **Ticket token**: 32 URL-safe characters (`[A-Za-z0-9_-]{32}`), carried by
-  the ticket's QR code as part of the public ticket page URL,
+  the ticket's QR code as part of a public URL (it opens a page that only says to show the code to the usher),
   `<mount>/t/<ticket token>`. The door list gives it only as a digest.
 - `ticket_token` and `pairing_token` are filtered from the Rails request log.
 
@@ -120,7 +120,7 @@ A live scan. Request:
 
 | Field | Required | Notes |
 |---|---|---|
-| `ticket_token` | Yes | The scanned text: the ticket page URL or the bare 32-character token. Anything else answers `not_valid`. |
+| `ticket_token` | Yes | The scanned text: the QR code's URL or the bare 32-character token. Anything else answers `not_valid`. |
 | `client_scan_id` | No | A string of up to 255 characters, unique per device. When given, a repeat of the same id returns the stored outcome and changes nothing. |
 | `scanned_at` | No | Defaults to the server's current time. When given it must be a full ISO 8601 time with a UTC offset (`Z` or `±hh:mm`); a bare date or a time without an offset is refused, because it would otherwise be read as local time. |
 

@@ -1,5 +1,5 @@
-# The public page a digital ticket's QR code opens: the order's production,
-# performance, seats and the code itself, with where the ticket stands.
+# The public page a digital ticket's QR code opens: the order's production
+# name and a line telling the patron to show the code to the usher.
 # Read-only: it never changes the order. Only the usher app's authenticated
 # scan admits anyone.
 class DigitalTicketsController < ApplicationController
@@ -10,9 +10,7 @@ class DigitalTicketsController < ApplicationController
   def show
     token = params[:token].to_s
     @ticket_order = TicketOrder.find_by(ticket_token: token) if token.present?
-    return render('/general/unavailable', status: :not_found) if @ticket_order.nil?
-
-    @qr_src = DigitalTicket::QrCode.new(DigitalTicket.url_for(@ticket_order)).data_uri
+    render('/general/unavailable', status: :not_found) if @ticket_order.nil?
   end
 
   private

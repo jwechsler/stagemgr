@@ -26,6 +26,8 @@ A venue can have only one digital ticket block. A block for all venues at a loca
 
 The digital ticket block is not part of the "About your visit" list. It prints at the top of digital-ticket emails, directly under the ticket summary, so it has no position: on the location page it is listed last, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons. Orders that pick up at the box office never see it.
 
+To give box office pickup orders their own instructions, add a **Non-digital ticket** block. It is sent only with in-person orders that are not digital, in the same place under the ticket summary, and does not affect whether the venue offers digital tickets. A venue can have both blocks. See [Locations](../setup/locations.md#the-non-digital-ticket-block).
+
 Each venue's page shows **Digital tickets: offered**, with a link to the block, or **not offered**.
 
 To stop offering digital tickets at a venue, delete the block or change its **Applies to** so the venue is no longer included. Orders already placed as digital keep their codes.
@@ -58,22 +60,12 @@ The confirmation and reminder emails of a digital order say the digital ticket i
 - The digital ticket block's title and text
 - The QR code
 - The order number with the ticket count, and for reserved seating the seats ("Order #1234 · 2 tickets · Seats C-4, C-5")
-- A link to the patron's ticket page, for when the image doesn't display
 
 If the venue no longer offers digital tickets when the email is sent, the code still appears, under the heading "Your digital ticket".
 
-### The Ticket Page
+### The Code's Public Page
 
-The QR code and the link both open a public ticket page showing the production, the performance date and time, the order number and the name it is held under, the tickets or seats, and the code. The page also says where the ticket stands:
-
-| Message | When |
-|---------|------|
-| Ready to scan. Show this code at the door. | A digital order, Processed |
-| This ticket has already been used. | The order is Fulfilled |
-| Please see the box office for this order. | The order was switched to pickup, is on Hold or Unclaimed, or is mid-change |
-| This ticket is no longer valid. | The order was refunded, canceled, exchanged or split |
-
-Opening the ticket page never admits anyone or changes the order. Only a scan from a paired scanner device does.
+Scanning the QR code with an ordinary phone camera opens a public page headed "*Production name* Digital Ticket" with the line "Show this code to the usher at the door." It shows no date, order number, name, seats or code, and it is the same whatever the order's status. Opening it never admits anyone or changes the order; only a scan from a paired scanner device does. A code that matches no order opens the "unavailable" page.
 
 ---
 

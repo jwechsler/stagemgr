@@ -37,7 +37,7 @@ Every venue belongs to one [location](locations.md) -- the building it is in. Se
 
 A venue's page lists, in order, the [visit information blocks](locations.md#visit-information-blocks) its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow **Edit these on the location page**.
 
-Above the list, **Digital tickets** reads **offered** (with a link to the digital ticket block that applies) or **not offered**. See [Digital Tickets](../house-management/digital-tickets.md).
+Above the list, **Digital tickets** reads **offered** (with a link to the digital ticket block that applies) or **not offered**. A [non-digital ticket block](locations.md#the-non-digital-ticket-block) that applies to the venue is listed as "(Non-digital ticket: shown only with box office pickup orders)". See [Digital Tickets](../house-management/digital-tickets.md).
 
 ## Venue and Seat Maps
 

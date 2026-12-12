@@ -1,13 +1,12 @@
 -#
   The digital ticket in confirmation and reminder mail, rendered only for a
   digital order: the location's digital-ticket block (title and markdown
-  body), then the QR code, the order line and a link to the ticket page. A
+  body), then the QR code and the order line. A
   venue that has since lost its block still gets the code under a default
   heading. The image is the message's inline attachment (OrderMailer adds
   it); pass qr_src: (a data URI) where there is none, e.g. a browser preview.
 :ruby
   block = visit_information(order).digital_ticket_block
-  ticket_url = DigitalTicket.url_for(order)
   qr_src = local_assigns[:qr_src].presence || digital_ticket_qr_src(order)
 %h4= block&.title.presence || 'Your digital ticket'
 - if block
@@ -16,6 +15,3 @@
   = image_tag qr_src, alt: "Digital ticket code for order #{order.id}", width: 240, height: 240
 %p
   Order ##{order.id} · #{digital_ticket_seating_line(order)}
-%p
-  Trouble seeing the code? Open your ticket:
-  = link_to ticket_url, ticket_url
