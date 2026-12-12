@@ -42,6 +42,7 @@
               - split_to.each do |o| 
                 = link_to "#{o.id}#{', ' if index < split_to.size}", [:admin, o]
                 - index += 1
+    = render partial:'/admin/ticket_line_items/table', locals:{:order=>ticket_order}
     - recent_scans = ticket_order_recent_scans(ticket_order).to_a
     - if recent_scans.any?
       .grid-x.grid-padding-x
@@ -62,7 +63,6 @@
                     %td= scan.result.humanize
                     %td= scan.scanner_device.name
                     %td= 'offline' if scan.offline?
-    = render partial:'/admin/ticket_line_items/table', locals:{:order=>ticket_order}
     = render '/admin/service_line_items/table', :order=>ticket_order
     = render '/admin/special_offer_line_items/table', :order=>ticket_order
     = render '/admin/adjustment_line_items/table', order: ticket_order
