@@ -29,10 +29,10 @@ RSpec.describe TicketAdmission do
   describe '.attended_in_person scope' do
     it 'returns the in_person and physical_only classes only' do
       production = FactoryBot.create(:production)
-      classes = %w[in_person physical_only virtual other].to_h do |admission|
-        [admission, FactoryBot.create(:ticket_class, production: production,
-                                                     class_code: "ADM#{admission[0, 3].upcase}",
-                                                     admission: admission)]
+      classes = %w[in_person physical_only virtual other].index_with do |admission|
+        FactoryBot.create(:ticket_class, production: production,
+                                         class_code: "ADM#{admission[0, 3].upcase}",
+                                         admission: admission)
       end
 
       expect(production.ticket_classes.attended_in_person)
