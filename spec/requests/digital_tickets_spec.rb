@@ -87,6 +87,38 @@ RSpec.describe 'Digital ticket page', type: :request do
     end
   end
 
+  context 'with a production image' do
+    # 1x1 transparent PNG, enough for the medium variant to be generated.
+    let(:tiny_png) do
+      Base64.decode64(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+      )
+    end
+
+    it 'shows the promo image between the heading and the usher line' do
+      regular_production.promo.attach(io: StringIO.new(tiny_png), filename: 'promo.png', content_type: 'image/png')
+
+      visit_ticket(order_for(regular_production))
+
+      doc = Nokogiri::HTML(response.body)
+      image = doc.at_css('img.digital-ticket__image')
+      expect(response).to have_http_status(:ok)
+      expect(image).not_to be_nil
+      expect(image['alt']).to eq('Regular Play')
+      expect(doc.css('img').size).to eq(1)
+      expect(doc.at_css('.digital-ticket').text.squish)
+        .to eq('Regular Play Digital Ticket Show this code to the usher at the door.')
+      expect(doc.at_css('h3.digital-ticket__title').next_element).to eq(image)
+    end
+
+    it 'shows no image when the production has none' do
+      visit_ticket(order_for(regular_production))
+
+      expect(response.body).not_to include('digital-ticket__image')
+      expect(response.body).not_to include('<img')
+    end
+  end
+
   describe 'whatever the order status' do
     let(:order) { order_for(regular_production) }
 

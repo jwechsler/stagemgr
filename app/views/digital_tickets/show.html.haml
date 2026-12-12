@@ -1,8 +1,13 @@
 -#
   The public digital ticket page (DigitalTicketsController#show): what the
-  QR code in the patron's email opens. It shows only the production's name
-  and a line telling the patron to show the code to the usher. Read-only.
+  QR code in the patron's email opens. It shows the production's name, its
+  box office image (the production's promo image) when it has one, and a line
+  telling the patron to show the code to the usher. Read-only.
 .grid-x.grid-padding-x.digital-ticket
   .small-12.cell
     %h3.digital-ticket__title #{@ticket_order.performance.production.name} Digital Ticket
+    - production = @ticket_order.performance.production
+    - if production.promo.attached?
+      = image_tag production.decorate.promo_url(Production::MEDIUM),
+                  class: 'digital-ticket__image', alt: production.name
     %p Show this code to the usher at the door.
