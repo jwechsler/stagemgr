@@ -236,7 +236,7 @@ RSpec.describe TicketOrderAddition do
       it 'switches the order to pickup when a pickup-only class is added, keeping the token' do
         make_digital(target)
         token = target.ticket_token
-        pickup_tablet = addon_class(production, performance, requires_pickup: true, class_name: 'Pickup tablet')
+        pickup_tablet = addon_class(production, performance, admission: 'physical_only', class_name: 'Pickup tablet')
 
         addition = place_addition(target, payment_type: cash, lines: [[pickup_tablet, 1]])
 
@@ -258,7 +258,7 @@ RSpec.describe TicketOrderAddition do
       end
 
       it 'leaves a pickup order untouched when a pickup-only class is added' do
-        pickup_tablet = addon_class(production, performance, requires_pickup: true)
+        pickup_tablet = addon_class(production, performance, admission: 'physical_only')
 
         addition = place_addition(target, payment_type: cash, lines: [[pickup_tablet, 1]])
 

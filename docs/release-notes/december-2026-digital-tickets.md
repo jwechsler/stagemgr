@@ -22,7 +22,7 @@ The location's email preview gains **Preview digital confirmation** and **Previe
 
 * **Online**, patrons at a digital venue see "How would you like your tickets?" with the digital ticket selected. Their email has the code.
 * **When you enter an order**, the **Tickets** choice starts on **Email a digital ticket** for a performance more than two hours away and on **Pickup at box office** for a walk-up. If there's no email address, the order is placed as pickup and the confirmation says so.
-* **Ticket classes can now say "Must be picked up at the box office"** (on the ticket class and the default ticket class). Student tickets, for example. An order with any of those tickets can't be digital, and the form tells you why.
+* **Ticket classes can be set to Physical Only** under Admission type (on the ticket class, the default ticket class and resourced classes). Student tickets, for example. An order with any of those tickets is never digital, and the form tells you why.
 * **To change a placed order**, use **Issue Digital Ticket** or **Issue Paper Ticket** in the Tickets box on the order page. Issuing a digital ticket emails the patron the code right away. Issuing a paper ticket sends nothing, and the code they already have stops working.
 * **Fulfill Selected skips digital orders** and tells you how many it skipped. Print Tickets leaves them out too.
 * **Digital orders have a small phone icon** after the order number in the orders list.

@@ -16,7 +16,7 @@ RSpec.describe TicketOrdersController, type: :controller do
   end
   let!(:student) do
     FactoryBot.create(:ticket_class, production: production, class_code: "TOS#{SecureRandom.hex(2).upcase}",
-                                     class_name: 'Student', ticket_price: 10, requires_pickup: true)
+                                     class_name: 'Student', ticket_price: 10, admission: 'physical_only')
   end
   let(:performance) do
     FactoryBot.create(:performance, production: production, performance_date: Date.current + 7.days,

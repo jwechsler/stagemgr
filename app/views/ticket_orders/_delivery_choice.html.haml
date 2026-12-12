@@ -20,7 +20,7 @@
   pickup_only_names = order.pickup_only_ticket_classes.map(&:class_name)
   is_pickup_forced = pickup_only_names.any?
   is_digital = order.digital_ticket? && !is_pickup_forced
-  pickup_only_classes = production.ticket_classes.select(&:requires_pickup?).to_h { |tc| [tc.id.to_s, tc.class_name] }
+  pickup_only_classes = production.ticket_classes.select(&:physical_only?).to_h { |tc| [tc.id.to_s, tc.class_name] }
   choice_data = { pickup_only_classes: pickup_only_classes.to_json }
   notice_suffix = ' tickets must be picked up at the box office, so this order cannot be a digital ticket.'
 = content_for :js do

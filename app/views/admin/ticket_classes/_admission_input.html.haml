@@ -1,9 +1,14 @@
--# Admission type select, shared by the ticket class, default ticket class and
--# resourced ticket class forms. Rendered inline (label left, select right) to
--# line up with the checkbox rows around it; see .input--inline-select.
+-#
+  Admission type select, shared by the ticket class, default ticket class and
+  resourced ticket class forms. Rendered inline (label left, select right) to
+  line up with the checkbox rows around it; see .input--inline-select. Options
+  come from TicketAdmission.admission_options.
+:ruby
+  admission_hint = 'Digital/Physical and Physical Only tickets print. ' \
+                   'Physical Only is never sent as a digital ticket. Other is never counted as a ticket.'
 = f.input :admission,
-  label: 'Admission type',
-  collection: [['In person', 'in_person'], ['Virtual (streaming)', 'virtual'], ['Other', 'other']],
-  include_blank: false,
-  wrapper_html: { class: 'input--inline-select' },
-  hint: 'Only in-person tickets print. Other is never counted as a ticket.'
+          label: 'Admission type',
+          collection: TicketAdmission.admission_options,
+          include_blank: false,
+          wrapper_html: { class: 'input--inline-select' },
+          hint: admission_hint

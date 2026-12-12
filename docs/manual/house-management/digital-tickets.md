@@ -76,7 +76,7 @@ When you enter an order for a performance at a digital-ticket venue, the order f
 - **Email a digital ticket** -- "Needs the patron's email address."
 - **Pickup at box office**
 
-The form selects the choice that fits the performance. **Email a digital ticket** is selected when the performance starts more than two hours from now (an advance or phone sale). **Pickup at box office** is selected when it starts within two hours or has already started (a walk-up). Once you choose an option by hand, picking a different performance does not change it. A ticket class that must be picked up still forces pickup. The Add to Order form has no delivery choice: the added tickets take the delivery of the order they join.
+The form selects the choice that fits the performance. **Email a digital ticket** is selected when the performance starts more than two hours from now (an advance or phone sale). **Pickup at box office** is selected when it starts within two hours or has already started (a walk-up). Once you choose an option by hand, picking a different performance does not change it. A Physical Only ticket class still forces pickup. The Add to Order form has no delivery choice: the added tickets take the delivery of the order they join.
 
 A digital order needs a real email address for the buyer. If you place an order as digital with no real email address for the patron, it is placed as box office pickup, and the confirmation message adds "No email address was entered, so the tickets will be picked up at the box office."
 
@@ -84,9 +84,9 @@ Orders created without an order form, such as imports and automatic flex pass re
 
 ---
 
-## Ticket Classes That Must Be Picked Up
+## Physical Only Ticket Classes
 
-Some tickets must be collected in person, for example student tickets where you check ID. Tick **Must be picked up at the box office** on the [ticket class](../productions/ticket-classes.md#must-be-picked-up-at-the-box-office) (or default ticket class).
+Some tickets must be collected in person, for example student tickets where you check ID. Set **Admission type** to **Physical Only** on the [ticket class](../productions/ticket-classes.md#physical-only-tickets) (or default or resourced ticket class).
 
 An order holding any tickets of such a class cannot be digital, on the public form or at the box office. Once one of those tickets is selected, the digital choice is disabled, pickup is selected, and a line explains why: "Student tickets must be picked up at the box office, so this order cannot be a digital ticket." Stagemgr applies the same rule when the order is saved, whatever the form sends.
 
@@ -96,7 +96,7 @@ An order holding any tickets of such a class cannot be digital, on the public fo
 
 On the order page, the **Tickets** box shows **Digital ticket** or **Box office pickup** in bold on the left of the delivery line under the seating line (under the ticket list for general admission). Box office users and administrators see a button on the right while the order is **Hold**, **Processed** or **Unclaimed**. The Notes form has no delivery options.
 
-- **Issue Digital Ticket** (on a pickup order) makes the order digital with one click and emails the confirmation again with the code. It appears only when the venue offers digital tickets, no ticket class on the order must be picked up, and the patron's address has a real email. There is nothing to save.
+- **Issue Digital Ticket** (on a pickup order) makes the order digital with one click and emails the confirmation again with the code. It appears only when the venue offers digital tickets, no ticket class on the order is Physical Only, and the patron's address has a real email. There is nothing to save.
 - **Issue Paper Ticket** (on a digital order) makes the order box office pickup with one click. Nothing is emailed or printed, and the code already emailed no longer admits; a scan of it answers **see box office**. The order page then shows **Fulfill Order**, which prints the tickets.
 
 ---
@@ -123,7 +123,7 @@ Without a scanner device, admit a digital-ticket patron from the order page. In 
 
 - **Exchange**: the new order keeps the original's delivery choice when the new performance's venue offers digital tickets and the new tickets allow it; otherwise it is pickup. A digital new order has its own new code. The original order's code is no longer valid. Use **Resend Confirmation** on the new order if the patron needs the new code.
 - **Split**: each new order keeps the original's delivery choice and gets its own new code. The original order's code is no longer valid. Use **Resend Confirmation** on each new order to send its code.
-- **Add to Order**: the order keeps its delivery choice and its code. If the added tickets include a class that must be picked up, the order becomes box office pickup and the message says so ("Student tickets must be picked up at the box office, so this order is now box office pickup."); a code already emailed then scans as **see box office**.
+- **Add to Order**: the order keeps its delivery choice and its code. If the added tickets include a Physical Only class, the order becomes box office pickup and the message says so ("Student tickets must be picked up at the box office, so this order is now box office pickup."); a code already emailed then scans as **see box office**.
 
 ---
 

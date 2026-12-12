@@ -4,7 +4,7 @@
 -# no in-person summary precedes this one to carry the charge sentence. Access
 -# details (stream links) live in the class's purchase_email_annotation, shown
 -# under "A few notes about your order".
-- virtual_count = order.admission_ticket_count('virtual')
+- virtual_count = order.virtual_ticket_count
 - virtual_only = !order.attends_in_person?
 - if local_assigns[:reminder]
   - if virtual_only

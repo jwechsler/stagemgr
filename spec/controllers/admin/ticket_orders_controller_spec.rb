@@ -283,7 +283,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
     end
 
     it 'adds no pickup sentence when a pickup-only class keeps a digital order without email at pickup' do
-      performance = place(email: '', class_attrs: { requires_pickup: true })
+      performance = place(email: '', class_attrs: { admission: 'physical_only' })
 
       order = placed_order(performance)
       expect(order).to be_present
@@ -427,9 +427,9 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect(page.css('a.delivery-choice__issue')).to be_empty
       end
 
-      it 'offers no Issue Digital Ticket link when a ticket class requires pickup' do
+      it 'offers no Issue Digital Ticket link when a ticket class is Physical Only' do
         order = processed_order
-        order.ticket_line_items.first.ticket_class.update!(requires_pickup: true)
+        order.ticket_line_items.first.ticket_class.update!(admission: 'physical_only')
         page = show_page(order)
 
         expect(delivery_line(page).text.squish).to eq('Box office pickup')
@@ -600,9 +600,9 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect_refusal(order)
       end
 
-      it 'refuses an order with a ticket class that requires pickup' do
+      it 'refuses an order with a ticket class that is Physical Only' do
         order = processed_order
-        order.ticket_line_items.first.ticket_class.update!(requires_pickup: true)
+        order.ticket_line_items.first.ticket_class.update!(admission: 'physical_only')
 
         expect_refusal(order)
       end

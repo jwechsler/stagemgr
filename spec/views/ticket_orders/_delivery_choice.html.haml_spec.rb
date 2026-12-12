@@ -12,11 +12,11 @@ RSpec.describe 'ticket_orders/_delivery_choice', type: :view do
   end
   let(:id_check) do
     FactoryBot.create(:ticket_class, production: production, class_code: 'DCIDC', class_name: 'Student',
-                                     requires_pickup: true)
+                                     admission: 'physical_only')
   end
   let(:industry) do
     FactoryBot.create(:ticket_class, production: production, class_code: 'DCIND', class_name: 'Industry',
-                                     requires_pickup: true)
+                                     admission: 'physical_only')
   end
 
   def order_with(digital:, lines: { regular => 2 })

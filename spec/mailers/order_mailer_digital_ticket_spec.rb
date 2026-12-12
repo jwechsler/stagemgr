@@ -401,6 +401,30 @@ RSpec.describe OrderMailer, type: :mailer do
           expect(text(mail)).not_to include(pickup_body)
         end
 
+        it 'gives a Physical Only order the non-digital block and the visit section, never the QR' do
+          order = order_for(production, digital: false)
+          # The same order's mail while its classes are still in_person.
+          in_person_visit = visit_section(mail_for(order))
+          order.ticket_line_items.map(&:ticket_class).uniq.each { |tc| tc.update_column(:admission, 'physical_only') }
+          order.reload
+          order.update(digital_ticket: true)
+          expect(order.reload.digital_ticket).to be false
+          expect(order).to be_attends_in_person
+
+          mail = mail_for(order)
+
+          expect(text(mail)).to include(pickup_title, pickup_body)
+          # Only the templated (performing) mails carry a visit section; the
+          # generic mails have none for an in-person order either.
+          expect(visit_section(mail)).to eq(in_person_visit)
+          if production_class == Production::PRIMETIME
+            expect(visit_section(mail)).to include('Getting Here', 'Take the Red Line.')
+          end
+          expect(mail.attachments).to be_empty
+          expect(text(mail)).not_to include('Your Ticket at the Door', 'Show this code to the usher.',
+                                            'Your digital ticket')
+        end
+
         it 'gives a pickup order at a venue without a non-digital block neither heading' do
           mail = mail_for(order_for(bare_production(production_class), digital: false))
 

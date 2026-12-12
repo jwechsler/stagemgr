@@ -144,7 +144,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_11_120200) do
     t.decimal "royalty_amount", precision: 8, scale: 2
     t.string "zone_id", limit: 2, default: "*", null: false
     t.string "admission", limit: 16, default: "in_person", null: false
-    t.boolean "requires_pickup", default: false, null: false
   end
 
   create_table "festivals", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -843,7 +842,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_11_120200) do
     t.string "zone_id", limit: 2, default: "*", null: false
     t.integer "resourced_ticket_class_id"
     t.string "admission", limit: 16, default: "in_person", null: false
-    t.boolean "requires_pickup", default: false, null: false
     t.index ["resourced_ticket_class_id"], name: "index_ticket_classes_on_resourced_ticket_class_id"
   end
 

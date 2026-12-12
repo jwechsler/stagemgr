@@ -184,6 +184,16 @@ RSpec.describe ResourcedTicketClass do
       expect(shadow.admission).to eq('other')
       expect(shadow.prints_ticket?).to be false
     end
+
+    it 'gives the shadow row physical_only when the resource is Physical Only' do
+      res = resource(venues: [venue_a])
+      res.update!(admission: 'physical_only')
+      shadow = shadow_class_for(res, production_in(venue_a))
+
+      expect(shadow.admission).to eq('physical_only')
+      expect(shadow).to be_physical_only
+      expect(shadow.prints_ticket?).to be true
+    end
   end
 
   describe '#occupancy_window_for' do

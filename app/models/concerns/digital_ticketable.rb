@@ -81,9 +81,10 @@ module DigitalTicketable
     digital_ticket? && digital_ticket_choice_editable?
   end
 
-  # Ticket classes on the order that must be picked up at the box office.
+  # Ticket classes on the order that must be picked up at the box office
+  # (Physical Only admission).
   def pickup_only_ticket_classes
-    counted_ticket_line_items.filter_map(&:ticket_class).select(&:requires_pickup?).uniq
+    counted_ticket_line_items.filter_map(&:ticket_class).select(&:physical_only?).uniq
   end
 
   # What the door sees for this order, for the mail, the public ticket page

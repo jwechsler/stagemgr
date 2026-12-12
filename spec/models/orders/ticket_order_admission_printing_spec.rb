@@ -1,10 +1,11 @@
 require 'rails_helper'
 
-RSpec.describe TicketOrder, '#build_tktprint_payload with virtual, other and add-on classes' do
+RSpec.describe TicketOrder, '#build_tktprint_payload with virtual, other, physical-only and add-on classes' do
   let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
 
   def add_class(code, admission)
-    # None holds a seat: a stream, a tablet reservation, and a drink add-on.
+    # None holds a seat: a stream, a tablet reservation, a drink add-on and a
+    # Physical Only add-on.
     ticket_class = FactoryBot.create(:ticket_class,
                                      production: order.performance.production,
                                      class_code: code,
@@ -21,6 +22,7 @@ RSpec.describe TicketOrder, '#build_tktprint_payload with virtual, other and add
     add_class('STRM', 'virtual')
     add_class('TABL', 'other')
     add_class('DRNK', 'in_person')
+    add_class('PHYS', 'physical_only')
     order.reload
   end
 
@@ -30,9 +32,16 @@ RSpec.describe TicketOrder, '#build_tktprint_payload with virtual, other and add
   it 'prints the in-person tickets, including a non-seat add-on, but not the stream or reservation' do
     in_person_count = order.admission_ticket_count('in_person')
 
-    expect(printed_codes).to include('DRNK')
+    expect(printed_codes).to include('DRNK', 'PHYS')
     expect(printed_codes).not_to include('STRM', 'TABL')
     expect(printed_codes.length).to eq(in_person_count)
+  end
+
+  it 'prints a physical_only ticket exactly as it prints an in_person one' do
+    tickets = payload[:tickets_attributes].index_by { |t| t[:ticket_class] }
+
+    expect(printed_codes.count('PHYS')).to eq(printed_codes.count('DRNK'))
+    expect(tickets.fetch('PHYS').except(:ticket_class)).to eq(tickets.fetch('DRNK').except(:ticket_class))
   end
 
   it 'still lists the virtual and other classes among the receipt line items' do

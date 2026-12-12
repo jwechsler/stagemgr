@@ -205,7 +205,7 @@ clients only.
 
 ### Admission-aware ticket emails
 
-A ticket class's [admission](../productions/ticket-classes.md#admission-how-patrons-attend) (in person, virtual/streaming, or other) decides which parts of the confirmation, reminder and followup emails render. That decision is made in the **generic composing templates**, not in the partials themes usually override:
+A ticket class's [admission](../productions/ticket-classes.md#admission-how-patrons-attend) (digital/physical, physical only, virtual, or other) decides which parts of the confirmation, reminder and followup emails render. That decision is made in the **generic composing templates**, not in the partials themes usually override:
 
 - The "About your visit" section, including `_seating_policy`, is not rendered for an order with no in-person tickets. An override of `_seating_policy` doesn't need any admission logic. It receives `order` and `location` (the performance's location, whose `doors_open_minutes_before` it prints) as locals.
 - The admission-specific wording lives in small leaf partials under `order_mailer/`, which are the override points:

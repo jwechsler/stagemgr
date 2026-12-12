@@ -61,8 +61,8 @@ RSpec.describe DigitalTicketable do
       expect(unsaved_order(ticket_class: stream).digital_ticket_available?).to be false
     end
 
-    context 'when a line item ticket class requires pickup' do
-      let(:pickup_class) { extra_class('DTPICK', requires_pickup: true) }
+    context 'when a line item ticket class is Physical Only' do
+      let(:pickup_class) { extra_class('DTPICK', admission: 'physical_only') }
       let(:order) do
         unsaved_order.tap { |o| o.ticket_line_items.build(ticket_class: pickup_class, ticket_count: 1) }
       end
@@ -89,8 +89,8 @@ RSpec.describe DigitalTicketable do
 
   describe '#pickup_only_ticket_classes' do
     it 'lists each pickup-only class once' do
-      first_pickup = extra_class('DTPK1', requires_pickup: true)
-      second_pickup = extra_class('DTPK2', requires_pickup: true)
+      first_pickup = extra_class('DTPK1', admission: 'physical_only')
+      second_pickup = extra_class('DTPK2', admission: 'physical_only')
       order = unsaved_order
       order.ticket_line_items.build(ticket_class: first_pickup, ticket_count: 1)
       order.ticket_line_items.build(ticket_class: first_pickup, ticket_count: 2)
@@ -99,7 +99,7 @@ RSpec.describe DigitalTicketable do
       expect(order.pickup_only_ticket_classes).to contain_exactly(first_pickup, second_pickup)
     end
 
-    it 'is empty when no class requires pickup' do
+    it 'is empty when no class is Physical Only' do
       expect(unsaved_order.pickup_only_ticket_classes).to be_empty
     end
   end
@@ -178,7 +178,7 @@ RSpec.describe DigitalTicketable do
 
       it 'becomes pickup when it gains a pickup-only ticket class, block still present' do
         order = saved_digital_order
-        pickup_class = extra_class('DTPICK2', requires_pickup: true)
+        pickup_class = extra_class('DTPICK2', admission: 'physical_only')
         order.performance.reload
         order.ticket_line_items.build(ticket_class: pickup_class, ticket_count: 1)
 
@@ -473,7 +473,7 @@ RSpec.describe DigitalTicketable do
     end
 
     it 'is false when a pickup-only class means the order cannot be digital' do
-      pickup_class = extra_class('DTPICK3', requires_pickup: true)
+      pickup_class = extra_class('DTPICK3', admission: 'physical_only')
       order = unsaved_order(ticket_class: pickup_class, digital_ticket: true,
                             address: FactoryBot.build(:address, email: nil))
 
@@ -512,8 +512,8 @@ RSpec.describe DigitalTicketable do
         expect(order.can_issue_digital_ticket?).to be false
       end
 
-      it 'is false when a ticket class requires pickup' do
-        pickup_class = extra_class('DTPICK6', requires_pickup: true)
+      it 'is false when a ticket class is Physical Only' do
+        pickup_class = extra_class('DTPICK6', admission: 'physical_only')
 
         expect(pickup_order(ticket_class: pickup_class).can_issue_digital_ticket?).to be false
       end

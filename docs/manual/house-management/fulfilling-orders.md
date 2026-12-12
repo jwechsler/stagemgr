@@ -17,7 +17,7 @@ Fulfillment moves orders through specific states in the Stagemgr order lifecycle
 | Fulfilled > Unclaimed | **Unclaim** | Revert a fulfillment (e.g., patron marked as arrived but hasn't actually checked in) |
 
 !!! note "Streaming and reservation-only orders"
-    Orders with no In person tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. [Printing tickets](printing-tickets.md) or **Fulfill** marks them Fulfilled without sending anything to the printer. See [Admission](../productions/ticket-classes.md#admission-how-patrons-attend).
+    Orders with no Digital/Physical or Physical Only tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. [Printing tickets](printing-tickets.md) or **Fulfill** marks them Fulfilled without sending anything to the printer. See [Admission](../productions/ticket-classes.md#admission-how-patrons-attend).
 
 !!! note "Digital ticket orders"
     A [digital ticket](digital-tickets.md) order is fulfilled when an usher scans its QR code at the door. **Fulfill Selected** skips digital orders and says how many it skipped. A digital order's page has no **Fulfill Order** button; to print its tickets, click **Issue Paper Ticket** in the Tickets box (the order becomes box office pickup), then **Fulfill Order**.

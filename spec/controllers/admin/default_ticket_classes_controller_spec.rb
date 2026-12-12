@@ -41,13 +41,15 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       expect(sample['data-url']).to end_with('/admin/sample_emails?kind=default_ticket_class')
     end
 
-    it 'offers the pickup-only checkbox labelled for the box office' do
+    it 'offers the four admission types in order and no pickup-only checkbox' do
       get :new
 
       page = Nokogiri::HTML(response.body)
-      checkbox = page.at_css('input[type="checkbox"][name="default_ticket_class[requires_pickup]"]')
-      expect(checkbox).to be_present
-      expect(page.at_css("label[for=\"#{checkbox['id']}\"]").text.squish).to include('Must be picked up at the box office')
+      options = page.css('select[name="default_ticket_class[admission]"] option').map { |o| [o.text.squish, o['value']] }
+      expect(options).to eq([%w[Digital/Physical in_person], ['Physical Only', 'physical_only'],
+                             %w[Virtual virtual], %w[Other other]])
+      expect(page.css('input').map { |i| i['name'].to_s }.grep(/pickup/)).to be_empty
+      expect(page.text).not_to include('Must be picked up at the box office')
     end
   end
 
@@ -84,10 +86,10 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       expect(DefaultTicketClass.find_by(class_code: 'ZONEP').admission).to eq('virtual')
     end
 
-    it 'persists requires_pickup' do
-      post :create, params: { default_ticket_class: valid_params(requires_pickup: '1') }
+    it 'persists physical_only admission' do
+      post :create, params: { default_ticket_class: valid_params(admission: 'physical_only') }
 
-      expect(DefaultTicketClass.find_by(class_code: 'ZONEP').requires_pickup).to be true
+      expect(DefaultTicketClass.find_by(class_code: 'ZONEP').admission).to eq('physical_only')
     end
   end
 
@@ -106,14 +108,14 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       expect(default_class.complimentary).to be true
     end
 
-    it 'turns requires_pickup on and back off' do
+    it 'switches admission to physical_only and back to in_person' do
       default_class = DefaultTicketClass.create!(valid_params)
 
-      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(requires_pickup: '1') }
-      expect(default_class.reload.requires_pickup).to be true
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(admission: 'physical_only') }
+      expect(default_class.reload.admission).to eq('physical_only')
 
-      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(requires_pickup: '0') }
-      expect(default_class.reload.requires_pickup).to be false
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(admission: 'in_person') }
+      expect(default_class.reload.admission).to eq('in_person')
     end
   end
 end

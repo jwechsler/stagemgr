@@ -89,7 +89,7 @@ such partials are extracted later in this branch for exactly this reason.
 
 ### Admission-aware ticket emails
 
-A ticket class's `admission` (in person, virtual/streaming, or other) decides
+A ticket class's `admission` (digital/physical, physical only, virtual, or other) decides
 which parts of the confirmation, reminder and followup emails render. The
 generic composing templates make that decision, so the "About your visit"
 section — the location's visit information blocks, including the built-in

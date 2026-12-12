@@ -53,7 +53,7 @@ Given(/^the venue offers digital tickets$/) do
 end
 
 Given(/^the "([^"]*)" ticket class must be picked up at the box office$/) do |class_code|
-  TicketClass.find_by!(class_code: class_code).update!(requires_pickup: true)
+  TicketClass.find_by!(class_code: class_code).update!(admission: 'physical_only')
 end
 
 Then(/^I should see the delivery choice with "([^"]*)" selected$/) do |label|
