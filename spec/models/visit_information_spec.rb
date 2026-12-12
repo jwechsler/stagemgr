@@ -181,6 +181,46 @@ RSpec.describe VisitInformation do
     end
   end
 
+  describe '#section?' do
+    it 'is true with visit blocks and no street address' do
+      location.update!(street_address: nil)
+      FactoryBot.create(:visit_block, location: location)
+
+      expect(described_class.new(venue).section?).to be(true)
+    end
+
+    it 'is true with a street address and no blocks' do
+      location.update!(street_address: '100 Main St')
+
+      expect(described_class.new(venue).section?).to be(true)
+    end
+
+    it 'is false with neither blocks nor a street address' do
+      location.update!(street_address: '')
+
+      expect(described_class.new(venue).section?).to be(false)
+    end
+
+    it 'is false without a venue' do
+      expect(described_class.new(nil).section?).to be(false)
+    end
+
+    it 'is false with only ticket delivery blocks and no street address' do
+      location.update!(street_address: nil)
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location)
+
+      expect(described_class.new(venue).section?).to be(false)
+    end
+
+    it 'is true with only ticket delivery blocks and a street address' do
+      location.update!(street_address: '100 Main St')
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+
+      expect(described_class.new(venue).section?).to be(true)
+    end
+  end
+
   describe '#pickup_point' do
     it 'comes from the venue location' do
       expect(described_class.new(venue).pickup_point).to eq('front desk')

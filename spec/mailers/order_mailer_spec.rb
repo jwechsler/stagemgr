@@ -77,12 +77,21 @@ RSpec.describe OrderMailer, type: :mailer do
     end
 
     shared_examples 'the home location visit section' do
-      it 'names the home location without printing its address' do
+      it 'names the home location and states its street address, not the city line' do
         section = visit_section(mail)
 
         expect(section).to start_with("About your visit to #{home_location.name}")
-        expect(section).not_to include('100 Main St')
+        expect(section).to include("#{home_location.name} is located at 100 Main St.")
         expect(section).not_to include('Springfield, IL 62701')
+      end
+
+      it 'puts the street address in strong, after the heading and before the first block' do
+        html = mail.body.decoded
+
+        expect(html).to include("<p class='visit-address'>#{home_location.name} is located at " \
+                                '<strong>100 Main St</strong>.</p>')
+        expect(html.index('About your visit to')).to be < html.index("class='visit-address'")
+        expect(html.index("class='visit-address'")).to be < html.index('Getting Here')
       end
 
       it 'renders a text block as its title and its markdown body' do
@@ -130,7 +139,7 @@ RSpec.describe OrderMailer, type: :mailer do
         section = visit_section(mail)
 
         expect(section).to start_with('About your visit to Annex Hall')
-        expect(section).not_to include('200 Side St')
+        expect(section).to include('Annex Hall is located at 200 Side St.')
         expect(section).to include('Parking at the Annex', 'Park in the north lot.')
         expect(section).to include('Seating and Admission', 'Doors open 15 minutes before curtain time.')
         expect(mail.body.decoded).to include('<strong>north lot</strong>')
@@ -147,10 +156,10 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(section).not_to include(home_location.name)
       end
 
-      it 'keeps the away location address in the sidebar, outside the visit section' do
+      it 'keeps the away location full address in the sidebar as well as the visit street line' do
         mail = OrderMailer.ticket_confirmation(annex_order)
 
-        expect(visit_section(mail)).not_to include('200 Side St')
+        expect(visit_section(mail)).not_to include('Springfield, IL 62702')
         expect(body_text(mail)).to include('Your performance is at:', '200 Side St, Springfield, IL 62702')
       end
 
@@ -165,16 +174,37 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(text).to include('will be waiting at the box office')
       end
 
-      it 'omits the visit section for a location with an address but no blocks' do
+      it 'gives a location with an address but no blocks the heading and address line only' do
         addressed = FactoryBot.create(:location, name: 'Address Hall', street_address: '300 Far St',
                                                  city_state_zip: 'Springfield, IL 62703')
         order = processed_order_for(production_at(FactoryBot.create(:venue, location: addressed),
                                                   name: 'Addressed Play'))
 
-        text = body_text(OrderMailer.ticket_confirmation(order))
+        mail = OrderMailer.ticket_confirmation(order)
 
-        expect(text).not_to include('About your visit')
-        expect(text).to include('Your performance is at:', '300 Far St, Springfield, IL 62703')
+        expect(visit_section(mail)).to start_with('About your visit to Address Hall ' \
+                                                  'Address Hall is located at 300 Far St.')
+        expect(mail.body.decoded).to include('<strong>300 Far St</strong>.</p>')
+        expect(body_text(mail)).to include('Your performance is at:', '300 Far St, Springfield, IL 62703')
+      end
+
+      it 'omits the address line but keeps the heading when the street address is blank' do
+        home_location.update!(street_address: '')
+
+        mail = OrderMailer.ticket_confirmation(regular_order)
+
+        expect(visit_section(mail)).to start_with("About your visit to #{home_location.name}")
+        expect(mail.body.decoded).not_to include('visit-address')
+        expect(visit_section(mail)).to include('Getting Here')
+      end
+
+      it 'escapes the location name and street address in the address line' do
+        annex.update!(name: 'Annex <Hall>', street_address: '5 <b>Side</b> St & Rd')
+
+        html = OrderMailer.ticket_confirmation(annex_order).body.decoded
+
+        expect(html).to include('is located at <strong>5 &lt;b&gt;Side&lt;/b&gt; St &amp; Rd</strong>.</p>')
+        expect(html).not_to include('<b>Side</b>')
       end
 
       it 'shows an address written into a block body in the visit section' do
@@ -306,7 +336,7 @@ RSpec.describe OrderMailer, type: :mailer do
 
         expect(section).to start_with('About your visit to Annex Hall')
         expect(section).to include('Parking at the Annex')
-        expect(section).not_to include('200 Side St')
+        expect(section).to include('Annex Hall is located at 200 Side St.')
         expect(section).to include('Seating and Admission', 'Doors open 15 minutes before curtain time.')
         expect(section).not_to include('Getting Here')
         expect(section).not_to include('100 Main St')
@@ -325,16 +355,34 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(text).to include('See you at the theater!')
       end
 
-      it 'has no visit section for a location with an address but no blocks' do
+      it 'gives a location with an address but no blocks the heading and address line' do
         addressed = FactoryBot.create(:location, name: 'Address Hall', street_address: '300 Far St',
                                                  city_state_zip: 'Springfield, IL 62703')
         order = processed_order_for(production_at(FactoryBot.create(:venue, location: addressed),
                                                   name: 'Addressed Play'))
 
-        text = body_text(OrderMailer.performance_reminder(order, nil, nil, true))
+        mail = OrderMailer.performance_reminder(order, nil, nil, true)
 
-        expect(text).not_to include('About your visit')
-        expect(text).to include('See you at the theater!')
+        expect(visit_section(mail)).to start_with('About your visit to Address Hall ' \
+                                                  'Address Hall is located at 300 Far St.')
+        expect(body_text(mail)).to include('See you at the theater!')
+      end
+
+      it 'states the street address in strong between the heading and the first block' do
+        html = OrderMailer.performance_reminder(regular_order, nil, nil, true).body.decoded
+
+        expect(html).to include('is located at <strong>100 Main St</strong>.</p>')
+        expect(html.index('About your visit to')).to be < html.index("class='visit-address'")
+        expect(html.index("class='visit-address'")).to be < html.index('Getting Here')
+      end
+
+      it 'omits the address line but keeps the heading when the street address is blank' do
+        home_location.update!(street_address: nil)
+
+        mail = OrderMailer.performance_reminder(regular_order, nil, nil, true)
+
+        expect(visit_section(mail)).to include("About your visit to #{home_location.name}", 'Getting Here')
+        expect(mail.body.decoded).not_to include('visit-address')
       end
 
       it 'still includes essential performance information for all production types' do
@@ -407,6 +455,7 @@ RSpec.describe OrderMailer, type: :mailer do
           expect(text).to include(stream_note)
           expect(text).not_to include('box office')
           expect(text).not_to include('About your visit')
+          expect(text).not_to include('is located at')
           expect(text).not_to include('0 tickets')
           expect(text).not_to include('no late seating')
         end

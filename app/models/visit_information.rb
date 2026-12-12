@@ -50,6 +50,13 @@ class VisitInformation
 
   delegate :any?, to: :blocks
 
+  # Whether order mail gets an "About your visit" section: there is a location
+  # (a production with no venue has none) and it has something to say, either
+  # a street address or applicable visit blocks.
+  def section?
+    location.present? && (any? || location.street_address.present?)
+  end
+
   private
 
   # One query for both: [ticket delivery blocks, the rest], each in order.
