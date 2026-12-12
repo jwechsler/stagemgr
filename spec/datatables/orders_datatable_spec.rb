@@ -48,6 +48,17 @@ RSpec.describe OrdersDatatable do
     expect(bare.address_id).to be_present
   end
 
+  it 'marks a digital ticket order with the icon in its first column only' do
+    venue = general.performance.production.venue
+    FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+    general.update!(digital_ticket: true)
+
+    rows = draw.first[:data].index_by { |row| row[:order_id] }
+
+    expect(rows[general.id.to_s][:id]).to include('digital-order-icon')
+    expect(rows[seated.id.to_s][:id]).not_to include('digital-order-icon')
+  end
+
   it 'counts every order once with no search term' do
     json, = draw
 

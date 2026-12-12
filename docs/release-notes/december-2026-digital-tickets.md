@@ -25,7 +25,7 @@ The location's email preview gains **Preview digital confirmation** and **Previe
 * **Ticket classes can now say "Must be picked up at the box office"** (on the ticket class and the default ticket class). Student tickets, for example. An order with any of those tickets can't be digital, and the form tells you why.
 * **To change a placed order**, use **Issue Digital Ticket** or **Issue Paper Ticket** in the Tickets box on the order page. Issuing a digital ticket emails the patron the code right away. Issuing a paper ticket sends nothing, and the code they already have stops working.
 * **Fulfill Selected skips digital orders** and tells you how many it skipped. Print Tickets leaves them out too.
-* **Digital orders have a "Digital" label** in the orders list.
+* **Digital orders have a small phone icon** after the order number in the orders list.
 * Exchanges keep the patron's choice when the new performance allows it, and splits give each new order its own code. If a patron needs the new code, Resend Confirmation.
 
 ————————

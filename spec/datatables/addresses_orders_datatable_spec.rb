@@ -26,4 +26,18 @@ RSpec.describe AddressesOrdersDatatable do
     expect(rows.first[:created]).to eq(order.reload.created_at.strftime('%m/%d/%Y'))
     expect(rows.first[:created]).to match(%r{\A\d{2}/\d{2}/\d{4}\z})
   end
+
+  it 'marks a digital ticket order with the icon in its order cell and a pickup order without' do
+    pickup = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+    digital = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, address: pickup.address)
+    venue = digital.performance.production.venue
+    FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+    digital.update!(digital_ticket: true)
+
+    rows = described_class.new(params, current_user: admin, address: pickup.address).as_json[:data]
+    cells = rows.index_by { |row| row[:DT_RowId] }
+
+    expect(cells[digital.id.to_s][:order]).to include('digital-order-icon')
+    expect(cells[pickup.id.to_s][:order]).not_to include('digital-order-icon')
+  end
 end
