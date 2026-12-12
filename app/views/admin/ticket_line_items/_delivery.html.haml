@@ -1,0 +1,15 @@
+-#
+  The Tickets box's delivery line: digital ticket or box office pickup, with
+  the one-click switch (Admin::TicketOrdersController#issue_digital_ticket and
+  #issue_paper_ticket) when DigitalTicketable allows it. Locals: order.
+- if order.digital_ticket_choice_shown?
+  %p.delivery-choice__line
+    %span.delivery-choice__current
+      Tickets:
+      = order.digital_ticket? ? 'Digital ticket' : 'Box office pickup'
+    - if order.can_issue_digital_ticket? && can?(:issue_digital_ticket, order)
+      = link_to 'Issue Digital Ticket', issue_digital_ticket_admin_ticket_order_path(order),
+                method: :patch, class: 'delivery-choice__issue'
+    - elsif order.can_issue_paper_ticket? && can?(:issue_paper_ticket, order)
+      = link_to 'Issue Paper Ticket', issue_paper_ticket_admin_ticket_order_path(order),
+                method: :patch, class: 'delivery-choice__issue'

@@ -30,7 +30,7 @@ To give box office pickup orders their own instructions, add a **Non-digital tic
 
 Each venue's page shows **Digital tickets: offered**, with a link to the block, or **not offered**.
 
-To stop offering digital tickets at a venue, delete the block or change its **Applies to** so the venue is no longer included. Orders already placed as digital keep their codes.
+To stop offering digital tickets at a venue, delete the block or change its **Applies to** so the venue is no longer included. Orders already placed as digital stay digital and their codes still admit. New orders at that venue are box office pickup, and a pickup order there cannot be switched to digital.
 
 ### Previewing the Email
 
@@ -74,9 +74,11 @@ Scanning the QR code with an ordinary phone camera opens a public page headed "*
 When you enter an order for a performance at a digital-ticket venue, the order form has a **Tickets** choice:
 
 - **Email a digital ticket** -- "Needs the patron's email address."
-- **Pickup at box office** (selected by default)
+- **Pickup at box office**
 
-A digital order needs a real email address for the buyer. Without one, the order is refused with "A digital ticket needs an email address to send it to." Choose pickup, or add the patron's email address.
+The form selects the choice that fits the performance. **Email a digital ticket** is selected when the performance starts more than two hours from now (an advance or phone sale). **Pickup at box office** is selected when it starts within two hours or has already started (a walk-up). Once you choose an option by hand, picking a different performance does not change it. A ticket class that must be picked up still forces pickup. Add to Order follows the same rule for its performance.
+
+A digital order needs a real email address for the buyer. If you place an order as digital with no real email address for the patron, it is placed as box office pickup, and the confirmation message adds "No email address was entered, so the tickets will be picked up at the box office."
 
 Orders created without an order form, such as imports and automatic flex pass reservations, are box office pickup.
 
@@ -92,19 +94,10 @@ An order holding any tickets of such a class cannot be digital, on the public fo
 
 ## Changing a Placed Order's Delivery
 
-You can switch an order between digital and pickup while it is **Hold**, **Processed** or **Unclaimed**:
+On the order page, the **Tickets** box shows "Tickets: Digital ticket" or "Tickets: Box office pickup" under the seating line (under the ticket list for general admission). Box office users and administrators see a link beside it while the order is **Hold**, **Processed** or **Unclaimed**. The Notes form has no delivery options.
 
-1. Open the order. The **Buyer** panel shows "Tickets: Digital ticket" or "Tickets: Box office pickup".
-2. Click **Add note** (or **Update Note** if the order has notes).
-3. Choose **Email a digital ticket** or **Pickup at box office** under **Tickets**.
-4. Click **Save update**.
-
-Changing the delivery does not send any email:
-
-- **Switching to digital**: the message reminds you to use **Resend Confirmation** to email the digital ticket. The patron receives the code only when you do.
-- **Switching to pickup**: the order is held at the box office, and a code already emailed no longer admits. A scan of it answers **see box office**.
-
-The choice is not offered when the venue doesn't offer digital tickets or the order holds a ticket class that must be picked up (that choice is shown disabled, with the reason).
+- **Issue Digital Ticket** (on a pickup order) makes the order digital with one click and emails the confirmation again with the code. It appears only when the venue offers digital tickets, no ticket class on the order must be picked up, and the patron's address has a real email. There is nothing to save.
+- **Issue Paper Ticket** (on a digital order) makes the order box office pickup with one click. Nothing is emailed or printed, and the code already emailed no longer admits; a scan of it answers **see box office**. Use **Fulfill Order** to print the tickets.
 
 ---
 

@@ -310,6 +310,8 @@ Rails.application.routes.draw do
         get :reprint
         get :unclaimed
         get :resend_confirmation
+        patch :issue_digital_ticket
+        patch :issue_paper_ticket
         get :add_to
         post :update_notes
         patch :set_wheelchair

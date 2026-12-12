@@ -287,3 +287,49 @@ RSpec.describe Performance, 'activated_at' do
     expect(source.reload.activated_at).to be_within(1.minute).of(30.days.ago)
   end
 end
+
+RSpec.describe Performance, '#box_office_digital_default?' do
+  # Noon a few days out: every curtain below falls on the same date, well
+  # clear of midnight, and on a quarter hour so the factory keeps it as given.
+  let(:show_date) { Date.current + 3.days }
+  let(:now) { Time.zone.local(show_date.year, show_date.month, show_date.day, 12) }
+  let(:location) { FactoryBot.create(:location) }
+  let(:digital_venue) { FactoryBot.create(:venue, location: location) }
+  let(:plain_venue) { FactoryBot.create(:venue, location: FactoryBot.create(:location)) }
+
+  around { |example| travel_to(now) { example.run } }
+
+  before do
+    FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [digital_venue])
+  end
+
+  def performance_at(hour, min = 0, venue: digital_venue)
+    production = FactoryBot.create(:production, venue: venue)
+    performance = FactoryBot.create(:performance, production: production, performance_date: show_date,
+                                                  performance_time: Time.zone.local(show_date.year, show_date.month,
+                                                                                    show_date.day, hour, min))
+    expect(performance.performance_at).to eq(Time.zone.local(show_date.year, show_date.month, show_date.day, hour, min))
+    performance
+  end
+
+  it 'is true when the curtain is more than two hours away at a digital venue' do
+    expect(performance_at(14, 15).box_office_digital_default?).to be true
+  end
+
+  it 'is false when the curtain is exactly two hours away' do
+    expect(Performance::BOX_OFFICE_DIGITAL_LEAD_TIME).to eq(2.hours)
+    expect(performance_at(14).box_office_digital_default?).to be false
+  end
+
+  it 'is false when the curtain is less than two hours away' do
+    expect(performance_at(13, 45).box_office_digital_default?).to be false
+  end
+
+  it 'is false once the performance has started' do
+    expect(performance_at(11).box_office_digital_default?).to be false
+  end
+
+  it 'is false at a venue without a digital ticket block, however far off' do
+    expect(performance_at(19, venue: plain_venue).box_office_digital_default?).to be false
+  end
+end

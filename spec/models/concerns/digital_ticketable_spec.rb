@@ -451,6 +451,120 @@ RSpec.describe DigitalTicketable do
     end
   end
 
+  describe '#digital_ticket_without_email?' do
+    before { offer_digital_tickets }
+
+    it 'is true for a digital order whose address has no email' do
+      order = unsaved_order(digital_ticket: true, address: FactoryBot.build(:address, email: nil))
+
+      expect(order.digital_ticket_without_email?).to be true
+    end
+
+    it 'is true for a digital order with a placeholder address' do
+      order = unsaved_order(digital_ticket: true, address: FactoryBot.build(:address, placeholder: true))
+
+      expect(order.digital_ticket_without_email?).to be true
+    end
+
+    it 'is false for a digital order with a real email' do
+      order = unsaved_order(digital_ticket: true, address: FactoryBot.build(:address, email: 'patron@example.com'))
+
+      expect(order.digital_ticket_without_email?).to be false
+    end
+
+    it 'is false when a pickup-only class means the order cannot be digital' do
+      pickup_class = extra_class('DTPICK3', requires_pickup: true)
+      order = unsaved_order(ticket_class: pickup_class, digital_ticket: true,
+                            address: FactoryBot.build(:address, email: nil))
+
+      expect(order.digital_ticket_without_email?).to be false
+    end
+
+    it 'is false for a pickup order' do
+      order = unsaved_order(digital_ticket: false, address: FactoryBot.build(:address, email: nil))
+
+      expect(order.digital_ticket_without_email?).to be false
+    end
+  end
+
+  describe '#can_issue_digital_ticket?' do
+    def emailed_address(email: 'patron@example.com', **attrs)
+      FactoryBot.build(:address, { email: email }.merge(attrs))
+    end
+
+    def pickup_order(status: Order::PROCESSED, address: emailed_address, **attrs)
+      unsaved_order(digital_ticket: false, status: status, address: address, **attrs)
+    end
+
+    context 'when the venue offers digital tickets' do
+      before { offer_digital_tickets }
+
+      { Order::HOLD => true, Order::PROCESSED => true, Order::UNCLAIMED => true,
+        Order::NEW => false, Order::FULFILLED => false, Order::REFUNDED => false }.each do |status, expected|
+        it "is #{expected} for a #{status} pickup order with a real email" do
+          expect(pickup_order(status: status).can_issue_digital_ticket?).to be expected
+        end
+      end
+
+      it 'is false for an order that is already digital' do
+        order = unsaved_order(digital_ticket: true, status: Order::PROCESSED, address: emailed_address)
+
+        expect(order.can_issue_digital_ticket?).to be false
+      end
+
+      it 'is false when a ticket class requires pickup' do
+        pickup_class = extra_class('DTPICK6', requires_pickup: true)
+
+        expect(pickup_order(ticket_class: pickup_class).can_issue_digital_ticket?).to be false
+      end
+
+      it 'is false when the address has no email' do
+        expect(pickup_order(address: emailed_address(email: nil)).can_issue_digital_ticket?).to be false
+      end
+
+      it 'is false when the address email is not an address' do
+        expect(pickup_order(address: emailed_address(email: 'none')).can_issue_digital_ticket?).to be false
+      end
+
+      it 'is false for a placeholder address' do
+        expect(pickup_order(address: emailed_address(placeholder: true)).can_issue_digital_ticket?).to be false
+      end
+
+      it 'is false when the order has no address' do
+        order = pickup_order
+        order.address = nil
+
+        expect(order.can_issue_digital_ticket?).to be false
+      end
+    end
+
+    it 'is false at a venue without digital tickets' do
+      expect(pickup_order.can_issue_digital_ticket?).to be false
+    end
+  end
+
+  describe '#can_issue_paper_ticket?' do
+    before { offer_digital_tickets }
+
+    { Order::HOLD => true, Order::PROCESSED => true, Order::UNCLAIMED => true,
+      Order::NEW => false, Order::FULFILLED => false, Order::REFUNDED => false }.each do |status, expected|
+      it "is #{expected} for a #{status} digital order" do
+        expect(unsaved_order(digital_ticket: true, status: status).can_issue_paper_ticket?).to be expected
+      end
+    end
+
+    it 'is false for a pickup order' do
+      expect(unsaved_order(digital_ticket: false, status: Order::PROCESSED).can_issue_paper_ticket?).to be false
+    end
+
+    it 'is true for a digital order without an email address' do
+      order = unsaved_order(digital_ticket: true, status: Order::PROCESSED,
+                            address: FactoryBot.build(:address, email: nil))
+
+      expect(order.can_issue_paper_ticket?).to be true
+    end
+  end
+
   describe '#door_seating' do
     it 'lists the sorted seat labels of a reserved-seating order' do
       order = FactoryBot.create(:ticket_order, :reserved_seating, :for_a_pair_of_tickets, :paid_with_cash)

@@ -27,6 +27,21 @@ def confirmation_mail_for(order)
   mails.last
 end
 
+# Confirmation emails for the order delivered after the count noted by
+# "I note the emails sent so far" (the order page's switch links send, or
+# do not send, the confirmation themselves).
+def confirmation_mails_since_noted(order)
+  ActionMailer::Base.deliveries.drop(@noted_delivery_count).select do |mail|
+    mail.subject.start_with?("Your reservation ##{order.id} ")
+  end
+end
+
+# Moves a performance's curtain to the given instant (performance_time is
+# rounded down to a 15-minute block on save).
+def set_curtain(performance, curtain)
+  performance.update!(performance_date: curtain.to_date, performance_time: curtain)
+end
+
 def mail_html(mail)
   (mail.html_part || mail).body.decoded
 end
@@ -120,7 +135,7 @@ Given(/^a processed digital ticket order for performance "([^"]*)" exists$/) do 
   @order = order
 end
 
-When(/^I visit the admin page for the digital order$/) do
+When(/^I visit the admin page for the (?:digital )?order$/) do
   @using_admin_interface = true
   visit admin_ticket_order_path(@order)
 end
@@ -165,4 +180,55 @@ end
 Then(/^I should get the not-found page$/) do
   expect(page.status_code).to eq(404)
   expect(page).to have_no_css('.digital-ticket')
+end
+
+Given(/^performance "([^"]*)" starts in (\d+) days$/) do |perf_code, days|
+  set_curtain(Performance.find_by!(performance_code: perf_code), days.to_i.days.from_now)
+end
+
+Given(/^a performance "([^"]*)" of production "([^"]*)" starts in (\d+) minutes$/) do |perf_code, prod_code, minutes|
+  production = Production.find_by!(production_code: prod_code)
+  performance = FactoryBot.create(:performance, production: production, performance_code: perf_code,
+                                                performance_date: Date.current, performance_time: Time.current)
+  set_curtain(performance, minutes.to_i.minutes.from_now)
+  expect(performance.reload.box_office_digital_default?).to be(false)
+end
+
+Given(/^a processed pickup order without an email address for performance "([^"]*)" exists$/) do |perf_code|
+  performance = Performance.find_by!(performance_code: perf_code)
+  address = FactoryBot.create(:address)
+  address.update_columns(email: nil)
+  order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash,
+                            performance: performance, address: address)
+  order.hold_under = 'Paper Patron'
+  order.status = Order::PROCESSED
+  order.save!
+  expect(order.reload.digital_ticket).to be(false)
+  expect(order.address.real_email?).to be(false)
+  @order = order
+end
+
+When(/^I note the emails sent so far$/) do
+  @noted_delivery_count = ActionMailer::Base.deliveries.size
+end
+
+Then(/^no email should have been sent since$/) do
+  sent = ActionMailer::Base.deliveries.drop(@noted_delivery_count)
+  expect(sent).to be_empty, "Expected no email, sent: #{sent.map(&:subject).inspect}"
+end
+
+Then(/^the digital order should be (a digital ticket|for box office pickup)$/) do |delivery|
+  @order.reload
+  expect(@order.digital_ticket).to be(delivery == 'a digital ticket')
+  expect(@order.ticket_token).to be_present
+end
+
+Then(/^the confirmation email sent since should contain the digital ticket$/) do
+  mails = confirmation_mails_since_noted(@order)
+  expect(mails.size).to eq(1), "Expected one confirmation for order #{@order.id}, " \
+                               "sent: #{ActionMailer::Base.deliveries.map(&:subject).inspect}"
+  expect(mails.first.to).to eq([@order.address.email])
+  html = mail_html(mails.first)
+  expect(html).to include(DIGITAL_BLOCK_TITLE)
+  expect(html).to include(DIGITAL_BLOCK_BODY)
 end

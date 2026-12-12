@@ -170,7 +170,8 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
   end
 
   # Box office entry at a venue that offers digital tickets: staff choose,
-  # pickup is preselected, and a digital order needs a real email.
+  # pickup is preselected until a performance is known, and a digital order
+  # without a real email is placed as pickup.
   describe 'delivery choice on box office entry' do
     render_views
 
@@ -204,16 +205,28 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       Nokogiri::HTML(response.body)
     end
 
-    def place(email:, digital: '1')
+    # The line item carries both the class id and code, as the entry form
+    # posts them (the code autocomplete fills the hidden id).
+    def place(email:, digital: '1', class_attrs: {}, count: 2)
       performance, tc = performance_of(production_at(digital_venue))
+      tc.update!(class_attrs) if class_attrs.any?
       post :create, params: {
         submit_action: 'Place Order', uuid: SecureRandom.uuid,
         ticket_order: { performance_code: performance.performance_code, payment_type_id: cash.id,
                         digital_ticket: digital,
                         address_attributes: { full_name: 'Walk Up', email: email },
-                        ticket_line_items_attributes: { '0' => { ticket_class_id: tc.id, ticket_count: 2 } } }
+                        ticket_line_items_attributes: { '0' => { ticket_class_id: tc.id, ticket_class_code: tc.class_code,
+                                                                 ticket_count: count } } }
       }
       performance
+    end
+
+    def placed_order(performance)
+      TicketOrder.find_by(performance_id: performance.id, status: Order::PROCESSED)
+    end
+
+    def fallback_sentence
+      Admin::TicketOrdersController::PICKUP_FALLBACK_SENTENCE
     end
 
     it 'offers the choice with pickup preselected and box office wording at a digital venue' do
@@ -241,17 +254,92 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       expect(order.ticket_token).to be_present
     end
 
-    it 'refuses a digital order without an email and says why' do
+    it 'places a digital order without an email as pickup and says so' do
       performance = place(email: '')
 
-      expect(TicketOrder.where(performance_id: performance.id, status: Order::PROCESSED)).not_to exist
-      shown = [flash[:error], Nokogiri::HTML(response.body).text].join(' ')
-      expect(shown).to include('A digital ticket needs an email address to send it to.')
+      order = placed_order(performance)
+      expect(order).to be_present
+      expect(order).not_to be_digital_ticket
+      expect(flash[:error]).to be_blank
+      expect(flash[:notice]).to include('Order was successfully processed')
+      expect(flash[:notice]).to include(fallback_sentence)
+      expect(Nokogiri::HTML(response.body).text).to include(fallback_sentence)
+    end
+
+    it 'adds no pickup sentence to a digital order with an email' do
+      performance = place(email: 'walkup@example.com')
+
+      expect(placed_order(performance)).to be_digital_ticket
+      expect(flash[:notice].to_s).not_to include(fallback_sentence)
+    end
+
+    it 'adds no pickup sentence when pickup was chosen and there is no email' do
+      performance = place(email: '', digital: '0')
+
+      order = placed_order(performance)
+      expect(order).to be_present
+      expect(order).not_to be_digital_ticket
+      expect(flash[:notice].to_s).not_to include(fallback_sentence)
+    end
+
+    it 'adds no pickup sentence when a pickup-only class keeps a digital order without email at pickup' do
+      performance = place(email: '', class_attrs: { requires_pickup: true })
+
+      order = placed_order(performance)
+      expect(order).to be_present
+      expect(order).not_to be_digital_ticket
+      expect(flash[:notice].to_s).not_to include(fallback_sentence)
+    end
+
+    it 'keeps the posted delivery choice when a failed create re-renders the form' do
+      # More tickets than the production's capacity of 20: not placed.
+      performance = place(email: 'walkup@example.com', digital: '0', count: 25)
+
+      expect(placed_order(performance)).to be_nil
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#ticket_order_digital_ticket_false')['checked']).to eq('checked')
+      expect(page.at_css('#ticket_order_digital_ticket_true')['checked']).to be_nil
+    end
+
+    describe 'GET #autocomplete_performance_performance_code' do
+      let(:show_date) { Date.current + 3.days }
+
+      around do |example|
+        travel_to(Time.zone.local(show_date.year, show_date.month, show_date.day, 12)) { example.run }
+      end
+
+      def performance_at(production, hour)
+        FactoryBot.create(:performance, production: production, performance_date: show_date,
+                                        performance_time: Time.zone.local(show_date.year, show_date.month,
+                                                                          show_date.day, hour))
+      end
+
+      def suggestions(production)
+        get :autocomplete_performance_performance_code, params: { production_id: production.id, term: '' }
+        expect(response).to have_http_status(:ok)
+        response.parsed_body.to_h { |item| [item['value'], item['digital_default']] }
+      end
+
+      it 'carries digital_default per performance by the two-hour rule' do
+        production = production_at(digital_venue)
+        evening = performance_at(production, 19)
+        soon = performance_at(production, 13)
+
+        expect(suggestions(production)).to eq(evening.performance_code => true, soon.performance_code => false)
+      end
+
+      it 'carries digital_default false at a venue without digital tickets' do
+        production = production_at(plain_venue)
+        evening = performance_at(production, 19)
+
+        expect(suggestions(production)).to eq(evening.performance_code => false)
+      end
     end
   end
 
-  # The order page: the current delivery choice in the detail, and radios in
-  # the notes form while the choice may still change.
+  # The order page: the delivery line in the Tickets box, with the one-click
+  # Issue Digital Ticket / Issue Paper Ticket switch while the choice may
+  # still change. The notes form carries no delivery radios.
   describe 'delivery choice on the order page' do
     render_views
 
@@ -262,8 +350,8 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       allow(Resque).to receive(:enqueue)
     end
 
-    def processed_order(at_digital_venue: true, digital: false)
-      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+    def processed_order(at_digital_venue: true, digital: false, traits: [])
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, *traits)
       venue = order.performance.production.venue
       FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue]) if at_digital_venue
       order.update!(digital_ticket: true) if digital
@@ -280,50 +368,123 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       page.at_css('#update_note_control form')
     end
 
-    it 'keeps the Save update button and shows no radios at a venue without digital tickets' do
-      form = notes_form(show_page(processed_order(at_digital_venue: false)))
-
-      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
-      expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+    def tickets_fieldset(page)
+      page.css('fieldset').find { |fieldset| fieldset.at_css('> legend')&.text&.squish == 'Tickets' }
     end
 
-    it 'shows a digital order as digital, with both radios and the submit button' do
-      page = show_page(processed_order(digital: true))
-      form = notes_form(page)
-
-      expect(page.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Digital ticket')
-      expect(form.css('input[type="radio"][name="ticket_order[digital_ticket]"]').size).to eq(2)
-      expect(form.at_css('#ticket_order_digital_ticket_true')['checked']).to eq('checked')
-      expect(form.at_css('#ticket_order_digital_ticket_false')['checked']).to be_nil
-      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+    def delivery_line(page)
+      page.at_css('p.delivery-choice__line')
     end
 
-    it 'shows a pickup order at a digital venue as box office pickup' do
-      page = show_page(processed_order)
-
-      expect(page.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Box office pickup')
-      expect(notes_form(page).at_css('#ticket_order_digital_ticket_false')['checked']).to eq('checked')
+    def issue_link(page, label)
+      page.css('a.delivery-choice__issue').find { |link| link.text.squish == label }
     end
 
-    it 'disables the digital radio with the reason when a class requires pickup' do
-      order = processed_order
-      ticket_class = order.ticket_line_items.first.ticket_class
-      ticket_class.update!(requires_pickup: true)
-      form = notes_form(show_page(order))
+    describe 'the delivery line' do
+      it 'shows a pickup order inside the Tickets fieldset with an Issue Digital Ticket link' do
+        order = processed_order
+        page = show_page(order)
 
-      expect(form.at_css('#ticket_order_digital_ticket_true')['disabled']).to eq('disabled')
-      expect(form.at_css('.delivery-choice__pickup-notice').text.squish)
-        .to eq("#{ticket_class.class_name} tickets must be picked up at the box office, " \
-               'so this order cannot be a digital ticket.')
+        fieldset = tickets_fieldset(page)
+        expect(fieldset).to be_present
+        line = fieldset.at_css('p.delivery-choice__line')
+        expect(line.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Box office pickup')
+        link = issue_link(page, 'Issue Digital Ticket')
+        expect(link['href']).to eq(issue_digital_ticket_admin_ticket_order_path(order))
+        expect(link['data-method']).to eq('patch')
+        expect(issue_link(page, 'Issue Paper Ticket')).to be_nil
+      end
+
+      it 'is no longer shown under the Buyer box' do
+        page = show_page(processed_order)
+
+        expect(page.css('p.delivery-choice__line').size).to eq(1)
+        expect(page.css('.delivery-choice__current').size).to eq(1)
+        expect(tickets_fieldset(page).at_css('.delivery-choice__current')).to be_present
+      end
+
+      it 'shows a digital order as digital with an Issue Paper Ticket link' do
+        order = processed_order(digital: true)
+        page = show_page(order)
+
+        expect(delivery_line(page).at_css('.delivery-choice__current').text.squish).to eq('Tickets: Digital ticket')
+        link = issue_link(page, 'Issue Paper Ticket')
+        expect(link['href']).to eq(issue_paper_ticket_admin_ticket_order_path(order))
+        expect(link['data-method']).to eq('patch')
+        expect(issue_link(page, 'Issue Digital Ticket')).to be_nil
+      end
+
+      it 'offers no Issue Digital Ticket link when the order has no email address' do
+        order = processed_order
+        order.address.update_columns(email: nil)
+        page = show_page(order)
+
+        expect(delivery_line(page).text.squish).to eq('Tickets: Box office pickup')
+        expect(page.css('a.delivery-choice__issue')).to be_empty
+      end
+
+      it 'offers no Issue Digital Ticket link when a ticket class requires pickup' do
+        order = processed_order
+        order.ticket_line_items.first.ticket_class.update!(requires_pickup: true)
+        page = show_page(order)
+
+        expect(delivery_line(page).text.squish).to eq('Tickets: Box office pickup')
+        expect(page.css('a.delivery-choice__issue')).to be_empty
+      end
+
+      it 'shows the line without a link on a Fulfilled digital order' do
+        order = processed_order(digital: true)
+        order.update_column(:status, Order::FULFILLED)
+        page = show_page(order)
+
+        expect(delivery_line(page).text.squish).to eq('Tickets: Digital ticket')
+        expect(page.css('a.delivery-choice__issue')).to be_empty
+      end
+
+      it 'has no delivery line at a venue without digital tickets' do
+        page = show_page(processed_order(at_digital_venue: false))
+
+        expect(delivery_line(page)).to be_nil
+        expect(page.css('a.delivery-choice__issue')).to be_empty
+      end
+
+      it 'puts the line and the Update seating button inside the Tickets fieldset for reserved seating' do
+        order = processed_order(traits: [:reserved_seating])
+        page = show_page(order)
+
+        fieldset = tickets_fieldset(page)
+        expect(fieldset.at_css('p.delivery-choice__line')).to be_present
+        button = fieldset.at_css('a#seating-control')
+        expect(button).to be_present
+        expect(button.parent['class'].split).to include('small-4', 'text-right')
+        expect(button.parent.parent.at_css('#seatinglist')).to be_present
+      end
     end
 
-    it 'shows no radios on a Fulfilled order' do
-      order = processed_order(digital: true)
-      order.update_column(:status, Order::FULFILLED)
-      form = notes_form(show_page(order))
+    describe 'the notes form' do
+      it 'keeps the Save update button and shows no radios at a venue without digital tickets' do
+        form = notes_form(show_page(processed_order(at_digital_venue: false)))
 
-      expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
-      expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+        expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+        expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+      end
+
+      it 'shows no delivery radios on an editable digital order' do
+        form = notes_form(show_page(processed_order(digital: true)))
+
+        expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+        expect(form.at_css('fieldset.delivery-choice')).to be_nil
+        expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+      end
+
+      it 'shows no radios on a Fulfilled order' do
+        order = processed_order(digital: true)
+        order.update_column(:status, Order::FULFILLED)
+        form = notes_form(show_page(order))
+
+        expect(form.css('input[name="ticket_order[digital_ticket]"]')).to be_empty
+        expect(form.at_css('input[type="submit"][value="Save update"]')).to be_present
+      end
     end
 
     describe 'POST #update_notes' do
@@ -334,36 +495,25 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect(response).to redirect_to(action: 'show', id: order.id)
       end
 
-      it 'switches a pickup order to digital, issues a token and says to resend' do
+      it 'ignores a posted digital choice on a pickup order' do
         order = processed_order
-        expect(order.ticket_token).to be_nil
 
         update_notes(order, digital: 'true')
 
         order.reload
-        expect(order).to be_digital_ticket
-        expect(order.ticket_token).to be_present
-        expect(flash[:notice]).to eq('Note updated. Use Resend Confirmation to email the digital ticket.')
+        expect(order).not_to be_digital_ticket
+        expect(order.ticket_token).to be_nil
+        expect(order.notes).to eq('Called ahead')
+        expect(flash[:notice]).to eq('Note updated.')
       end
 
-      it 'switches a digital order to pickup and warns the emailed code no longer admits' do
+      it 'ignores a posted pickup choice on a digital order' do
         order = processed_order(digital: true)
 
         update_notes(order, digital: 'false')
 
-        expect(order.reload).not_to be_digital_ticket
-        expect(flash[:notice]).to include('a QR code already emailed will no longer admit')
-      end
-
-      it 'refuses to switch an order without a real email to digital' do
-        order = processed_order
-        order.address.update_columns(email: nil)
-
-        update_notes(order, digital: 'true')
-
-        expect(order.reload).not_to be_digital_ticket
-        expect(flash[:error]).to eq('A digital ticket needs an email address to send it to.')
-        expect(flash[:notice]).to be_blank
+        expect(order.reload).to be_digital_ticket
+        expect(flash[:notice]).to eq('Note updated.')
       end
 
       it 'leaves the choice alone on a plain notes update' do
@@ -376,16 +526,208 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect(order.notes).to eq('Called ahead')
         expect(flash[:notice]).to eq('Note updated.')
       end
+    end
 
-      it 'ignores a posted choice on a Fulfilled order' do
+    describe 'PATCH #issue_digital_ticket' do
+      let(:refusal) { 'This order cannot be issued as a digital ticket.' }
+
+      def issue_digital_ticket(order)
+        patch :issue_digital_ticket, params: { id: order.id }
+      end
+
+      it 'makes a pickup order digital, issues a token and resends the confirmation' do
+        order = processed_order
+        expect(order.ticket_token).to be_nil
+        expect_any_instance_of(TicketOrder).to receive(:resend_confirmation!).once
+
+        issue_digital_ticket(order)
+
+        order.reload
+        expect(order).to be_digital_ticket
+        expect(order.ticket_token).to be_present
+        expect(flash[:notice]).to eq('Digital ticket issued. The confirmation email is being sent again with the ticket.')
+        expect(flash[:error]).to be_blank
+        expect(response).to redirect_to(admin_ticket_order_path(order))
+      end
+
+      it 'refuses an order without an email address' do
+        order = processed_order
+        order.address.update_columns(email: nil)
+
+        expect_refusal(order)
+      end
+
+      it 'refuses an order with a ticket class that requires pickup' do
+        order = processed_order
+        order.ticket_line_items.first.ticket_class.update!(requires_pickup: true)
+
+        expect_refusal(order)
+      end
+
+      it 'refuses an order at a venue without digital tickets' do
+        expect_refusal(processed_order(at_digital_venue: false))
+      end
+
+      it 'refuses a Fulfilled order' do
+        order = processed_order
+        order.update_column(:status, Order::FULFILLED)
+
+        expect_refusal(order)
+      end
+
+      def expect_refusal(order)
+        expect_any_instance_of(TicketOrder).not_to receive(:resend_confirmation!)
+
+        issue_digital_ticket(order)
+
+        order.reload
+        expect(order).not_to be_digital_ticket
+        expect(order.ticket_token).to be_nil
+        expect(flash[:error]).to eq(refusal)
+        expect(flash[:notice]).to be_blank
+        expect(response).to redirect_to(admin_ticket_order_path(order))
+      end
+    end
+
+    describe 'PATCH #issue_paper_ticket' do
+      let(:refusal) { 'This order cannot be switched to box office pickup.' }
+
+      def issue_paper_ticket(order)
+        patch :issue_paper_ticket, params: { id: order.id }
+      end
+
+      it 'makes a digital order pickup, keeps its token and sends nothing' do
+        order = processed_order(digital: true)
+        token = order.ticket_token
+        expect_any_instance_of(TicketOrder).not_to receive(:resend_confirmation!)
+
+        issue_paper_ticket(order)
+
+        order.reload
+        expect(order).not_to be_digital_ticket
+        expect(order.ticket_token).to eq(token)
+        expect(flash[:notice]).to eq('This order is now box office pickup. The digital ticket code will no longer admit.')
+        expect(response).to redirect_to(admin_ticket_order_path(order))
+      end
+
+      it 'refuses a pickup order' do
+        order = processed_order
+
+        issue_paper_ticket(order)
+
+        expect(order.reload).not_to be_digital_ticket
+        expect(flash[:error]).to eq(refusal)
+        expect(flash[:notice]).to be_blank
+        expect(response).to redirect_to(admin_ticket_order_path(order))
+      end
+
+      it 'refuses a Fulfilled digital order' do
         order = processed_order(digital: true)
         order.update_column(:status, Order::FULFILLED)
 
-        update_notes(order, digital: 'false')
+        issue_paper_ticket(order)
 
         expect(order.reload).to be_digital_ticket
-        expect(flash[:notice]).to eq('Note updated.')
+        expect(flash[:error]).to eq(refusal)
+        expect(flash[:notice]).to be_blank
       end
+    end
+
+    describe 'who may issue' do
+      it 'lets an administrator issue a digital ticket' do
+        allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
+        allow_any_instance_of(TicketOrder).to receive(:resend_confirmation!)
+        order = processed_order
+
+        patch :issue_digital_ticket, params: { id: order.id }
+
+        expect(order.reload).to be_digital_ticket
+      end
+
+      it 'lets an administrator issue a paper ticket' do
+        allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
+        order = processed_order(digital: true)
+
+        patch :issue_paper_ticket, params: { id: order.id }
+
+        expect(order.reload).not_to be_digital_ticket
+      end
+
+      context 'as a theater user' do
+        before { allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user)) }
+
+        it 'does not issue a digital ticket' do
+          order = processed_order
+          expect_any_instance_of(TicketOrder).not_to receive(:resend_confirmation!)
+
+          patch :issue_digital_ticket, params: { id: order.id }
+
+          expect(order.reload).not_to be_digital_ticket
+          expect(flash[:alert]).to eq('You are not authorized to access this page.')
+          expect(response).to redirect_to(root_path)
+        end
+
+        it 'does not issue a paper ticket' do
+          order = processed_order(digital: true)
+
+          patch :issue_paper_ticket, params: { id: order.id }
+
+          expect(order.reload).to be_digital_ticket
+          expect(flash[:alert]).to eq('You are not authorized to access this page.')
+          expect(response).to redirect_to(root_path)
+        end
+      end
+    end
+  end
+
+  # Add to Order: the performance is known at render, so the new order's
+  # delivery is preset by Performance#box_office_digital_default?. The
+  # addition form itself shows no delivery radios (an addition follows its
+  # target), so these read the order the action built.
+  describe 'GET #add_to delivery default' do
+    render_views
+
+    include_context 'digital ticket orders'
+
+    around { |example| travel_to(door_noon) { example.run } }
+
+    let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
+
+    before do
+      allow(controller).to receive(:current_user).and_return(box_office_user)
+      allow(Resque).to receive(:enqueue)
+    end
+
+    def added_order(target, params = {})
+      get :add_to, params: { id: target.id }.merge(params)
+      expect(response).to have_http_status(:ok)
+      assigns(:ticket_order)
+    end
+
+    it 'presets digital for a performance more than two hours away' do
+      target = door_order(digital: false, date: door_date + 1.day)
+
+      expect(added_order(target).digital_ticket).to be true
+    end
+
+    it 'presets pickup for a performance whose curtain is now' do
+      target = door_order(digital: true)
+      expect(target.performance.performance_at).to be <= Time.current
+
+      expect(added_order(target).digital_ticket).to be false
+    end
+
+    it 'keeps a posted choice rather than the default' do
+      target = door_order(digital: false, date: door_date + 1.day)
+
+      expect(added_order(target, ticket_order: { digital_ticket: 'false' }).digital_ticket).to be false
+    end
+
+    it 'shows no delivery radios on the addition form' do
+      target = door_order(digital: false, date: door_date + 1.day)
+      added_order(target)
+
+      expect(Nokogiri::HTML(response.body).at_css('fieldset.delivery-choice')).to be_nil
     end
   end
 

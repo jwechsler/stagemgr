@@ -2,28 +2,29 @@
   Digital ticket or box office pickup, for public checkout and box office
   entry. Rendered only at a venue that offers digital tickets. The order's
   own digital_ticket value is preselected: the public flow sets it true when
-  it builds the order, box office entry leaves it false.
+  it builds the order. Box office entry follows
+  Performance#box_office_digital_default? (digital unless the curtain is
+  within two hours or past): the controller sets it when the performance is
+  known at render, and delivery_choice.js applies the autocomplete's
+  digital_default when staff pick a performance, unless they have already
+  chosen by hand. A re-render after a failed submit keeps the posted choice.
 
   A ticket class that requires pickup disables the digital choice.
   delivery_choice.js does the same live from data-pickup-only-classes; the
   order switches itself to pickup on save whatever is posted.
 
-  Locals: order_form, production, box_office (true on the admin forms),
-  is_live (default true; false on the order page's notes form, which has no
-  ticket rows for delivery_choice.js to watch, so the server state stands).
+  Locals: order_form, production, box_office (true on the admin forms).
 :ruby
   order = order_form.object
   box_office = local_assigns.fetch(:box_office, false)
-  is_live = local_assigns.fetch(:is_live, true)
   pickup_only_names = order.pickup_only_ticket_classes.map(&:class_name)
   is_pickup_forced = pickup_only_names.any?
   is_digital = order.digital_ticket? && !is_pickup_forced
   pickup_only_classes = production.ticket_classes.select(&:requires_pickup?).to_h { |tc| [tc.id.to_s, tc.class_name] }
-  choice_data = is_live ? { pickup_only_classes: pickup_only_classes.to_json } : {}
+  choice_data = { pickup_only_classes: pickup_only_classes.to_json }
   notice_suffix = ' tickets must be picked up at the box office, so this order cannot be a digital ticket.'
-- if is_live
-  = content_for :js do
-    = javascript_include_tag 'delivery_choice'
+= content_for :js do
+  = javascript_include_tag 'delivery_choice'
 %fieldset.fieldset.delivery-choice{ data: choice_data }
   %legend= box_office ? 'Tickets' : 'How would you like your tickets?'
   .delivery-choice__option

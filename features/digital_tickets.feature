@@ -51,12 +51,14 @@ Feature: Digital tickets
   @javascript
   Scenario: Box office entry places a digital order when the patron has an email address
     Given the venue offers digital tickets
+    And performance "TEST01" starts in 10 days
     And the system accepts checks
     And I am a box office user
     And I am logged in
     And I visit the new admin ticket order page
     Then I should see the delivery choice with "Pickup at box office" selected
     When I enter performance code "TEST01"
+    Then I should see the delivery choice with "Email a digital ticket" selected
     And I enter 2 "CHEAP" tickets
     And I enter my contact information
     And I choose "Email a digital ticket"
@@ -66,7 +68,7 @@ Feature: Digital tickets
     And the order should be a digital ticket
 
   @javascript
-  Scenario: Box office entry refuses a digital order without an email address
+  Scenario: Box office entry places a digital order without an email address as pickup
     Given the venue offers digital tickets
     And the system accepts checks
     And I am a box office user
@@ -79,8 +81,28 @@ Feature: Digital tickets
     And I choose "Email a digital ticket"
     And I enter a check number "1224" as payment
     And I place the order
-    Then I should see "A digital ticket needs an email address to send it to."
-    And no ticket order should have been placed
+    Then I should see "Order was successfully processed"
+    And I should see "No email address was entered, so the tickets will be picked up at the box office."
+    And the order should be for box office pickup
+
+  @javascript
+  Scenario: Box office entry defaults delivery by how soon the picked performance starts
+    Given the venue offers digital tickets
+    And performance "TEST01" starts in 10 days
+    And a performance "TEST02" of production "TEST" starts in 30 minutes
+    And I am a box office user
+    And I am logged in
+    And I visit the new admin ticket order page
+    When I enter performance code "TEST01"
+    Then I should see the delivery choice with "Email a digital ticket" selected
+    When I enter performance code "TEST02"
+    Then I should see the delivery choice with "Pickup at box office" selected
+    When I enter performance code "TEST01"
+    Then I should see the delivery choice with "Email a digital ticket" selected
+    When I choose "Pickup at box office"
+    And I enter performance code "TEST02"
+    And I enter performance code "TEST01"
+    Then I should see the delivery choice with "Pickup at box office" selected
 
   @javascript
   Scenario: A pickup-only ticket class keeps the order at the box office
@@ -109,14 +131,30 @@ Feature: Digital tickets
     And I am logged in
     When I visit the admin page for the digital order
     Then I should see "Tickets: Digital ticket"
-    When I choose "Pickup at box office"
-    And I press "Save update"
+    And I should not see the delivery choice
+    And I should not see "Issue Digital Ticket"
+    When I note the emails sent so far
+    And I follow "Issue Paper Ticket"
+    Then I should see "This order is now box office pickup. The digital ticket code will no longer admit."
+    And I should see "Tickets: Box office pickup"
+    And I should not see "Issue Paper Ticket"
+    And the digital order should be for box office pickup
+    And no email should have been sent since
+    When I follow "Issue Digital Ticket"
+    Then I should see "Digital ticket issued. The confirmation email is being sent again with the ticket."
+    And I should see "Tickets: Digital ticket"
+    And the digital order should be a digital ticket
+    And the confirmation email sent since should contain the digital ticket
+
+  Scenario: A pickup order whose patron has no email address cannot be issued a digital ticket
+    Given the venue offers digital tickets
+    And a processed pickup order without an email address for performance "TEST01" exists
+    And I am a box office user
+    And I am logged in
+    When I visit the admin page for the order
     Then I should see "Tickets: Box office pickup"
-    And the order should be for box office pickup
-    When I choose "Email a digital ticket"
-    And I press "Save update"
-    Then I should see "Tickets: Digital ticket"
-    And the order should be a digital ticket
+    And I should not see "Issue Digital Ticket"
+    And I should not see "Issue Paper Ticket"
 
   Scenario: Fulfill Order on a digital order switches it to pickup and prints it
     Given the venue offers digital tickets

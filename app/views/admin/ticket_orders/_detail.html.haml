@@ -8,10 +8,6 @@
     %fieldset.fieldset
       %legend Buyer
       =render '/admin/addresses/info', :address=>ticket_order.address, :breadcrumb_order=>ticket_order
-    - if ticket_order.digital_ticket_choice_shown?
-      %p.delivery-choice__current
-        Tickets:
-        = ticket_order.digital_ticket? ? 'Digital ticket' : 'Box office pickup'
     - fulfillment_line = ticket_order_fulfillment_line(ticket_order)
     - if fulfillment_line
       %p.fulfillment__current= fulfillment_line

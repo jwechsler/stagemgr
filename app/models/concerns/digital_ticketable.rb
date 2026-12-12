@@ -40,15 +40,24 @@ module DigitalTicketable
     venue_offers_digital_tickets?
   end
 
+  # Box office entry only: an order that would go out digital but has no real
+  # email address. Admin::TicketOrdersController#create makes it pickup
+  # instead of letting digital_ticket_email_present refuse it; every other
+  # path keeps that validation. False for an order that cannot be digital
+  # anyway (pickup-only class, venue), which normalize_digital_ticket
+  # switches silently.
+  def digital_ticket_without_email?
+    digital_ticket? && digital_ticket_available? && !address&.real_email?
+  end
+
   def venue_offers_digital_tickets?
     venue = performance&.production&.venue
     venue.present? && venue.offers_digital_tickets?
   end
 
-  # The order page shows the delivery choice (read-only in the detail, as
-  # radios in the notes form) for an order that is digital, or that someone
-  # attends in person at a venue offering digital tickets (a pickup-only
-  # class then shows the digital choice disabled, with the reason).
+  # The order page shows the delivery line in its Tickets box for an order
+  # that is digital, or that someone attends in person at a venue offering
+  # digital tickets.
   def digital_ticket_choice_shown?
     digital_ticket? || (attends_in_person? && venue_offers_digital_tickets?)
   end
@@ -56,6 +65,20 @@ module DigitalTicketable
   # The box office may change the choice on a Hold, Processed or Unclaimed order.
   def digital_ticket_choice_editable?
     (fulfillable? || status == Order::HOLD) && digital_ticket_choice_shown?
+  end
+
+  # The order page's "Issue Digital Ticket" link: a pickup order whose choice
+  # may change, that can be digital and has an email to send the ticket to.
+  def can_issue_digital_ticket?
+    return false if digital_ticket? || address.nil?
+
+    digital_ticket_choice_editable? && digital_ticket_available? && address.real_email?
+  end
+
+  # The order page's "Issue Paper Ticket" link: a digital order whose choice
+  # may change.
+  def can_issue_paper_ticket?
+    digital_ticket? && digital_ticket_choice_editable?
   end
 
   # Ticket classes on the order that must be picked up at the box office.

@@ -47,10 +47,13 @@
 							Reserved Seating:
 							%span#seatinglist
 								= order.seats.map{|sa| sa.seat.location}.sort.join(',')
-						.cell.small-4
-						- unless order.exchanging?
-							= content_for :js do
-								= javascript_include_tag 'reseating'
-							%a#seating-control.button.tiny{:href => "#"} Update seating
+						.cell.small-4.text-right
+							- unless order.exchanging?
+								= content_for :js do
+									= javascript_include_tag 'reseating'
+								%a#seating-control.button.tiny{:href => "#"} Update seating
+					= render '/admin/ticket_line_items/delivery', order: order
 					- if can?(:set_wheelchair, order)
 						= render partial: '/admin/ticket_orders/wheelchair_conversions', locals: { ticket_order: order }
+				- else
+					= render '/admin/ticket_line_items/delivery', order: order

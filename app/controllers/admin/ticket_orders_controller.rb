@@ -2,6 +2,8 @@ class Admin::TicketOrdersController < Admin::OrdersController
   load_and_authorize_resource
   include Admin::TicketOrdersHelper
 
+  PICKUP_FALLBACK_SENTENCE = 'No email address was entered, so the tickets will be picked up at the box office.'.freeze
+
   before_action :ensure_splittable, only: %i[split finalize_split]
   # An addition (merge_target_id) is created by the normal create action.
   before_action :authorize_addition, only: :create
@@ -43,10 +45,13 @@ class Admin::TicketOrdersController < Admin::OrdersController
     if params[:production_id].blank? || production.nil?
       render json: []
     else
-      performances = sellable_performances_with_partial_code(production, params[:term].to_s)
+      performances = sellable_performances_with_partial_code(production, params[:term].to_s).includes(production: :venue)
+      # digital_default: the delivery choice delivery_choice.js preselects
+      # when staff pick this performance (Performance#box_office_digital_default?).
       render json: performances.map { |performance|
         { id: performance.id, label: "#{performance.performance_code} [#{performance.performance_date.to_formatted_s(:show_date)} #{performance.performance_time.to_formatted_s(:hour_min)} (#{performance.number_of_seats_left} remaining)]",
-          value: performance.performance_code }
+          value: performance.performance_code,
+          digital_default: performance.box_office_digital_default? }
       }
     end
   end
@@ -107,6 +112,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
     # One blank line for the first item, as new_for_production builds;
     # set_ticket_classes_for_line_items drops it if left unused.
     @ticket_order.ticket_line_items.build
+    default_digital_ticket_choice(@ticket_order)
     render 'edit'
   end
 
@@ -152,6 +158,36 @@ class Admin::TicketOrdersController < Admin::OrdersController
     end
   end
 
+  # The Tickets box's "Issue Digital Ticket" link: a pickup order becomes
+  # digital (the model issues its token on save) and the confirmation goes
+  # out again, carrying the ticket.
+  def issue_digital_ticket
+    if !@ticket_order.can_issue_digital_ticket?
+      flash[:error] = 'This order cannot be issued as a digital ticket.'
+    elsif @ticket_order.update(digital_ticket: true)
+      @ticket_order.resend_confirmation!
+      flash[:notice] = 'Digital ticket issued. The confirmation email is being sent again with the ticket.'
+    else
+      flash[:error] = @ticket_order.errors.full_messages.to_sentence
+    end
+    redirect_to admin_ticket_order_path(@ticket_order)
+  end
+
+  # The Tickets box's "Issue Paper Ticket" link: a digital order becomes box
+  # office pickup. Nothing is emailed or printed; Fulfill Order prints.
+  def issue_paper_ticket
+    if @ticket_order.can_issue_paper_ticket?
+      @ticket_order.switch_to_pickup!
+      flash[:notice] = 'This order is now box office pickup. The digital ticket code will no longer admit.'
+    else
+      flash[:error] = 'This order cannot be switched to box office pickup.'
+    end
+    redirect_to admin_ticket_order_path(@ticket_order)
+  rescue ActiveRecord::RecordInvalid => e
+    flash[:error] = e.record.errors.full_messages.to_sentence
+    redirect_to admin_ticket_order_path(@ticket_order)
+  end
+
   def reprint
     if @ticket_order.fulfilled?
       batch_id = PrintingService.reprint_order(@ticket_order.id)
@@ -166,6 +202,10 @@ class Admin::TicketOrdersController < Admin::OrdersController
     @ticket_order.uuid = params[:uuid] if params[:uuid].present?
     submitted_code = params[:ticket_order][:performance_code]
     @ticket_order.performance = Performance.find_by(performance_code: submitted_code)
+    # Box office entry only: digital without an email address falls back to
+    # pickup (note_pickup_fallback tells staff) rather than failing.
+    @fell_back_to_pickup = @ticket_order.digital_ticket_without_email?
+    @ticket_order.digital_ticket = false if @fell_back_to_pickup
 
     if @ticket_order.performance.nil?
       Rails.logger.warn(
@@ -254,10 +294,9 @@ class Admin::TicketOrdersController < Admin::OrdersController
     @order = TicketOrder.find(params[:id])
     update_order_notes_from_params(@order, params)
     @order.special_request = params[:special_request] if params.key?(:special_request)
-    assign_digital_ticket_choice(@order)
 
     if @order.save
-      flash[:notice] = ['Note updated.', delivery_switch_sentence(@order)].compact.join(' ')
+      flash[:notice] = 'Note updated.'
     else
       flash[:error] = @order.errors.full_messages.to_sentence
     end
@@ -365,11 +404,16 @@ class Admin::TicketOrdersController < Admin::OrdersController
     label.present? && convert_button_label_to_state(label).eql?(Order::PROCESSED)
   end
 
+  # Runs after process_order has set the notice and before the parent renders
+  # or redirects, so the notice is complete here.
   def redirect_after_processing(order)
-    return nil unless order.addition_placed?
-
-    flash[:notice] = ["Added to order ##{order.merge_target_id}.", merge_pickup_sentence(order)].compact.join(' ')
-    admin_ticket_order_path(order.merge_target_id)
+    path = nil
+    if order.addition_placed?
+      flash[:notice] = ["Added to order ##{order.merge_target_id}.", merge_pickup_sentence(order)].compact.join(' ')
+      path = admin_ticket_order_path(order.merge_target_id)
+    end
+    note_pickup_fallback(order, is_redirecting: path.present?)
+    path
   end
 
   def authorize_addition
@@ -378,26 +422,27 @@ class Admin::TicketOrdersController < Admin::OrdersController
 
   private
 
-  # The notes form's delivery radios, shown only while the choice may change
-  # (TicketOrder#digital_ticket_choice_editable?). The model switches an order
-  # that cannot be digital back to pickup on save.
-  def assign_digital_ticket_choice(order)
-    return unless order.digital_ticket_choice_editable?
+  # Box office entry of a new order with its performance already known (Add
+  # to Order) preselects delivery by Performance#box_office_digital_default?.
+  # A posted choice (a re-render after a failed submit) stands, as does a
+  # saved order's own choice.
+  def default_digital_ticket_choice(order)
+    return unless order.new_record? && order.performance
+    return unless params.dig(:ticket_order, :digital_ticket).nil?
 
-    # Read without require: a notes update that does not carry the choice
-    # (or no ticket_order key at all) leaves the order's choice alone.
-    value = params.dig(:ticket_order, :digital_ticket)
-    order.digital_ticket = value unless value.nil?
+    order.digital_ticket = order.performance.box_office_digital_default?
   end
 
-  def delivery_switch_sentence(order)
-    return unless order.saved_change_to_digital_ticket?
+  # create switched a digital order with no email address to pickup
+  # (DigitalTicketable#digital_ticket_without_email?): say so once the order
+  # is placed. The page rendered now shows the notice, so it is discarded at
+  # the end of this request rather than carried to the next one; a redirect
+  # keeps it for the page it leads to.
+  def note_pickup_fallback(order, is_redirecting:)
+    return unless @fell_back_to_pickup && order.finalized?
 
-    if order.digital_ticket?
-      'Use Resend Confirmation to email the digital ticket.'
-    else
-      'This order is now box office pickup; a QR code already emailed will no longer admit.'
-    end
+    flash[:notice] = [flash[:notice], PICKUP_FALLBACK_SENTENCE].compact_blank.join(' ')
+    flash.discard(:notice) unless is_redirecting
   end
 
   def merge_pickup_sentence(addition)

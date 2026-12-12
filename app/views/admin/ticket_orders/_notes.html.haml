@@ -20,7 +20,4 @@
         %fieldset.fieldset
           %legend Notes
           = render partial:'/admin/ticket_orders/input_notes', locals: {order_form: f}
-        - if order.digital_ticket_choice_editable?
-          = render 'ticket_orders/delivery_choice', order_form: f, production: order.performance.production,
-                                                    box_office: true, is_live: false
         = f.submit 'Save update', class: 'right small button'

@@ -11,6 +11,12 @@
 // seat_assignment.js adds for reserved seats and add-ons. Those rows change by
 // script without change events, so a MutationObserver re-checks after any
 // change to the form's markup as well.
+//
+// On box office entry, picking a performance from the autocomplete preselects
+// the delivery the server worked out for it (the item's digital_default,
+// from Performance#box_office_digital_default?), unless staff have already
+// chosen a radio by hand on this form. While a pickup-only class holds the
+// digital radio disabled, the default is kept to restore when it is lifted.
 
 (function($) {
   // "ticket_order[ticket_line_items_attributes][3][ticket_class_id]" -> the
@@ -66,6 +72,28 @@
     }
   }
 
+  function apply_performance_default($choice, item) {
+    if ($choice.data('chosen-by-hand') || !item || typeof item.digital_default !== 'boolean') { return; }
+
+    var $digital = $choice.find('.delivery-choice__digital');
+    if ($digital.prop('disabled')) {
+      $choice.data('was-digital', item.digital_default);
+      return;
+    }
+    $digital.prop('checked', item.digital_default);
+    $choice.find('.delivery-choice__pickup').prop('checked', !item.digital_default);
+  }
+
+  function watch_performance_choice($choice) {
+    var $form = $choice.closest('form');
+    // Setting checked from script fires no change event, so any change here
+    // is staff choosing by hand.
+    $choice.on('change', 'input[type="radio"]', function() { $choice.data('chosen-by-hand', true); });
+    $form.on('railsAutocomplete.select', 'input[name$="[performance_code]"]', function(event, ui) {
+      apply_performance_default($choice, ui && ui.item);
+    });
+  }
+
   function watch_delivery_choice($choice) {
     var $form = $choice.closest('form');
     var pending = false;
@@ -82,6 +110,7 @@
     if (window.MutationObserver && $form.length > 0) {
       new MutationObserver(schedule).observe($form[0], { childList: true, subtree: true });
     }
+    watch_performance_choice($choice);
     apply_delivery_choice($choice);
   }
 
