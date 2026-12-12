@@ -1,12 +1,9 @@
 # Helpers for the digital ticket in order mail.
 module DigitalTicketsHelper
-  # "2 tickets · Seats C-4, C-5", or "2 tickets" for general admission.
-  def digital_ticket_seating_line(order)
-    count = pluralize(order.box_office_ticket_count, 'ticket')
-    seats = order.door_seating[:seats]
-    return count if seats.blank?
-
-    "#{count} · #{seats.one? ? 'Seat' : 'Seats'} #{seats.join(', ')}"
+  # "2 tickets": the order line carries the count only; the seats are in the
+  # seating sentence further down the email.
+  def digital_ticket_count_line(order)
+    pluralize(order.box_office_ticket_count, 'ticket')
   end
 
   # The QR image source in mail: the inline attachment, or a data URI where

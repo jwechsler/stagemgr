@@ -156,11 +156,20 @@ RSpec.describe OrderMailer, type: :mailer do
 
       it_behaves_like 'a mail carrying the digital ticket'
 
-      it 'gives the order line with the seat labels' do
+      it 'gives the order line with the ticket count and no seat labels' do
         labels = order.seats.map { |sa| sa.seat.location }.sort
+        order_line = text(mail)[/Order ##{order.id} · 2 tickets.{0,12}/]
 
         expect(labels.size).to eq(2)
-        expect(text(mail)).to include("Order ##{order.id} · 2 tickets · Seats #{labels.join(', ')}")
+        expect(order_line).to be_present
+        expect(order_line).not_to match(/·\s*Seats?/)
+        labels.each { |label| expect(order_line).not_to include(label) }
+      end
+
+      it 'names each seat once, in the seating sentence' do
+        labels = order.seats.map { |sa| sa.seat.location }.sort
+
+        labels.each { |label| expect(text(mail).scan(label).size).to eq(1), "#{label} in: #{text(mail)}" }
       end
     end
 
@@ -288,10 +297,20 @@ RSpec.describe OrderMailer, type: :mailer do
 
       it_behaves_like 'a mail carrying the digital ticket'
 
-      it 'gives the order line with the seat labels' do
+      it 'gives the order line with the ticket count and no seat labels' do
+        labels = order.seats.map { |sa| sa.seat.location }.sort
+        order_line = text(mail)[/Order ##{order.id} · 2 tickets.{0,12}/]
+
+        expect(labels.size).to eq(2)
+        expect(order_line).to be_present
+        expect(order_line).not_to match(/·\s*Seats?/)
+        labels.each { |label| expect(order_line).not_to include(label) }
+      end
+
+      it 'names each seat once, in the seating sentence' do
         labels = order.seats.map { |sa| sa.seat.location }.sort
 
-        expect(text(mail)).to include("Order ##{order.id} · 2 tickets · Seats #{labels.join(', ')}")
+        labels.each { |label| expect(text(mail).scan(label).size).to eq(1), "#{label} in: #{text(mail)}" }
       end
     end
 

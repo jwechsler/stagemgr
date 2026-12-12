@@ -59,7 +59,7 @@ The confirmation and reminder emails of a digital order say the digital ticket i
 
 - The digital ticket block's title and text
 - The QR code
-- The order number with the ticket count, and for reserved seating the seats ("Order #1234 · 2 tickets · Seats C-4, C-5")
+- The order number with the ticket count ("Order #1234 · 2 tickets"). Reserved seats are listed in the email's seating sentence.
 
 If the venue no longer offers digital tickets when the email is sent, the code still appears, under the heading "Your digital ticket".
 
