@@ -1,0 +1,49 @@
+Hi all,
+
+Until now every ticket we sold waited at the box office to be printed, even for patrons who would rather just show their phone at the door. This release lets them do that.
+
+I've added digital tickets. At a venue that offers them, a patron can choose to get a QR code by email instead of picking tickets up. At the door, an usher scans the code and the order is marked Fulfilled. Nothing is printed.
+
+The one rule to remember: **a digital order is never printed unless someone presses Fulfill Order on it.**
+
+————————
+
+## Nothing changes until we turn it on
+
+Digital tickets are on for a venue only when its location has a **Digital ticket** block (Options > Locations, Add block, kind Digital ticket). Its text prints at the top of digital-ticket emails, right above the code, and you choose which rooms it applies to like any other block. Until one exists, checkout and the box office work exactly as before.
+
+The location's email preview gains **Preview digital confirmation** and **Preview digital reminder**, so you can see what those patrons get before anyone buys.
+
+————————
+
+## Box office
+
+* **Online**, patrons at a digital venue see "How would you like your tickets?" with the digital ticket selected. Their email has the code and a link to a ticket page.
+* **When you enter an order**, the new **Tickets** choice starts on **Pickup at box office**. Choose **Email a digital ticket** only if you have the patron's email address; without one the order won't save.
+* **Ticket classes can now say "Must be picked up at the box office"** (on the ticket class and the default ticket class). Student tickets, for example. An order with any of those tickets can't be digital, and the form tells you why.
+* **To change a placed order**, use Add note / Update Note on the order page; the Tickets choice is there. Switching doesn't send email. If you switch an order to digital, press **Resend Confirmation** so the patron gets the code. If you switch it to pickup, the code they already have stops working.
+* **Fulfill Selected skips digital orders** and tells you how many it skipped. Print Tickets leaves them out too.
+* **Digital orders have a "Digital" label** in the orders list.
+* Exchanges keep the patron's choice when the new performance allows it, and splits give each new order its own code. If a patron needs the new code, Resend Confirmation.
+
+————————
+
+## House management
+
+The scanning app for ushers comes in a following release. Until then, a digital-ticket patron is admitted from the order page: press **Fulfill Order**, confirm **Switch and print**, and the order becomes box office pickup and its tickets print, as for any other pickup order. Their emailed code won't admit after that.
+
+Every order page now says how the order was fulfilled: "Fulfilled: Digital ticket" with the time and the phone that scanned it, or "Fulfilled: Paper ticket". Everything fulfilled before this release reads as paper. The Production Attendees and Daily Receipts downloads have **fulfilled_via** and **fulfilled_at** columns, and the Ticket Revenue analysis counts tickets **Fulfilled with paper tickets** and **Fulfilled digitally**.
+
+————————
+
+## Administrators
+
+There's a new **Scanner devices** page under Options. Each usher phone is a device: add one, give it a name like "Lobby phone 1", and the page shows a QR code for the app to scan, once, within 15 minutes. **Pair again** issues a new code (the old phone stops at once), and **Revoke** shuts a lost phone out for good. Ushers don't need Stagemgr logins. Each device's page lists its recent scans, so we can see what happened at the door.
+
+You can set up devices now; they will have nothing to do until the app arrives.
+
+————————
+
+As always, the manual has the details: House Management > Digital Tickets.
+
+Jeremy

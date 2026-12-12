@@ -1,0 +1,347 @@
+# Scanner API
+
+!!! info "Who this page is for"
+    Whoever builds or maintains the usher scanner app. The staff side of
+    digital tickets -- turning them on, pairing devices, what a scan means for
+    an order -- is in [Digital Tickets](../house-management/digital-tickets.md).
+
+The scanner API is a small JSON API under `/api/scanner/v1`, relative to the
+app's mount point (with Stagemgr under `/tickets`, that is
+`https://tickets.example.org/tickets/api/scanner/v1`). A phone pairs once,
+receives a device token, and then sends the token with every request.
+
+| Method and path | Purpose | Auth |
+|---|---|---|
+| `POST /api/scanner/v1/pairing` | Trade a one-time pairing code for a device token | None |
+| `GET /api/scanner/v1/status` | Check the token and the connection | Bearer |
+| `POST /api/scanner/v1/scans` | Scan one ticket, live | Bearer |
+| `POST /api/scanner/v1/scans/batch` | Upload the offline queue | Bearer |
+| `GET /api/scanner/v1/door_list` | Today's tickets, for answering offline | Bearer |
+
+Request bodies are JSON (`Content-Type: application/json`). Every response is
+JSON. All times are ISO 8601 with a UTC offset, in the server's time zone.
+
+## Tokens and secrets
+
+- **Device token**: returned once, by the pairing call, and never again. The
+  server stores only its SHA-256 digest, so a database copy cannot be used to
+  scan. Re-pairing a device (**Pair again** in admin) or revoking it makes the
+  old token fail at once.
+- **Pairing code**: issued by **Pair again** or **Add device**, valid once,
+  for 15 minutes. Also stored only as a SHA-256 digest.
+- **Ticket token**: 32 URL-safe characters (`[A-Za-z0-9_-]{32}`), carried by
+  the ticket's QR code as part of the public ticket page URL,
+  `<mount>/t/<ticket token>`. The door list gives it only as a digest.
+- `ticket_token` and `pairing_token` are filtered from the Rails request log.
+
+The tokens in the examples below are made up.
+
+## Authentication
+
+Every endpoint except pairing needs:
+
+```http
+Authorization: Bearer EXAMPLE-device-token-not-a-real-one-000000
+```
+
+A missing, malformed, unknown, re-paired or revoked token gets `401` with
+`WWW-Authenticate: Bearer`:
+
+```json
+{ "error": "unauthorized", "message": "This scanner is not paired or has been revoked." }
+```
+
+## The pairing QR
+
+The pairing page in admin shows a QR code whose text is this JSON:
+
+```json
+{
+  "v": 1,
+  "server": "https://tickets.example.org/tickets/api/scanner/v1",
+  "pairing_token": "EXAMPLEpair0"
+}
+```
+
+`v` is the payload version. `server` is the API base URL, mount point
+included; the app sends every later request under it.
+
+## POST /pairing
+
+Request:
+
+```json
+{ "pairing_token": "EXAMPLEpair0" }
+```
+
+`201 Created`:
+
+```json
+{
+  "device_token": "EXAMPLE-device-token-not-a-real-one-000000",
+  "device": { "id": 7, "name": "Lobby phone 1" },
+  "server_time": "2026-12-12T18:02:11-06:00"
+}
+```
+
+A code that is unknown, already used, expired, or belongs to a revoked device
+gets `422`:
+
+```json
+{ "error": "pairing_failed", "message": "This pairing code is not valid. Ask an administrator for a new one." }
+```
+
+## GET /status
+
+`200`:
+
+```json
+{
+  "device": { "id": 7, "name": "Lobby phone 1" },
+  "server_time": "2026-12-12T18:02:40-06:00",
+  "api_version": 1
+}
+```
+
+Every authenticated request records when the device was last seen (at most
+once a minute).
+
+## POST /scans
+
+A live scan. Request:
+
+```json
+{
+  "ticket_token": "https://tickets.example.org/tickets/t/EXAMPLEticketTOKENnotREAL0000000",
+  "client_scan_id": "4f1c2a9e-0d7b-4e43-9a52-6b1f0c3d2e11",
+  "scanned_at": "2026-12-12T19:12:05-06:00"
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `ticket_token` | Yes | The scanned text: the ticket page URL or the bare 32-character token. Anything else answers `not_valid`. |
+| `client_scan_id` | No | A string of up to 255 characters, unique per device. When given, a repeat of the same id returns the stored outcome and changes nothing. |
+| `scanned_at` | No | Defaults to the server's current time. When given it must be a full ISO 8601 time with a UTC offset (`Z` or `±hh:mm`); a bare date or a time without an offset is refused, because it would otherwise be read as local time. |
+
+Every outcome, `not_valid` included, is `200`: the request worked and the
+usher needs the body. Only a malformed request is an error.
+
+### Outcomes
+
+| `result` | `message` | When |
+|---|---|---|
+| `admitted` | Admitted | A digital order, Processed, whose performance date is the date of `scanned_at`. The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
+| `already_admitted` | Already admitted | The order is already Fulfilled (scanned or printed). |
+| `wrong_performance` | Ticket is for another performance | A digital, Processed order whose performance is on another date. |
+| `see_box_office` | Send to box office | The order was switched to pickup, is Hold or Unclaimed, is mid-change, or fails validation when admitted. |
+| `not_valid` | Not a valid ticket | No order has the token, or the order is Refunded, Canceled, Exchanged or Split. |
+
+The outcome is decided under a row lock on the order, so two phones scanning
+one code get exactly one `admitted`. Every attempt is logged as a ticket scan
+with its device, result, time and `offline` flag.
+
+### Response body
+
+An order's details are included whenever the token matched an order. For
+reserved seating:
+
+```json
+{
+  "result": "admitted",
+  "message": "Admitted",
+  "order_id": 4821,
+  "holder_name": "Pat Example",
+  "seating": "reserved",
+  "seats": ["C-4", "C-5"],
+  "production": "Sample Production",
+  "performance_at": "2026-12-12T19:30:00-06:00"
+}
+```
+
+For general admission, `seats` is replaced by the count of in-person,
+seat-holding tickets:
+
+```json
+{
+  "result": "wrong_performance",
+  "message": "Ticket is for another performance",
+  "order_id": 4822,
+  "holder_name": "Sam Sample",
+  "seating": "general",
+  "ticket_count": 2,
+  "production": "Sample Production",
+  "performance_at": "2026-12-13T19:30:00-06:00"
+}
+```
+
+`holder_name` is the order's "hold under" name, or the buyer's name.
+
+`already_admitted` adds when and how the order was first admitted.
+`first_admitted_by` is the admitting device's name for a digital admission,
+and `null` otherwise; `first_admitted_at` is `null` for orders fulfilled
+before fulfillment times were recorded:
+
+```json
+{
+  "result": "already_admitted",
+  "message": "Already admitted",
+  "order_id": 4821,
+  "holder_name": "Pat Example",
+  "seating": "reserved",
+  "seats": ["C-4", "C-5"],
+  "production": "Sample Production",
+  "performance_at": "2026-12-12T19:30:00-06:00",
+  "first_admitted_at": "2026-12-12T19:12:05-06:00",
+  "first_admitted_via": "digital",
+  "first_admitted_by": "Lobby phone 1"
+}
+```
+
+`first_admitted_via` is `"digital"`, `"paper"` or `null`.
+
+A token that matches no order:
+
+```json
+{ "result": "not_valid", "message": "Not a valid ticket", "order_id": null }
+```
+
+## POST /scans/batch
+
+The phone's offline queue, in one request. Request:
+
+```json
+{
+  "scans": [
+    {
+      "ticket_token": "EXAMPLEticketTOKENnotREAL0000000",
+      "client_scan_id": "4f1c2a9e-0d7b-4e43-9a52-6b1f0c3d2e11",
+      "scanned_at": "2026-12-12T19:12:05-06:00"
+    },
+    {
+      "ticket_token": "EXAMPLEotherTOKENnotREAL00000000",
+      "client_scan_id": "9b0e7d55-3c1a-4f7e-8d26-1a2b3c4d5e6f"
+    }
+  ]
+}
+```
+
+Each item needs `ticket_token`, `client_scan_id` and `scanned_at`, with the
+same rules as a live scan. Items are judged in order as offline scans:
+
+- A `scanned_at` later than the server's clock is treated as now.
+- An item whose `client_scan_id` this device has already sent returns the
+  stored outcome and changes nothing, so a failed upload can simply be sent
+  again.
+- When an offline scan of an order that another phone has already admitted
+  digitally is earlier than the recorded admission, the order's
+  `fulfilled_at` moves back to the earlier time.
+
+`200`, one result per item, in order. A valid item is the outcome body with
+its `client_scan_id`; an invalid item says why and is not logged:
+
+```json
+{
+  "results": [
+    {
+      "client_scan_id": "4f1c2a9e-0d7b-4e43-9a52-6b1f0c3d2e11",
+      "result": "admitted",
+      "message": "Admitted",
+      "order_id": 4821,
+      "holder_name": "Pat Example",
+      "seating": "reserved",
+      "seats": ["C-4", "C-5"],
+      "production": "Sample Production",
+      "performance_at": "2026-12-12T19:30:00-06:00"
+    },
+    {
+      "client_scan_id": "9b0e7d55-3c1a-4f7e-8d26-1a2b3c4d5e6f",
+      "error": "invalid",
+      "message": "scanned_at is missing."
+    }
+  ]
+}
+```
+
+A `scans` value that is not a list is `422`. More than 500 items is `413`
+with `batch_too_large`, and nothing is logged; split the queue and send it
+again.
+
+## GET /door_list
+
+Today's digital tickets, for the phone to keep so it can answer while
+offline. `200`:
+
+```json
+{
+  "generated_at": "2026-12-12T17:00:00-06:00",
+  "date": "2026-12-12",
+  "performances": [
+    {
+      "id": 912,
+      "production": "Sample Production",
+      "performance_at": "2026-12-12T19:30:00-06:00",
+      "venue": "Main Stage",
+      "counts": { "digital_orders": 41, "admitted": 3 }
+    }
+  ],
+  "tickets": [
+    {
+      "token_digest": "3b1f…e9a0",
+      "order_id": 4821,
+      "performance_id": 912,
+      "holder_name": "Pat Example",
+      "seating": "reserved",
+      "seats": ["C-4", "C-5"],
+      "status": "ready"
+    }
+  ]
+}
+```
+
+- `performances` lists today's active performances.
+- `tickets` lists every order on those performances that has ever been issued
+  a ticket token, including orders since switched to pickup. A general
+  admission entry has `ticket_count` in place of `seats`.
+- `token_digest` is the lowercase hex SHA-256 of the ticket token. The phone
+  digests the token it scans and looks it up; the list never holds a usable
+  ticket code.
+- `status` is `ready` (a digital order to scan), `used` (Fulfilled),
+  `see_box_office` or `not_valid`, with the same meanings as the scan outcomes.
+- `counts.admitted` counts orders on the performance that are Fulfilled and
+  were admitted digitally.
+
+## Errors
+
+Every error has the same envelope:
+
+```json
+{ "error": "invalid", "message": "ticket_token is missing." }
+```
+
+| Status | `error` | When |
+|---|---|---|
+| `400` | `bad_request` | The body is not valid JSON |
+| `401` | `unauthorized` | Missing, unknown, re-paired or revoked device token |
+| `413` | `batch_too_large` | A batch of more than 500 scans |
+| `422` | `invalid` | A missing or malformed field (`ticket_token`, `client_scan_id`, `scanned_at`, `scans`) |
+| `422` | `pairing_failed` | A pairing code that is not valid |
+| `429` | `rate_limited` | Too many requests (below) |
+| `500` | `server_error` | An unexpected error. The detail goes to the server log and the exception notifier, never to the response. |
+
+`message` is written for an usher to read.
+
+## Rate limits
+
+| Endpoint | Limit | Counted by |
+|---|---|---|
+| `POST /pairing` | 10 a minute | Client IP address |
+| `POST /scans` and `POST /scans/batch` | 120 a minute, together | Device (several phones may share one address) |
+
+A batch upload counts as one request. Over the limit the answer is `429`:
+
+```json
+{ "error": "rate_limited", "message": "Too many requests. Wait a moment and try again." }
+```
+
+The limits use Rails' `rate_limit`, which counts in the Rails cache store.

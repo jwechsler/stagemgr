@@ -19,6 +19,9 @@ Fulfillment moves orders through specific states in the Stagemgr order lifecycle
 !!! note "Streaming and reservation-only orders"
     Orders with no In person tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. [Printing tickets](printing-tickets.md) or **Fulfill** marks them Fulfilled without sending anything to the printer. See [Admission](../productions/ticket-classes.md#admission-how-patrons-attend).
 
+!!! note "Digital ticket orders"
+    A [digital ticket](digital-tickets.md) order is fulfilled when an usher scans its QR code at the door. **Fulfill Selected** skips digital orders and says how many it skipped. **Fulfill Order** on a digital order asks first, then switches it to box office pickup and prints its tickets.
+
 !!! tip
     Only orders in **Processed** status can be fulfilled. Orders in Hold, New, or Processing states must first complete payment processing before they are eligible for fulfillment.
 
@@ -50,7 +53,7 @@ For efficiency during busy check-in periods, you can fulfill multiple orders at 
 |---------------|-------------|
 | Selection | Checkbox on each eligible order row |
 | Action | Fulfill Selected button processes all checked orders |
-| Eligibility | Only Processed orders are affected; other statuses are skipped |
+| Eligibility | Only Processed orders are affected; other statuses are skipped, and so are [digital ticket](digital-tickets.md) orders |
 | Speed | All selected orders are updated in a single operation |
 
 !!! tip

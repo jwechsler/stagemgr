@@ -108,6 +108,10 @@ Only **In person** tickets print. When you [print tickets](../house-management/p
 - An order with only Virtual or Other tickets isn't sent to the printer. It is marked **Fulfilled** automatically.
 - A mixed order prints only its In person tickets (drink tickets included), and becomes Fulfilled once they print. Its Virtual and Other purchases still appear on the printed receipt.
 
+### Must Be Picked Up at the Box Office
+
+**Default: unchecked.** Orders containing this ticket class cannot be sent as a [digital ticket](../house-management/digital-tickets.md): the patron collects them at the box office. Use it for tickets that need an ID check, such as student tickets. The same setting is on default ticket classes.
+
 ### Emails
 
 Patron emails follow the order's admission:

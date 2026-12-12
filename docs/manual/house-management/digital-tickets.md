@@ -1,0 +1,221 @@
+# Digital Tickets
+
+!!! info "Role: Box Office Staff, House Managers, Administrators"
+    Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.
+
+A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order unless someone at the box office presses **Fulfill Order** on it.
+
+Digital tickets are per order: one code admits the whole order.
+
+!!! note "The scanner app"
+    The usher scanning app is a separate release. This page describes what happens on the Stagemgr side: how orders become digital, how scanner devices are paired, and what a scan does to an order. Until your ushers have the app, see [Admitting a Digital Order at the Box Office](#admitting-a-digital-order-at-the-box-office).
+
+---
+
+## Turning Digital Tickets On for a Venue
+
+A venue offers digital tickets when a **Digital ticket** visit block applies to it. There is no separate switch.
+
+1. Go to **Options > Locations** and open the location the venue belongs to.
+2. Click **Add block**.
+3. Choose the kind **Digital ticket**, give it a title (for example "Your digital ticket") and write the text patrons see above their code, such as "Show this code on your phone at the door."
+4. Under **Applies to**, choose **All venues at** the location, or **Only** the venues that should offer digital tickets.
+5. Click **Create Visit block**.
+
+A venue can have only one digital ticket block. A block for all venues at a location conflicts with any other digital ticket block there, and two limited blocks cannot share a venue.
+
+The digital ticket block is not part of the "About your visit" list. It prints at the top of digital-ticket emails, directly under the ticket summary, so it has no position: on the location page it is listed last, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons. Orders that pick up at the box office never see it.
+
+Each venue's page shows **Digital tickets: offered**, with a link to the block, or **not offered**.
+
+To stop offering digital tickets at a venue, delete the block or change its **Applies to** so the venue is no longer included. Orders already placed as digital keep their codes.
+
+### Previewing the Email
+
+When at least one venue at the location offers digital tickets, the location's **Email preview** section adds **Preview digital confirmation** and **Preview digital reminder**. They show the email a digital-ticket patron receives, with a sample QR code. They appear only while the venue chosen in **Preview for** offers digital tickets.
+
+See [Locations](../setup/locations.md#the-digital-ticket-block).
+
+---
+
+## What Patrons See
+
+### At Checkout
+
+At a venue that offers digital tickets, the public order form asks **How would you like your tickets?**:
+
+- **Email me a digital ticket** (selected by default) -- "Show the code on your phone at the door."
+- **Pick up at the box office**
+
+The confirm page repeats the choice: "Tickets: digital ticket by email" or "Tickets: pick up at the box office". At a venue without digital tickets there is no choice, and tickets are held for pickup as usual.
+
+After a digital order is placed, the order page says the digital ticket has been emailed to the patron's address and to show its code at the door.
+
+### The Email
+
+The confirmation and reminder emails of a digital order say the digital ticket is below, in place of the "Your tickets will be waiting at the box office" sentence. Under the ticket summary they show:
+
+- The digital ticket block's title and text
+- The QR code
+- The order number with the ticket count, and for reserved seating the seats ("Order #1234 · 2 tickets · Seats C-4, C-5")
+- A link to the patron's ticket page, for when the image doesn't display
+
+If the venue no longer offers digital tickets when the email is sent, the code still appears, under the heading "Your digital ticket".
+
+### The Ticket Page
+
+The QR code and the link both open a public ticket page showing the production, the performance date and time, the order number and the name it is held under, the tickets or seats, and the code. The page also says where the ticket stands:
+
+| Message | When |
+|---------|------|
+| Ready to scan. Show this code at the door. | A digital order, Processed |
+| This ticket has already been used. | The order is Fulfilled |
+| Please see the box office for this order. | The order was switched to pickup, is on Hold or Unclaimed, or is mid-change |
+| This ticket is no longer valid. | The order was refunded, canceled, exchanged or split |
+
+Opening the ticket page never admits anyone or changes the order. Only a scan from a paired scanner device does.
+
+---
+
+## Box Office Entry
+
+When you enter an order for a performance at a digital-ticket venue, the order form has a **Tickets** choice:
+
+- **Email a digital ticket** -- "Needs the patron's email address."
+- **Pickup at box office** (selected by default)
+
+A digital order needs a real email address for the buyer. Without one, the order is refused with "A digital ticket needs an email address to send it to." Choose pickup, or add the patron's email address.
+
+Orders created without an order form, such as imports and automatic flex pass reservations, are box office pickup.
+
+---
+
+## Ticket Classes That Must Be Picked Up
+
+Some tickets must be collected in person, for example student tickets where you check ID. Tick **Must be picked up at the box office** on the [ticket class](../productions/ticket-classes.md#must-be-picked-up-at-the-box-office) (or default ticket class).
+
+An order holding any tickets of such a class cannot be digital, on the public form or at the box office. Once one of those tickets is selected, the digital choice is disabled, pickup is selected, and a line explains why: "Student tickets must be picked up at the box office, so this order cannot be a digital ticket." Stagemgr applies the same rule when the order is saved, whatever the form sends.
+
+---
+
+## Changing a Placed Order's Delivery
+
+You can switch an order between digital and pickup while it is **Hold**, **Processed** or **Unclaimed**:
+
+1. Open the order. The **Buyer** panel shows "Tickets: Digital ticket" or "Tickets: Box office pickup".
+2. Click **Add note** (or **Update Note** if the order has notes).
+3. Choose **Email a digital ticket** or **Pickup at box office** under **Tickets**.
+4. Click **Save update**.
+
+Changing the delivery does not send any email:
+
+- **Switching to digital**: the message reminds you to use **Resend Confirmation** to email the digital ticket. The patron receives the code only when you do.
+- **Switching to pickup**: the order is held at the box office, and a code already emailed no longer admits. A scan of it answers **see box office**.
+
+The choice is not offered when the venue doesn't offer digital tickets or the order holds a ticket class that must be picked up (that choice is shown disabled, with the reason).
+
+---
+
+## Fulfilling and Printing
+
+**A digital order is never printed unless someone presses Fulfill Order on it.**
+
+| Action | What it does with a digital order |
+|--------|-----------------------------------|
+| **Fulfill Selected** on the orders list | Skips it. A notice says how many digital ticket orders were skipped; "they are fulfilled by scanning at the door." Other selected orders are fulfilled as usual. |
+| **Print Tickets** on the Reports page, and the ticket labels download | Leaves it out. Digital orders are fulfilled by scanning at the door. |
+| **Fulfill Order** on the order page | Asks first: "Switch this order to box office pickup and print its tickets? The emailed QR code will no longer admit." Click **Switch and print** to switch the order to box office pickup and send its tickets to the printer. The message starts "Switched to box office pickup." |
+
+On the orders list, a digital order shows a **Digital** label next to its status.
+
+### Admitting a Digital Order at the Box Office
+
+Without a scanner device, admit a digital-ticket patron from the order page: press **Fulfill Order** and confirm **Switch and print**. The order becomes box office pickup, its tickets print, and it is marked Fulfilled with paper tickets once the printer accepts them. The patron's emailed code no longer admits after that.
+
+---
+
+## Exchanges, Splits and Add to Order
+
+- **Exchange**: the new order keeps the original's delivery choice when the new performance's venue offers digital tickets and the new tickets allow it; otherwise it is pickup. A digital new order has its own new code. The original order's code is no longer valid. Use **Resend Confirmation** on the new order if the patron needs the new code.
+- **Split**: each new order keeps the original's delivery choice and gets its own new code. The original order's code is no longer valid. Use **Resend Confirmation** on each new order to send its code.
+- **Add to Order**: the order keeps its delivery choice and its code. If the added tickets include a class that must be picked up, the order becomes box office pickup and the message says so ("Student tickets must be picked up at the box office, so this order is now box office pickup."); a code already emailed then scans as **see box office**.
+
+---
+
+## Scanner Devices
+
+!!! info "Administrators only"
+    Only administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
+
+**Navigation:** Options > Scanner devices
+
+A scanner device is one usher's phone. The list shows each device's **Name**, **State** (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was **Last seen**, and its **Scans today**.
+
+### Adding and Pairing a Device
+
+1. Click **Add device**.
+2. Enter a **Name** that tells the phones apart, for example "Lobby phone 1", and click **Add device**.
+3. The pairing page shows a QR code. Open the scanner app on the phone and scan it.
+
+The pairing code works once and expires 15 minutes after it is shown; the page gives the expiry time. It is shown only once: reloading the page does not show it again. If it expires or the page is closed first, use **Pair again**.
+
+### Pair Again
+
+**Pair again** issues a new pairing code. Use it to set up a replacement phone, or when the first code expired. If the device is already paired, Stagemgr asks first: the phone paired now stops scanning at once.
+
+### Revoking a Device
+
+**Revoke** stops the phone scanning immediately, for a lost phone or one that is leaving service. A revoked device cannot be paired again; add a new device instead. Devices are never deleted, so their scans remain in the record.
+
+### A Device's Page
+
+Click a device's name to see when it was added and by whom, when it was last seen, and its 50 most recent scans with the time, result, whether the scan was made offline, and the order.
+
+---
+
+## What a Scan Does
+
+Each scan is judged by Stagemgr against the order as it stands at that moment:
+
+| Result | When | What happens to the order |
+|--------|------|---------------------------|
+| **Admitted** | A digital order, Processed, for a performance on the day of the scan | Marked **Fulfilled**, recorded as fulfilled digitally at the scan time. Nothing prints. |
+| **Already admitted** | The order is already Fulfilled, by an earlier scan or by printing | Nothing. The usher is told when it was first admitted, and by which device or with paper tickets. |
+| **Wrong performance** | A digital order, Processed, for a performance on another day | Nothing |
+| **See box office** | The order was switched to pickup, is on Hold or Unclaimed, or cannot be admitted as it stands | Nothing. The patron is sent to the box office. |
+| **Not valid** | The code matches no order, or the order was refunded, canceled, exchanged or split | Nothing |
+
+Every scan, whatever its result, is recorded with its device and time.
+
+If two phones scan the same code at once, exactly one gets **Admitted**; the other gets **Already admitted**.
+
+A phone that loses its connection can keep scanning and upload its scans later. Uploaded scans are judged the same way, at the time the phone recorded them. When two phones admitted the same order while one was offline, the earlier scan time is kept as the fulfillment time.
+
+---
+
+## Seeing How an Order Was Fulfilled
+
+**On the order page**, under the buyer:
+
+- "Fulfilled: Digital ticket, 12/12/26 07:31pm (Lobby phone 1)" for an order admitted by a scan, with the device that admitted it
+- "Fulfilled: Paper ticket, 12/12/26 06:58pm" for an order fulfilled by printing
+- "Was fulfilled: Digital ticket" or "Was fulfilled: Paper ticket" for an **Unclaimed** order, which keeps how it had been fulfilled but not the time
+
+Orders fulfilled before digital tickets were added read "Fulfilled: Paper ticket" with no time. Orders with only virtual or other tickets, which are fulfilled without printing, show no line.
+
+When an order has been scanned, a **Door scans** panel lists its 20 most recent scans: the time, the result, the device and whether the scan was made offline.
+
+**In reports**: the order-level CSV exports ([Production Attendees](../reports/production-attendees.md) and the [Daily Receipts](../reports/daily-receipts.md) download) have two columns, **fulfilled_via** (`digital`, `paper` or blank) and **fulfilled_at**.
+
+**In analysis**: the [Ticket Revenue](../analysis/ticket-revenue.md#revenue-summary) summary has the rows **Fulfilled with paper tickets** and **Fulfilled digitally**.
+
+---
+
+## Related Pages
+
+- [Fulfilling Orders](fulfilling-orders.md)
+- [Printing Tickets](printing-tickets.md)
+- [Locations](../setup/locations.md)
+- [Ticket Classes](../productions/ticket-classes.md)
+- [Order Lifecycle](../ticketing/order-lifecycle.md)
+- [Scanner API](../developer/scanner-api.md) (for developers)

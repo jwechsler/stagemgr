@@ -67,6 +67,7 @@ detail rows with full order-level information:
 | **Amount** | Order total |
 | **Payment Method** | Specific payment method used |
 | **Transaction ID** | Payment processor reference number |
+| **fulfilled_via**, **fulfilled_at** | How and when a ticket order was fulfilled: `digital`, `paper` or blank. See [Digital Tickets](../house-management/digital-tickets.md#seeing-how-an-order-was-fulfilled) |
 
 !!! tip "Full Detail in CSV"
     The CSV download contains significantly more detail than the on-screen summary. Use the

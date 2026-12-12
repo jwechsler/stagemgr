@@ -56,6 +56,7 @@ The batch print system includes orders that meet all of the following criteria:
 | Print status | Not previously printed in a batch job |
 | Performance date | On or before the selected print date |
 | Order type | Ticket orders (not donations, memberships, or flex pass purchases) |
+| Delivery | Box office pickup. [Digital ticket](digital-tickets.md) orders are never printed in a batch; they are fulfilled by scanning at the door |
 
 Only tickets whose class has [Admission](../productions/ticket-classes.md#admission-how-patrons-attend) set to **In person** are printed:
 

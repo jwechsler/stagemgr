@@ -116,6 +116,8 @@ Scroll below the charts to see a summary table comparing both shows side-by-side
 | **Performances** | Total number of scheduled performances |
 | **Paid tickets sold** | Tickets sold through paid orders at a positive price (excludes Comp and No Revenue) |
 | **Comp tickets** | Total complimentary tickets issued |
+| **Fulfilled with paper tickets** | Tickets on orders that are Fulfilled and were fulfilled by printing. Orders fulfilled before [digital tickets](../house-management/digital-tickets.md) were added count here. |
+| **Fulfilled digitally** | Tickets on orders that are Fulfilled and were admitted by a door scan. Unclaimed orders count in neither row. |
 | **Total seats (capacity × perfs)** | Venue capacity multiplied by number of performances -- total available seat-slots |
 | **Capacity utilization** | (Paid + Comp + No Revenue) ÷ Total seats, as a percentage |
 | **Gross revenue** | Total cash collected across every settled order for this production (credit card, cash, membership, flex pass, and any other payment type), netted against refund and exchange offsets. This figure matches the gross column of the Production Sales By Performance report. |

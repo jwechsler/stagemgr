@@ -57,7 +57,7 @@ The location's address is not added to the email automatically. If patrons shoul
 | Field | Description |
 |-------|-------------|
 | **Title** | The heading patrons see above the block |
-| **Kind** | **Text** for your own copy, or **Seating and admission (built in)** (see below). Chosen when the block is created and cannot be changed afterwards. |
+| **Kind** | **Text** for your own copy, **Seating and admission (built in)**, or **Digital ticket** (see below). Chosen when the block is created and cannot be changed afterwards. |
 | **Text** | The block's content, in markdown. The editor shows a preview of how it looks in an email. Required for text blocks. |
 | **Applies to** | **All venues at** the location, or **Only** the venues you tick |
 
@@ -80,9 +80,16 @@ A location can have one block of the kind **Seating and admission (built in)**. 
 
 Give it whatever title suits you, and place it in the list like any other block.
 
+### The Digital Ticket Block
+
+A **Digital ticket** block turns on [digital tickets](../house-management/digital-tickets.md) for the venues it applies to: patrons buying for those venues can choose an emailed QR code instead of box office pickup. Its title and text print at the top of digital-ticket emails, directly above the order's QR code, and nowhere else; orders picking up at the box office never see it.
+
+- A venue can have only one digital ticket block. A block for **All venues** conflicts with any other digital ticket block at the location, and two blocks limited to some venues cannot share a venue.
+- The block has no place in the visit information order. It is listed last on the location page, marked **(Digital ticket)**, with "Shown at the top of digital-ticket emails" in place of the move buttons.
+
 ### Ordering Blocks
 
-Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown.
+Use the **↑** and **↓** buttons in a block's row to move it up or down. Patrons receive blocks in the order shown. A digital ticket block cannot be moved (see above).
 
 ### Deleting Blocks
 
@@ -98,6 +105,8 @@ Once a location has at least one venue, its page has an **Email preview** sectio
 
 When the location has more than one venue, choose one from **Preview for** first: the preview shows the blocks that apply to that venue. With only one venue, the preview uses it.
 
+When a venue at the location offers digital tickets, **Preview digital confirmation** and **Preview digital reminder** show the same emails for a digital-ticket order, with its block and a sample QR code. They appear only while the venue chosen in **Preview for** offers digital tickets.
+
 Previews use the saved blocks. Nothing is saved and no email is sent.
 
 ## What Patrons See
@@ -105,7 +114,7 @@ Previews use the saved blocks. Nothing is saved and no email is sent.
 In **confirmation and reminder emails** for an order with in-person tickets:
 
 - An **About your visit to *location name*** section, listing the blocks that apply to the performance's venue, in order. The section is left out when no block applies, and for orders with only virtual or other non-in-person tickets.
-- The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office").
+- The pickup sentence names the location's **pickup point** ("Your tickets will be waiting at the box office"). A [digital ticket](../house-management/digital-tickets.md) order instead says its digital ticket is below, followed by the digital ticket block and the QR code.
 - For a performance away from the home location, the sidebar adds **Your performance is at:** with the location's name and address.
 - The **Also playing** list shows up to three upcoming shows, picked at random from every show at the order's location (whichever company presents it), every show by the default theater or a co-production theater at any location, and every show by the order's own company. A show at a different location is labelled with that location's name.
 
