@@ -65,7 +65,7 @@ If the venue no longer offers digital tickets when the email is sent, the code s
 
 ### The Code's Public Page
 
-Scanning the QR code with an ordinary phone camera opens a public page headed "*Production name* Digital Ticket" with the production's image, when it has one, and the line "Show this code to the usher at the door." It shows no date, order number, name, seats or code, and it is the same whatever the order's status. Opening it never admits anyone or changes the order; only a scan from a paired scanner device does. A code that matches no order opens the "unavailable" page.
+Scanning the QR code with an ordinary phone camera opens a public page headed "*Production name* Digital Ticket" with the production's image, when it has one, and the line "Show the QR code in your email to the usher at the door." It shows no date, order number, name, seats or code, and it is the same whatever the order's status. Opening it never admits anyone or changes the order; only a scan from a paired scanner device does. A code that matches no order opens the "unavailable" page.
 
 ---
 

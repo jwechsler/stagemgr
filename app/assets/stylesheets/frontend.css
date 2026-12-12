@@ -578,3 +578,14 @@ del.diffmod, del.diffdel { color: #ff9999; }
     width: 4.5rem !important;
   }
 }
+
+/* Public digital ticket page (digital_tickets/show): title, production image
+   and instruction are centred on the page. */
+.digital-ticket .digital-ticket__title,
+.digital-ticket .digital-ticket__instruction {
+  text-align: center;
+}
+.digital-ticket .digital-ticket__image {
+  display: block;
+  margin: 0 auto;
+}

@@ -54,7 +54,7 @@ RSpec.describe 'Digital ticket page', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(doc.at_css('h3.digital-ticket__title').text.squish).to eq('Regular Play Digital Ticket')
-      expect(text).to include('Show this code to the usher at the door.')
+      expect(text).to include('Show the QR code in your email to the usher at the door.')
     end
 
     it 'shows nothing else about the order' do
@@ -107,7 +107,7 @@ RSpec.describe 'Digital ticket page', type: :request do
       expect(image['alt']).to eq('Regular Play')
       expect(doc.css('img').size).to eq(1)
       expect(doc.at_css('.digital-ticket').text.squish)
-        .to eq('Regular Play Digital Ticket Show this code to the usher at the door.')
+        .to eq('Regular Play Digital Ticket Show the QR code in your email to the usher at the door.')
       expect(doc.at_css('h3.digital-ticket__title').next_element).to eq(image)
     end
 
@@ -133,7 +133,7 @@ RSpec.describe 'Digital ticket page', type: :request do
       bodies = [Order::PROCESSED, Order::FULFILLED, Order::CANCELED, Order::REFUNDED].map { |s| page_for(s) }
 
       expect(bodies.map { |b| Nokogiri::HTML(b).css('.digital-ticket').text.squish }.uniq)
-        .to eq(['Regular Play Digital Ticket Show this code to the usher at the door.'])
+        .to eq(['Regular Play Digital Ticket Show the QR code in your email to the usher at the door.'])
     end
 
     it 'shows the same page for an order switched to pickup, keeping its token' do

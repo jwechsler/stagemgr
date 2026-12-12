@@ -166,7 +166,7 @@ end
 Then(/^I should see only the production and the usher line$/) do
   production_name = @order.performance.production.name
   expect(page).to have_css('.digital-ticket__title', text: "#{production_name} Digital Ticket")
-  expect(page).to have_content('Show this code to the usher at the door.')
+  expect(page).to have_content('Show the QR code in your email to the usher at the door.')
   expect(page).to have_no_content("Order ##{@order.id}")
   expect(page).to have_no_content('Digital Patron')
   expect(page).to have_no_css('img')
