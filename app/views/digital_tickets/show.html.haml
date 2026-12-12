@@ -2,12 +2,28 @@
   The public digital ticket page (DigitalTicketsController#show): what the
   QR code in the patron's email opens. It shows the production's name, its
   box office image (the production's promo image) when it has one, and a line
-  telling the patron to show the QR code in the email to the usher. Read-only.
+  telling the patron to show the QR code in the email to the usher. Once the
+  order is Fulfilled (the patron is inside) it shows the performance, a
+  checked-in line and the seats (or the general admission ticket count)
+  instead of that line. Never the patron's name or order number. Read-only.
+- production = @ticket_order.performance.production
+- checked_in = @ticket_order.fulfilled?
 .grid-x.grid-padding-x.digital-ticket
   .small-12.cell
-    %h3.digital-ticket__title #{@ticket_order.performance.production.name} Digital Ticket
-    - production = @ticket_order.performance.production
+    %h3.digital-ticket__title #{production.name} Digital Ticket
+    - if checked_in
+      %p.digital-ticket__performance= digital_ticket_performance_line(@ticket_order.performance)
     - if production.promo.attached?
       = image_tag production.decorate.promo_url(Production::MEDIUM),
                   class: 'digital-ticket__image', alt: production.name
-    %p.digital-ticket__instruction Show the QR code in your email to the usher at the door.
+    - if checked_in
+      - seating = digital_ticket_seating(@ticket_order)
+      %p.digital-ticket__checked-in You're checked in.
+      - if seating[:label].present?
+        %p.digital-ticket__seating-label= seating[:label]
+      - if seating[:seats].any?
+        %ul.digital-ticket__seats
+          - seating[:seats].each do |seat|
+            %li.digital-ticket__seat= seat
+    - else
+      %p.digital-ticket__instruction Show the QR code in your email to the usher at the door.

@@ -30,8 +30,10 @@ JSON. All times are ISO 8601 with a UTC offset, in the server's time zone.
 - **Pairing code**: issued by **Pair again** or **Add device**, valid once,
   for 15 minutes. Also stored only as a SHA-256 digest.
 - **Ticket token**: 32 URL-safe characters (`[A-Za-z0-9_-]{32}`), carried by
-  the ticket's QR code as part of a public URL (it opens a page that only says to show the code to the usher),
-  `<mount>/t/<ticket token>`. The door list gives it only as a digest.
+  the ticket's QR code as part of a public URL, `<mount>/t/<ticket token>`.
+  Before the order is Fulfilled that page only says to show the code to the
+  usher; after, it shows the performance and the seats (or the general
+  admission ticket count). The door list gives the token only as a digest.
 - `ticket_token` and `pairing_token` are filtered from the Rails request log.
 
 The tokens in the examples below are made up.
