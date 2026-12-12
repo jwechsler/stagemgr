@@ -8,6 +8,7 @@
 .grid-x.grid-padding-x
   .small-12.medium-8.cell.scanner-pairing
     %h2 Pair #{@scanner_device.name}
+    = render "pretend_time_warning"
     - expires_at = @scanner_device.pairing_expires_at.to_formatted_s(:hour_min).strip
     %p
       Open the scanner app on the phone and scan this code.

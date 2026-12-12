@@ -5,6 +5,7 @@
 
 .grid-x.grid-padding-x
   .small-12.cell
+    = render "pretend_time_warning"
     - if @scanner_devices.any?
       %table.scanner-devices
         %thead

@@ -99,9 +99,12 @@ module DigitalTicket
     end
 
     # Both are zoned instants (performance_at is parsed in Time.zone), so the
-    # difference is true elapsed time.
+    # difference is true elapsed time. DigitalTicket.pretend_time (development
+    # only) stands in for the scan time here and nowhere else: fulfilled_at
+    # and the scan log keep the real time.
     def within_admission_window?(performance)
-      (@scanned_at - performance.performance_at).abs <= ADMISSION_WINDOW
+      judged_at = DigitalTicket.pretend_time || @scanned_at
+      (judged_at - performance.performance_at).abs <= ADMISSION_WINDOW
     end
 
     # An offline scan uploaded after another phone admitted the order online:

@@ -32,6 +32,39 @@ module DigitalTicket
     ).delete_suffix('/pairing')
   end
 
+  # The moment the scanner API judges scans and builds the door list by, in
+  # place of the real clock: `scanner_pretend_time` in config/server.yml (for
+  # example "2027-02-17 13:00", read in the app's time zone), so the scanner
+  # app can be debugged against existing development orders. A frozen clock:
+  # it does not tick. Nil when the key is absent or blank, and nil (with a
+  # warning in the log) when it does not parse. In production the key is
+  # ignored whatever it says: a mis-copied config must never shift the door's
+  # clock.
+  def self.pretend_time
+    return nil if Rails.env.production?
+
+    raw = Rails.configuration.x.server_config&.[]('scanner_pretend_time')
+    return nil if raw.blank?
+
+    parse_pretend_time(raw)
+  end
+
+  # The day the door list is for: the pretend time's date when one is set.
+  def self.door_list_date
+    pretend_time&.to_date || Date.current
+  end
+
+  def self.parse_pretend_time(raw)
+    # A quoted string parses in Time.zone; YAML may also hand over a Time or Date.
+    parsed = raw.in_time_zone if raw.respond_to?(:in_time_zone)
+    Rails.logger.warn("Ignoring scanner_pretend_time #{raw.inspect}: not a date and time") if parsed.nil?
+    parsed
+  rescue ArgumentError, RangeError
+    Rails.logger.warn("Ignoring scanner_pretend_time #{raw.inspect}: not a date and time")
+    nil
+  end
+  private_class_method :parse_pretend_time
+
   # The token in a scanned +code+: a ticket page URL or a bare token. Nil for
   # anything else.
   def self.token_from(code)

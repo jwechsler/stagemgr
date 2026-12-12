@@ -6,7 +6,7 @@ module DigitalTicket
   # digest of its token: the phone digests what it scans and compares, so the
   # list never holds a usable ticket code.
   class DoorList
-    def self.for(date = Date.current)
+    def self.for(date = DigitalTicket.door_list_date)
       new(date).to_h
     end
 
@@ -14,14 +14,17 @@ module DigitalTicket
       @date = date
     end
 
+    # pretend_time appears only when DigitalTicket.pretend_time (a development
+    # setting) is set, so the app judges offline scans by it and can warn.
     def to_h
       {
         generated_at: Time.current.iso8601,
         date: @date.iso8601,
         admission_window_seconds: Scan::ADMISSION_WINDOW.to_i,
+        pretend_time: DigitalTicket.pretend_time&.iso8601,
         performances: performances.map { |performance| performance_entry(performance) },
         tickets: orders.map { |order| ticket_entry(order) }
-      }
+      }.compact
     end
 
     private

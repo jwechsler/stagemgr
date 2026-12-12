@@ -351,6 +351,7 @@ scripts `yield :js` adds.
 | `resourced_default_runtime_minutes` | Assumed running time when `productions.running_time` is blank |
 | `calendar_display.warning_at`, `calendar_display.critical_at` | Calendar heatmap thresholds, as a percentage of seats remaining |
 | `allowed_order_task_suppressions` | Which order tasks a payment type may suppress |
+| `scanner_pretend_time` | Development only: a date and time (`"2027-02-17 13:00"`, app time zone) the scanner API treats as a frozen "now" for scans and the door list. Ignored in production. See [Scanner API](scanner-api.md#development-a-pretend-time-for-the-scanner) |
 
 ### Reports and storage
 

@@ -238,6 +238,57 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
       end
     end
 
+    describe 'the pretend time warning' do
+      let(:pretend) { Time.zone.local(2027, 2, 17, 13, 0) }
+      let(:warning_text) { 'Scanner clock is set to 02/17/2027 1:00PM (development setting).' }
+
+      def warning
+        Nokogiri::HTML(response.body).css('.callout.warning').find do |callout|
+          callout.text.include?('Scanner clock is set to')
+        end
+      end
+
+      context 'when a pretend time is set' do
+        before { allow(DigitalTicket).to receive(:pretend_time).and_return(pretend) }
+
+        it 'warns on the index with the date and time' do
+          get :index
+
+          expect(warning).to be_present
+          expect(warning.text.squish).to include(warning_text)
+        end
+
+        it 'warns on the pairing page with the date and time' do
+          post :pair, params: { id: device.id }
+
+          expect(response).to have_http_status(:ok)
+          expect(warning).to be_present
+          expect(warning.text.squish).to include(warning_text)
+        end
+
+        it 'warns on the pairing page shown after creating a device' do
+          post :create, params: { scanner_device: { name: 'Lobby phone' } }
+
+          expect(warning.text.squish).to include(warning_text)
+        end
+      end
+
+      context 'when no pretend time is set' do
+        it 'does not warn on the index' do
+          get :index
+
+          expect(response.body).not_to include('Scanner clock is set to')
+        end
+
+        it 'does not warn on the pairing page' do
+          post :pair, params: { id: device.id }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include('Scanner clock is set to')
+        end
+      end
+    end
+
     describe 'routes' do
       it 'has no destroy route' do
         expect { delete :destroy, params: { id: device.id } }.to raise_error(ActionController::UrlGenerationError)

@@ -85,6 +85,26 @@ RSpec.describe 'Scanner API v1', type: :request do
     end
   end
 
+  describe 'GET /status pretend_time' do
+    it 'is null when no pretend time is set' do
+      get "#{api}/status", headers: auth, as: :json
+
+      expect(json).to have_key('pretend_time')
+      expect(json['pretend_time']).to be_nil
+    end
+
+    it 'is the pretend time as ISO 8601 when one is set' do
+      pretend = Time.zone.local(2027, 2, 17, 13, 0)
+      allow(DigitalTicket).to receive(:pretend_time).and_return(pretend)
+
+      get "#{api}/status", headers: auth, as: :json
+
+      expect(json['pretend_time']).to eq(pretend.iso8601)
+      expect_zoned_time(json['pretend_time'])
+      expect(Time.iso8601(json['server_time'])).to eq(Time.current)
+    end
+  end
+
   describe 'POST /pairing' do
     let(:unpaired) { FactoryBot.create(:scanner_device) }
     let!(:code) { unpaired.issue_pairing_code! }
@@ -321,6 +341,28 @@ RSpec.describe 'Scanner API v1', type: :request do
       expect(json['admission_window_seconds']).to eq(5400)
       entry = json['tickets'].find { |ticket| ticket['order_id'] == order.id }
       expect(Time.iso8601(entry['performance_at'])).to eq(order.performance.performance_at)
+    end
+
+    it "is the pretend time's day and carries pretend_time when one is set" do
+      pretend_date = door_date + 90.days
+      pretend = Time.zone.local(pretend_date.year, pretend_date.month, pretend_date.day, 13)
+      pretend_order = door_order(date: pretend_date)
+      today_order = door_order(date: door_date)
+      allow(DigitalTicket).to receive(:pretend_time).and_return(pretend)
+
+      get "#{api}/door_list", headers: auth, as: :json
+
+      expect(json['date']).to eq(pretend_date.iso8601)
+      expect(json['pretend_time']).to eq(pretend.iso8601)
+      order_ids = json['tickets'].pluck('order_id')
+      expect(order_ids).to include(pretend_order.id)
+      expect(order_ids).not_to include(today_order.id)
+    end
+
+    it 'has no pretend_time key when none is set' do
+      get "#{api}/door_list", headers: auth, as: :json
+
+      expect(json).not_to have_key('pretend_time')
     end
 
     it 'requires authentication' do

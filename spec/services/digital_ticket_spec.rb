@@ -54,6 +54,64 @@ RSpec.describe DigitalTicket do
     end
   end
 
+  # A development-only frozen "now" for the scanner API, read from
+  # config/server.yml. The tracked example's test block leaves it unset.
+  describe '.pretend_time' do
+    def with_pretend_key(value)
+      config = Rails.configuration.x.server_config.merge('scanner_pretend_time' => value)
+      allow(Rails.configuration.x).to receive(:server_config).and_return(config)
+    end
+
+    it 'is nil when the key is absent' do
+      expect(Rails.configuration.x.server_config).not_to have_key('scanner_pretend_time')
+      expect(described_class.pretend_time).to be_nil
+    end
+
+    it 'is nil when the key is blank' do
+      with_pretend_key('  ')
+
+      expect(described_class.pretend_time).to be_nil
+    end
+
+    it 'is that moment in the app time zone for a valid date and time' do
+      with_pretend_key('2027-02-17 13:00')
+
+      pretend = described_class.pretend_time
+
+      expect(pretend).to eq(Time.zone.local(2027, 2, 17, 13, 0))
+      expect(pretend.time_zone).to eq(Time.zone)
+    end
+
+    it 'is nil and logs a warning for a value that does not parse, without raising' do
+      with_pretend_key('not a time')
+      allow(Rails.logger).to receive(:warn)
+
+      expect(described_class.pretend_time).to be_nil
+      expect(Rails.logger).to have_received(:warn).with(/scanner_pretend_time.*not a time/)
+    end
+
+    it 'is nil in production even for a valid date and time' do
+      with_pretend_key('2027-02-17 13:00')
+      allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new('production'))
+
+      expect(described_class.pretend_time).to be_nil
+    end
+  end
+
+  describe '.door_list_date' do
+    it 'is today when no pretend time is set' do
+      travel_to(Time.zone.local(2026, 12, 11, 23, 30)) do
+        expect(described_class.door_list_date).to eq(Date.new(2026, 12, 11))
+      end
+    end
+
+    it 'is the pretend date when a pretend time is set' do
+      allow(described_class).to receive(:pretend_time).and_return(Time.zone.local(2027, 2, 17, 13, 0))
+
+      expect(described_class.door_list_date).to eq(Date.new(2027, 2, 17))
+    end
+  end
+
   describe '.token_from' do
     it 'takes a bare token' do
       expect(described_class.token_from(token)).to eq(token)

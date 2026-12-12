@@ -99,9 +99,13 @@ gets `422`:
 {
   "device": { "id": 7, "name": "Lobby phone 1" },
   "server_time": "2026-12-12T18:02:40-06:00",
-  "api_version": 1
+  "api_version": 1,
+  "pretend_time": null
 }
 ```
+
+`pretend_time` is the ISO 8601 time the server is pretending it is while the
+development setting below is set, otherwise `null`.
 
 Every authenticated request records when the device was last seen (at most
 once a minute).
@@ -319,6 +323,35 @@ the phone apply the same 90-minute rule as a live scan. `200`:
   `see_box_office` or `not_valid`, with the same meanings as the scan outcomes.
 - `counts.admitted` counts orders on the performance that are Fulfilled and
   were admitted digitally.
+- `pretend_time` (ISO 8601 with offset) is added while the development
+  setting below is set, and the list is then for that day; otherwise the key
+  is absent.
+
+## Development: a pretend time for the scanner
+
+To debug the scanner app against existing development orders, set
+`scanner_pretend_time` in the `development:` block of `config/server.yml` to
+a date and time, read in the app's time zone:
+
+```yaml
+scanner_pretend_time: "2027-02-17 13:00"
+```
+
+The scanner API then behaves as if it were always that moment. The clock is
+frozen: it does not tick. A value that does not parse is ignored, with a
+warning in the log. Production ignores the key whatever it says.
+
+While it is set:
+
+- Scans are judged against the pretend time: an order for a performance
+  within 90 minutes of it is admitted, and one for another performance is
+  `wrong_performance`. Every other outcome is unchanged.
+- `fulfilled_at` and the scan log keep the real scan time.
+- `GET /door_list` is the pretend time's day and carries `pretend_time`. A
+  client should judge offline scans against `pretend_time`, not its own
+  clock, when the door list carries it.
+- `GET /status` answers the pretend time in `pretend_time`.
+- Admin → Scanner devices and the pairing page show a warning.
 
 ## Errors
 

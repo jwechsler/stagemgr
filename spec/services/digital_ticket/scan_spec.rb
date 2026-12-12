@@ -335,4 +335,91 @@ RSpec.describe DigitalTicket::Scan do
       expect(outcome.message).to include('Ticket is for another performance')
     end
   end
+
+  # A development setting: DigitalTicket.pretend_time stands in for the scan
+  # time when judging the admission window, and nowhere else.
+  describe 'with a pretend time set' do
+    let(:pretend_date) { door_date + 90.days }
+    let(:pretend_order) { door_order(date: pretend_date) }
+    let(:pretend_curtain) { pretend_order.performance.performance_at }
+
+    def pretend_it_is(time)
+      allow(DigitalTicket).to receive(:pretend_time).and_return(time)
+    end
+
+    it 'admits an order months from the real clock but within 90 minutes of the pretend time' do
+      pretend_it_is(pretend_curtain - 30.minutes)
+      expect((pretend_curtain - Time.current).abs).to be > 60.days
+
+      outcome = scan(pretend_order.ticket_token)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      pretend_order.reload
+      expect(pretend_order.status).to eq(Order::FULFILLED)
+      expect(pretend_order.fulfilled_via).to eq('digital')
+      expect(pretend_order.fulfilled_at).to eq(door_noon)
+      expect(outcome.ticket_scan.scanned_at).to eq(door_noon)
+    end
+
+    it 'admits a scan exactly 90 minutes from the pretend time' do
+      pretend_it_is(pretend_curtain - 90.minutes)
+
+      expect(scan(pretend_order.ticket_token).result).to eq(TicketScan::ADMITTED)
+      expect(pretend_order.reload.status).to eq(Order::FULFILLED)
+    end
+
+    it 'refuses a scan 91 minutes from the pretend time and leaves the order Processed' do
+      pretend_it_is(pretend_curtain + 91.minutes)
+
+      expect(scan(pretend_order.ticket_token).result).to eq(TicketScan::WRONG_PERFORMANCE)
+      expect(pretend_order.reload.status).to eq(Order::PROCESSED)
+      expect(pretend_order.fulfilled_at).to be_nil
+    end
+
+    it 'refuses an order for the real current time while a far-away pretend time is set' do
+      order = door_order
+      expect((order.performance.performance_at - Time.current).abs).to be <= described_class::ADMISSION_WINDOW
+      pretend_it_is(door_noon + 60.days)
+
+      expect(scan(order.ticket_token).result).to eq(TicketScan::WRONG_PERFORMANCE)
+      expect(order.reload.status).to eq(Order::PROCESSED)
+    end
+
+    it 'judges an offline scan by the pretend time too, keeping the phone time as fulfilled_at' do
+      pretend_it_is(pretend_curtain)
+      earlier = door_noon - 1.hour
+
+      outcome = scan(pretend_order.ticket_token, offline: true, scanned_at: earlier)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      expect(pretend_order.reload.fulfilled_at).to eq(earlier)
+      expect(outcome.ticket_scan.scanned_at).to eq(earlier)
+    end
+
+    it 'still answers an already admitted order as already admitted' do
+      pretend_it_is(pretend_curtain)
+      scan(pretend_order.ticket_token)
+
+      outcome = scan(pretend_order.ticket_token, with: other_device)
+
+      expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
+      expect(outcome.to_h).to include(first_admitted_via: 'digital', first_admitted_by: 'North Door')
+    end
+
+    it 'still refuses a refunded order as not valid' do
+      pretend_it_is(pretend_curtain)
+      pretend_order.update_column(:status, Order::REFUNDED)
+
+      expect(scan(pretend_order.ticket_token).result).to eq(TicketScan::NOT_VALID)
+      expect(pretend_order.reload.status).to eq(Order::REFUNDED)
+    end
+
+    it 'still sends an order switched to pickup to the box office' do
+      pretend_it_is(pretend_curtain)
+      pretend_order.switch_to_pickup!
+
+      expect(scan(pretend_order.ticket_token).result).to eq(TicketScan::SEE_BOX_OFFICE)
+      expect(pretend_order.reload.status).to eq(Order::PROCESSED)
+    end
+  end
 end

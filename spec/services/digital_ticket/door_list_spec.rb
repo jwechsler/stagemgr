@@ -97,4 +97,41 @@ RSpec.describe DigitalTicket::DoorList do
     expect(list[:tickets].size).to eq(3)
     expect(three).to eq(one)
   end
+
+  describe 'with a pretend time set' do
+    let(:pretend_date) { door_date + 90.days }
+    let(:pretend_time) { Time.zone.local(pretend_date.year, pretend_date.month, pretend_date.day, 13) }
+
+    before { allow(DigitalTicket).to receive(:pretend_time).and_return(pretend_time) }
+
+    it "is the pretend date's list, leaving out the real today's" do
+      pretend_performance = door_performance(regular_production, date: pretend_date)
+      pretend_order = door_order(performance: pretend_performance)
+      today_order = door_order(performance: performance)
+
+      result = described_class.for
+
+      expect(result[:date]).to eq(pretend_date.iso8601)
+      expect(result[:tickets].pluck(:order_id)).to include(pretend_order.id)
+      expect(result[:tickets].pluck(:order_id)).not_to include(today_order.id)
+      expect(result[:performances].pluck(:id)).to include(pretend_performance.id)
+      expect(result[:performances].pluck(:id)).not_to include(performance.id)
+    end
+
+    it 'carries the pretend time as ISO 8601' do
+      result = described_class.for
+
+      expect(result[:pretend_time]).to eq(pretend_time.iso8601)
+      expect(Time.iso8601(result[:pretend_time])).to eq(pretend_time)
+    end
+  end
+
+  it 'has no pretend_time key and is for today when no pretend time is set' do
+    expect(DigitalTicket.pretend_time).to be_nil
+
+    result = described_class.for
+
+    expect(result).not_to have_key(:pretend_time)
+    expect(result[:date]).to eq(Date.current.iso8601)
+  end
 end
