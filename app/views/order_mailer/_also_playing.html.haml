@@ -12,7 +12,7 @@
     production.venue&.location_id == location.id
   end
 - if entries.any?
-  %h6= all_at_location ? "Also playing at #{location.name}…" : 'Also playing…'
+  %h6= all_at_location ? "Also playing at #{location.name_in_sentence}…" : 'Also playing…'
 - entries.each do |entry|
   %table.spacer
     %tr
@@ -48,7 +48,7 @@
           %br
           - entry_location = entry.venue&.location
           - if entry_location && entry_location != location
-            %span.producing_company at #{entry_location.name}
+            %span.producing_company at #{entry_location.name_in_sentence}
             %br
           .slug
             - if entry.now_playing?

@@ -560,4 +560,24 @@ RSpec.describe Admin::LocationsController, type: :controller do
       Rails.application.routes.recognize_path("/admin/locations/#{location.id}", method: :delete)
     end.to raise_error(ActionController::RoutingError)
   end
+
+  describe 'a location whose stored name opens with a lower-case article' do
+    before do
+      location.update!(name: 'the Annex')
+      allow(controller).to receive(:current_user).and_return(admin_user)
+    end
+
+    it 'capitalises the article in the index table' do
+      get :index
+
+      expect(response.body).to include('>The Annex<')
+      expect(response.body).not_to include('>the Annex<')
+    end
+
+    it 'capitalises the article in the show heading' do
+      get :show, params: { id: location.id }
+
+      expect(response.body).to include('<h2>The Annex</h2>')
+    end
+  end
 end

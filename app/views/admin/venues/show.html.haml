@@ -5,7 +5,7 @@
 
 %p
   %strong Location:
-  = link_to @venue.location.name, admin_location_path(@venue.location)
+  = link_to @venue.location.standalone_name, admin_location_path(@venue.location)
 
 - if @venue.external?
   = render "shared/components/callout", variant: "primary" do

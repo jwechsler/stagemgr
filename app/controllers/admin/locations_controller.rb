@@ -66,7 +66,7 @@ class Admin::LocationsController < Admin::ApplicationController
   def saved_notice(notice, previous_home)
     return notice unless previous_home && previous_home != @location && @location.home?
 
-    "#{notice} Home location moved from #{previous_home.name} to #{@location.name}."
+    "#{notice} Home location moved from #{previous_home.name_in_sentence} to #{@location.name_in_sentence}."
   end
 
   def render_email_preview(kind, digital)

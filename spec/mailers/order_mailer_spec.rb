@@ -134,6 +134,20 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(text).not_to include('Seating and Admission')
       end
 
+      ['The Annex', 'the Annex'].each do |stored|
+        it "reads a location stored as #{stored.inspect} as 'the Annex' mid-sentence and 'The Annex' at sentence start" do
+          the_annex = FactoryBot.create(:location, name: stored, street_address: '9 Article Ave',
+                                                   pickup_point: 'front desk')
+          order = processed_order_for(production_at(FactoryBot.create(:venue, location: the_annex),
+                                                    name: 'Article Play'))
+          mail = OrderMailer.ticket_confirmation(order)
+
+          expect(visit_section(mail)).to start_with('About your visit to the Annex')
+          expect(mail.body.decoded).to include("<p class='visit-address'>The Annex is located at " \
+                                               '<strong>9 Article Ave</strong>.</p>')
+        end
+      end
+
       it 'uses the other location name, blocks and pickup point for a venue there' do
         mail = OrderMailer.ticket_confirmation(annex_order)
         section = visit_section(mail)
@@ -328,6 +342,18 @@ RSpec.describe OrderMailer, type: :mailer do
 
         expect(text).not_to include('About your visit')
         expect(text).not_to include('See you at the theater!')
+      end
+
+      it 'reads a location stored as "The Annex" as "the Annex" mid-sentence and "The Annex" at sentence start' do
+        the_annex = FactoryBot.create(:location, name: 'The Annex', street_address: '9 Article Ave',
+                                                 pickup_point: 'front desk')
+        order = processed_order_for(production_at(FactoryBot.create(:venue, location: the_annex),
+                                                  name: 'Article Play'))
+        mail = OrderMailer.performance_reminder(order, nil, nil, true)
+
+        expect(visit_section(mail)).to start_with('About your visit to the Annex')
+        expect(mail.body.decoded).to include("<p class='visit-address'>The Annex is located at " \
+                                             '<strong>9 Article Ave</strong>.</p>')
       end
 
       it 'uses the other location name, blocks and pickup point for a venue there' do

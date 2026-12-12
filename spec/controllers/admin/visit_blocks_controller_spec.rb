@@ -411,4 +411,17 @@ RSpec.describe Admin::VisitBlocksController, type: :controller do
       expect(order_at(location)).to eq(['Parking help', 'Bar menu'])
     end
   end
+
+  describe 'a location whose stored name opens with a capital article' do
+    before do
+      location.update!(name: 'The Annex')
+      allow(controller).to receive(:current_user).and_return(admin_user)
+    end
+
+    it 'lower-cases the article in the all-venues label' do
+      get :new, params: { location_id: location.id }
+
+      expect(response.body).to include('All venues at the Annex')
+    end
+  end
 end

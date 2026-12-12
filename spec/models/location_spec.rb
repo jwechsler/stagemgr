@@ -199,4 +199,53 @@ RSpec.describe Location, type: :model do
       expect { location.destroy! }.to change(VisitBlock, :count).by(-2)
     end
   end
+
+  describe 'name in running text' do
+    {
+      'The Annex' => ['the Annex', 'The Annex'],
+      'the Annex' => ['the Annex', 'The Annex'],
+      'THE Annex' => ['the Annex', 'The Annex'],
+      'A Red Orchid Theatre' => ['a Red Orchid Theatre', 'A Red Orchid Theatre'],
+      'an Old Barn' => ['an Old Barn', 'An Old Barn']
+    }.each do |stored, (in_sentence, standalone)|
+      it "reads #{stored.inspect} as #{in_sentence.inspect} mid-sentence and #{standalone.inspect} standalone" do
+        location = Location.new(name: stored)
+
+        expect(location.name_in_sentence).to eq(in_sentence)
+        expect(location.standalone_name).to eq(standalone)
+      end
+    end
+
+    ['Theater Wit', 'Annex Hall', 'Theatre Aspen', 'Andersonville Hall', 'Thé Annex'].each do |stored|
+      it "returns #{stored.inspect} unchanged from both" do
+        location = Location.new(name: stored)
+
+        expect(location.name_in_sentence).to eq(stored)
+        expect(location.standalone_name).to eq(stored)
+      end
+    end
+
+    it 'treats a name that is only an article as an article' do
+      location = Location.new(name: 'The')
+
+      expect(location.name_in_sentence).to eq('the')
+      expect(location.standalone_name).to eq('The')
+    end
+
+    it 'returns a blank name as is' do
+      expect(Location.new(name: nil).name_in_sentence).to be_nil
+      expect(Location.new(name: '').standalone_name).to eq('')
+    end
+
+    it 'leaves name and to_s as stored' do
+      location = Location.new(name: 'the Annex')
+
+      expect(location.name).to eq('the Annex')
+      expect(location.to_s).to eq('the Annex')
+    end
+
+    it 'keeps the article helper private' do
+      expect(Location.private_method_defined?(:with_leading_article)).to be(true)
+    end
+  end
 end

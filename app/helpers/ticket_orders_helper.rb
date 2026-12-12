@@ -50,7 +50,7 @@ module TicketOrdersHelper
     info = visit_information(order)
     location = info.location
     if away_location?(location)
-      lead = "at the #{info.pickup_point} at #{location.name}"
+      lead = "at the #{info.pickup_point} at #{location.name_in_sentence}"
       lead += ", #{location.full_address}" if location.full_address.present?
       [lead, location.pickup_window_text.presence].compact.join(' ')
     else
@@ -67,7 +67,7 @@ module TicketOrdersHelper
   def in_person_sales_place(order)
     location = visit_information(order).location
     name, address = if away_location?(location)
-                      [location.name, location.full_address]
+                      [location.name_in_sentence, location.full_address]
                     else
                       ['our theater', theater_info.full_address]
                     end

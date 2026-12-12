@@ -28,7 +28,7 @@ A venue at any other location counts as **external**. On the public now-playing 
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| **Name** | Yes | The building's name, as patrons see it ("About your visit to *name*"). Must be unique. |
+| **Name** | Yes | The building's name, as patrons see it ("About your visit to *name*"). Must be unique. A leading "A", "An" or "The" is shown in lower case in the middle of a sentence ("About your visit to the Annex") and capitalised at the start of a sentence, in tables and where the name stands alone, however it was typed. |
 | **Street address** | No | The street line of the address |
 | **City, state and ZIP** | No | The second line of the address |
 | **Pickup point** | Yes | Where tickets wait, as it reads in "Your tickets will be waiting at the ___". Defaults to "box office". |

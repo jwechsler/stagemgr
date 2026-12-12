@@ -5,6 +5,9 @@
 class Location < ApplicationRecord
   include TextSanitizable
 
+  # First words whose case follows where the name appears (see name_in_sentence).
+  LEADING_ARTICLES = %w[a an the].freeze
+
   before_validation :scrub_string_attributes
 
   has_many :venues, dependent: :restrict_with_error
@@ -33,7 +36,30 @@ class Location < ApplicationRecord
     name
   end
 
+  # The name as it reads mid-sentence: a leading article is lower-cased
+  # ("About your visit to the Annex"). The rest of the name is left as stored.
+  def name_in_sentence
+    with_leading_article(&:downcase)
+  end
+
+  # The name as it reads alone or at the start of a sentence: a leading
+  # article is capitalised ("The Annex is located at ...").
+  def standalone_name
+    with_leading_article(&:capitalize)
+  end
+
   private
+
+  # Rewrites the first word of the name with the block when that word is an
+  # article; any other name comes back unchanged.
+  def with_leading_article
+    return name if name.blank?
+
+    first_word, rest = name.split(/(?=\s)/, 2)
+    return name unless LEADING_ARTICLES.include?(first_word.downcase)
+
+    "#{yield(first_word)}#{rest}"
+  end
 
   # Ticking home on this location moves it here from any other.
   def clear_other_homes

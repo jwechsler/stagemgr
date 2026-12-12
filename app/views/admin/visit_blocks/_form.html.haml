@@ -22,7 +22,7 @@
         %legend Applies to
         - if venues.any?
           = f.radio_button :venue_scope, VisitBlock::ALL_VENUES
-          = f.label :venue_scope, "All venues at #{location.name}", value: VisitBlock::ALL_VENUES
+          = f.label :venue_scope, "All venues at #{location.name_in_sentence}", value: VisitBlock::ALL_VENUES
           %br
           = f.radio_button :venue_scope, VisitBlock::SOME_VENUES
           = f.label :venue_scope, "Only:", value: VisitBlock::SOME_VENUES
@@ -33,7 +33,7 @@
               %br
         - else
           %p
-            #{location.name} has no venues yet. This block will apply to venues added
+            #{location.standalone_name} has no venues yet. This block will apply to venues added
             to it later.
         = f.error :venues
 

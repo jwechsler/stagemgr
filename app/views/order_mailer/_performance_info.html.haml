@@ -10,9 +10,10 @@
 - visit = visit_information(order)
 - if order.attends_in_person? && visit.section?
   - location = visit.location
-  %h4 About your visit to #{location.name}
+  %h4 About your visit to #{location.name_in_sentence}
   - if location.street_address.present?
-    %p.visit-address= safe_join(["#{location.name} is located at ", content_tag(:strong, location.street_address), '.'])
+    - lead = "#{location.standalone_name} is located at "
+    %p.visit-address= safe_join([lead, content_tag(:strong, location.street_address), '.'])
   - visit.blocks.each do |block|
     = render partial: 'visit_block', locals: { order: order, location: location, block: block }
 

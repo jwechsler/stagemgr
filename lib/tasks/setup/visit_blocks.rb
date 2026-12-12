@@ -39,13 +39,13 @@ module Setup
       location = home_location
 
       if location.visit_blocks.exists?
-        say "  exists   #{location.name} already has visit blocks (left unchanged)"
+        say "  exists   #{location.standalone_name} already has visit blocks (left unchanged)"
         return :skipped
       end
 
       create_blocks(location, entries)
       say "setup:visit_blocks: created #{entries.size} visit #{entries.size == 1 ? 'block' : 'blocks'} " \
-          "for #{location.name} from #{relative(file)}."
+          "for #{location.name_in_sentence} from #{relative(file)}."
       :created
     end
 
@@ -126,7 +126,7 @@ module Setup
       missing = names.reject { |name| venues.any? { |venue| venue.name.casecmp?(name) } }
       return venues if missing.empty?
 
-      raise Error, "'#{entry['title']}' names #{missing.join(', ')}, not a venue at #{location.name}."
+      raise Error, "'#{entry['title']}' names #{missing.join(', ')}, not a venue at #{location.name_in_sentence}."
     end
 
     def relative(path)

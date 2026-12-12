@@ -60,7 +60,7 @@
 
       - if order_location && !order_location.home?
         %p Your performance is at:
-        %p= order_location.name
+        %p= order_location.standalone_name
         - if order_location.full_address.present?
           %p= order_location.full_address
       - elsif theater_info.full_address.present?
