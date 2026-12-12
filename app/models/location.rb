@@ -48,7 +48,23 @@ class Location < ApplicationRecord
     with_leading_article(&:capitalize)
   end
 
+  # True when other_name is this location's name once whitespace, case and a
+  # leading article are ignored ("The Annex" is named like "annex"). Lets a
+  # caller skip repeating a company name that is also the location's name.
+  # A blank other_name never matches.
+  def named_like?(other_name)
+    return false if other_name.blank? || name.blank?
+
+    comparable_name(name) == comparable_name(other_name)
+  end
+
   private
+
+  # Name for comparison: stripped, down-cased, without a leading article.
+  def comparable_name(text)
+    first_word, rest = text.strip.downcase.split(/\s+/, 2)
+    LEADING_ARTICLES.include?(first_word) && rest ? rest.strip : text.strip.downcase
+  end
 
   # Rewrites the first word of the name with the block when that word is an
   # article; any other name comes back unchanged.

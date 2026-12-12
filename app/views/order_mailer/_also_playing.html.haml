@@ -5,7 +5,8 @@
   a location where a Default or Co-production theater has a current or
   upcoming show. The heading names the location
   only when every show listed is there (a festival does not count against it);
-  a show elsewhere says where it is. Nothing renders when there is nothing to
+  a show elsewhere says where it is, unless the location is named like the
+  producing company ("Theater Wit" at Theater Wit). Nothing renders when there is nothing to
   list.
 :ruby
   location = Production.upcoming_location_for(order)
@@ -49,7 +50,7 @@
           %span.producing_company= entry.theater.name
           %br
           - entry_location = entry.venue&.location
-          - if entry_location && entry_location != location
+          - if entry_location && entry_location != location && !entry_location.named_like?(entry.theater.name)
             %span.producing_company at #{entry_location.name_in_sentence}
             %br
           .slug

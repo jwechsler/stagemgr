@@ -723,6 +723,42 @@ RSpec.describe OrderMailer, type: :mailer do
         expect(text).to include("at #{annex.name}")
       end
 
+      describe 'where the producing theater is named like the location' do
+        let(:same_named_location) { FactoryBot.create(:location, name: 'The House Theater') }
+        let(:same_named_venue) { FactoryBot.create(:venue, location: same_named_location) }
+
+        # The text of the one sidebar cell that carries the production's name.
+        def entry_text(mail, production_name)
+          cell = Nokogiri::HTML(mail.body.decoded).css('td.panel').find do |td|
+            td.css('.production_name').text.squish == production_name
+          end
+          cell&.text.to_s.squish
+        end
+
+        it 'omits the location line for the default theater at a location of the same name' do
+          annex_order
+          eligible_production(name: 'Own Name Play', theater: house, venue: same_named_venue)
+
+          text = entry_text(OrderMailer.ticket_confirmation(annex_order), 'Own Name Play')
+
+          expect(text).to include('Own Name Play')
+          expect(text.scan('House Theater').size).to eq(1)
+          expect(text).not_to include(' at ')
+        end
+
+        it 'still says where a differently named company plays at that location' do
+          annex_order
+          eligible_production(name: 'Own Name Play', theater: house, venue: same_named_venue)
+          other = FactoryBot.create(:theater, name: 'Other Company')
+          eligible_production(name: 'Guest Play', theater: other, venue: same_named_venue)
+
+          text = entry_text(OrderMailer.ticket_confirmation(annex_order), 'Guest Play')
+
+          expect(text).to include('Other Company')
+          expect(text).to include("at #{same_named_location.name_in_sentence}")
+        end
+      end
+
       it 'renders nothing, not even the heading, when there is nothing to list' do
         text = body_text(OrderMailer.ticket_confirmation(regular_order))
 

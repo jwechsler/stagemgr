@@ -248,4 +248,48 @@ RSpec.describe Location, type: :model do
       expect(Location.private_method_defined?(:with_leading_article)).to be(true)
     end
   end
+
+  describe '#named_like?' do
+    let(:location) { Location.new(name: 'Theater Wit') }
+
+    it 'is true for the same name' do
+      expect(location.named_like?('Theater Wit')).to be(true)
+    end
+
+    it 'ignores case' do
+      expect(location.named_like?('theater WIT')).to be(true)
+    end
+
+    it 'ignores surrounding whitespace on either side' do
+      expect(location.named_like?('Theater Wit ')).to be(true)
+      expect(Location.new(name: 'Theater Wit ').named_like?('Theater Wit')).to be(true)
+    end
+
+    it 'ignores a leading article on the other name' do
+      expect(Location.new(name: 'Annex').named_like?('The Annex')).to be(true)
+    end
+
+    it 'ignores a leading article on the location name' do
+      expect(Location.new(name: 'The Annex').named_like?('Annex')).to be(true)
+      expect(Location.new(name: 'an Annex').named_like?('the Annex')).to be(true)
+    end
+
+    it 'is false for different names' do
+      expect(location.named_like?('Second City')).to be(false)
+    end
+
+    it 'is false for a blank other name' do
+      expect(location.named_like?(nil)).to be(false)
+      expect(location.named_like?('  ')).to be(false)
+    end
+
+    it 'is false when the location name is blank' do
+      expect(Location.new(name: nil).named_like?('Theater Wit')).to be(false)
+    end
+
+    it 'is false when a name only starts with the other' do
+      expect(location.named_like?('Theater Wit Studio')).to be(false)
+      expect(Location.new(name: 'Theater Wit Studio').named_like?('Theater Wit')).to be(false)
+    end
+  end
 end
