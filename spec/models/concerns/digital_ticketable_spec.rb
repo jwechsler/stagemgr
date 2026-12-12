@@ -121,6 +121,72 @@ RSpec.describe DigitalTicketable do
 
       expect(order.reload.digital_ticket).to be true
     end
+
+    context 'when the order was already saved' do
+      let!(:block) { offer_digital_tickets }
+
+      def saved_digital_order
+        unsaved_order(digital_ticket: true).tap(&:save!)
+      end
+
+      it 'keeps digital and its token after the venue block is destroyed' do
+        order = saved_digital_order
+        token = order.ticket_token
+        block.destroy!
+
+        order.save!
+
+        expect(order.reload.digital_ticket).to be true
+        expect(order.ticket_token).to eq(token)
+      end
+
+      it 'keeps digital and its token after the block is narrowed to another venue' do
+        order = saved_digital_order
+        token = order.ticket_token
+        other_venue = FactoryBot.create(:venue, location: venue.location)
+        block.update!(venues: [other_venue])
+
+        order.save!
+
+        expect(order.reload.digital_ticket).to be true
+        expect(order.ticket_token).to eq(token)
+      end
+
+      it 'leaves a pickup order as pickup when switched to digital at a venue without a block' do
+        order = unsaved_order(digital_ticket: false).tap(&:save!)
+        block.destroy!
+
+        order.digital_ticket = true
+        order.save!
+
+        expect(order.reload.digital_ticket).to be false
+      end
+
+      it 'becomes pickup when moved to a performance at a venue without digital tickets' do
+        order = saved_digital_order
+        other_venue = FactoryBot.create(:venue, location: FactoryBot.create(:location, name: 'Annex'))
+        other_performance = FactoryBot.create(:performance,
+                                              production: FactoryBot.create(:production, venue: other_venue))
+        other_class = other_performance.ticket_class_allocations.map(&:ticket_class).find(&:admission_in_person?)
+
+        order.performance = other_performance
+        order.ticket_line_items.each { |li| li.ticket_class = other_class }
+        order.save!
+
+        expect(order.reload.digital_ticket).to be false
+      end
+
+      it 'becomes pickup when it gains a pickup-only ticket class, block still present' do
+        order = saved_digital_order
+        pickup_class = extra_class('DTPICK2', requires_pickup: true)
+        order.performance.reload
+        order.ticket_line_items.build(ticket_class: pickup_class, ticket_count: 1)
+
+        order.save!
+
+        expect(order.reload.digital_ticket).to be false
+      end
+    end
   end
 
   describe 'email validation' do

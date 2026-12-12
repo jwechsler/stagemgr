@@ -33,6 +33,19 @@ RSpec.describe DigitalTicket::Scan do
       expect(order.fulfilled_at).to eq(door_noon)
     end
 
+    it 'still admits it after the venue stops offering digital tickets' do
+      order
+      door_digital_block.destroy!
+
+      outcome = scan(order.ticket_token)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      order.reload
+      expect(order.status).to eq(Order::FULFILLED)
+      expect(order.fulfilled_via).to eq('digital')
+      expect(order.digital_ticket).to be(true)
+    end
+
     it 'logs a TicketScan with the device, order and result' do
       outcome = scan(order.ticket_token)
 

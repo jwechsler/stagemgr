@@ -122,8 +122,29 @@ module DigitalTicketable
     ticket_line_items.reject(&:marked_for_destruction?).select { |li| li.ticket_count.to_i.positive? }
   end
 
+  # The order-intrinsic rules (someone attends in person, no pickup-only
+  # class) apply on every save. The venue rule applies only when the order is
+  # becoming digital or changing where it is: see venue_check_due?.
   def normalize_digital_ticket
-    self.digital_ticket = false if digital_ticket? && !digital_ticket_available?
+    return unless digital_ticket?
+
+    self.digital_ticket = false unless digital_ticket_kept_on_save?
+  end
+
+  def digital_ticket_kept_on_save?
+    return false unless attends_in_person?
+    return false if pickup_only_ticket_classes.any?
+
+    !venue_check_due? || venue_offers_digital_tickets?
+  end
+
+  # A digital_ticket visit block removed (or narrowed to other venues) after
+  # the sale must not void tickets already sold: an order saved as digital
+  # keeps its code. The venue is checked only for a new order (including an
+  # exchange or split copy), a switch to digital, or a move to another
+  # performance.
+  def venue_check_due?
+    new_record? || will_save_change_to_digital_ticket? || will_save_change_to_performance_id?
   end
 
   # Issued the first time the order is saved as digital and kept from then
