@@ -330,7 +330,7 @@ RSpec.describe DigitalTicket::Scan do
       travel_to(curtain + 3.hours)
       outcome = scan(order.ticket_token)
 
-      expected = "#{curtain.to_date.to_formatted_s(:numeric_date)} at #{curtain.to_formatted_s(:standard_time)}"
+      expected = "#{curtain.to_date.to_formatted_s(:numeric_date)} at #{curtain.to_formatted_s(:hour_min).strip}"
       expect(outcome.message).to eq("#{DigitalTicket::ScanOutcome::MESSAGES.fetch(TicketScan::WRONG_PERFORMANCE)}: #{expected}")
       expect(outcome.message).to include('Ticket is for another performance')
     end

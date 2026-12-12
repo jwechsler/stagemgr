@@ -9,7 +9,7 @@ module Admin::ScannerDevicesHelper
     elsif device.paired?
       'Paired'
     elsif device.awaiting_pairing?
-      "Awaiting pairing until #{device.pairing_expires_at.to_formatted_s(:standard_time)}"
+      "Awaiting pairing until #{device.pairing_expires_at.to_formatted_s(:hour_min).strip}"
     else
       'Not paired'
     end

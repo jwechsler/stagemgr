@@ -165,7 +165,7 @@ seat-holding tickets:
 ```json
 {
   "result": "wrong_performance",
-  "message": "Ticket is for another performance: 12/13/2026 at 07:30pm",
+  "message": "Ticket is for another performance: 12/13/2026 at 7:30PM",
   "order_id": 4822,
   "holder_name": "Sam Sample",
   "seating": "general",

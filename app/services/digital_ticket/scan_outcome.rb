@@ -34,7 +34,7 @@ module DigitalTicket
       return text unless result == TicketScan::WRONG_PERFORMANCE && performance
 
       "#{text}: #{performance.performance_date.to_formatted_s(:numeric_date)} " \
-        "at #{performance.performance_at.to_formatted_s(:standard_time)}"
+        "at #{performance.performance_at.to_formatted_s(:hour_min).strip}"
     end
 
     def to_h
