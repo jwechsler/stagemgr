@@ -26,8 +26,15 @@ module DigitalTicket
       freeze
     end
 
+    # A wrong-performance answer names the ticket's own performance, so the
+    # usher can tell the patron which day and time it is for.
     def message
-      MESSAGES.fetch(result)
+      text = MESSAGES.fetch(result)
+      performance = order&.performance
+      return text unless result == TicketScan::WRONG_PERFORMANCE && performance
+
+      "#{text}: #{performance.performance_date.to_formatted_s(:numeric_date)} " \
+        "at #{performance.performance_at.to_formatted_s(:standard_time)}"
     end
 
     def to_h

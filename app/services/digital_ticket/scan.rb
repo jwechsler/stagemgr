@@ -8,6 +8,12 @@ module DigitalTicket
   # a TicketScan. A retried upload (same device and client_scan_id) returns
   # the stored outcome and leaves the order alone.
   class Scan
+    # A ticket admits only within this long of its performance's curtain,
+    # before or after, judged by when it was scanned (the phone's clock for
+    # an offline scan): a matinee ticket does not admit at the evening show.
+    # The door list publishes it so the phone applies the same rule offline.
+    ADMISSION_WINDOW = 90.minutes
+
     def self.call(device:, code:, scanned_at: Time.current, offline: false, client_scan_id: nil)
       new(device: device, code: code, scanned_at: scanned_at, offline: offline,
           client_scan_id: client_scan_id).call
@@ -73,12 +79,12 @@ module DigitalTicket
       when :used
         keep_earliest_scan_time(order)
         TicketScan::ALREADY_ADMITTED
-      else admit_if_today(order)
+      else admit_if_in_window(order)
       end
     end
 
-    def admit_if_today(order)
-      return TicketScan::WRONG_PERFORMANCE unless order.performance.performance_date == @scanned_at.to_date
+    def admit_if_in_window(order)
+      return TicketScan::WRONG_PERFORMANCE unless within_admission_window?(order.performance)
 
       order.status = Order::FULFILLED
       order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_DIGITAL, at: @scanned_at)
@@ -90,6 +96,12 @@ module DigitalTicket
       Rails.logger.error("Scan could not admit order #{order.id}: #{e.record.errors.full_messages.join('; ')}")
       order.restore_attributes
       TicketScan::SEE_BOX_OFFICE
+    end
+
+    # Both are zoned instants (performance_at is parsed in Time.zone), so the
+    # difference is true elapsed time.
+    def within_admission_window?(performance)
+      (@scanned_at - performance.performance_at).abs <= ADMISSION_WINDOW
     end
 
     # An offline scan uploaded after another phone admitted the order online:

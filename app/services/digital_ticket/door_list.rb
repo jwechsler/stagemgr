@@ -18,6 +18,7 @@ module DigitalTicket
       {
         generated_at: Time.current.iso8601,
         date: @date.iso8601,
+        admission_window_seconds: Scan::ADMISSION_WINDOW.to_i,
         performances: performances.map { |performance| performance_entry(performance) },
         tickets: orders.map { |order| ticket_entry(order) }
       }
@@ -64,6 +65,7 @@ module DigitalTicket
         token_digest: Digest::SHA256.hexdigest(order.ticket_token),
         order_id: order.id,
         performance_id: order.performance_id,
+        performance_at: order.performance.performance_at.iso8601,
         holder_name: order.door_holder_name
       }.merge(order.door_seating).merge(status: order.door_status.to_s)
     end

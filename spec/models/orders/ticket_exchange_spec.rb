@@ -76,4 +76,17 @@ RSpec.describe 'exchanging a digital ticket order' do
     expect(exchange_order.status).to eq(Order::PROCESSED)
     expect(exchange_order.digital_ticket).to be false
   end
+
+  it 'queues a ticket confirmation, with no QR attached, when the new venue has no digital tickets' do
+    original_order
+
+    exchange!
+
+    expect(exchange_order.status).to eq(Order::PROCESSED)
+    expect(exchange_order.digital_ticket).to be false
+    expect(OutreachTask.where(order_id: exchange_order.id, method_symbol: 'ticket_confirmation').count).to eq(1)
+    mail = OrderMailer.ticket_confirmation(exchange_order)
+    expect(mail.attachments.map(&:filename)).not_to include(DigitalTicket::QR_ATTACHMENT)
+    expect(mail.attachments).to be_empty
+  end
 end

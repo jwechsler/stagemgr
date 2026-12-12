@@ -164,9 +164,9 @@ Each scan is judged by Stagemgr against the order as it stands at that moment:
 
 | Result | When | What happens to the order |
 |--------|------|---------------------------|
-| **Admitted** | A digital order, Processed, for a performance on the day of the scan | Marked **Fulfilled**, recorded as fulfilled digitally at the scan time. Nothing prints. |
+| **Admitted** | A digital order, Processed, scanned within 90 minutes of its performance's start time, before or after | Marked **Fulfilled**, recorded as fulfilled digitally at the scan time. Nothing prints. |
 | **Already admitted** | The order is already Fulfilled, by an earlier scan or by printing | Nothing. The usher is told when it was first admitted, and by which device or with paper tickets. |
-| **Wrong performance** | A digital order, Processed, for a performance on another day | Nothing |
+| **Wrong performance** | A digital order, Processed, scanned more than 90 minutes from its performance's start time: a ticket for another day, or for another performance the same day. The warning shows the ticket's own date and time | Nothing |
 | **See box office** | The order was switched to pickup, is on Hold or Unclaimed, or cannot be admitted as it stands | Nothing. The patron is sent to the box office. |
 | **Not valid** | The code matches no order, or the order was refunded, canceled, exchanged or split | Nothing |
 

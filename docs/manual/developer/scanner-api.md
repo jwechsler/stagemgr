@@ -131,9 +131,9 @@ usher needs the body. Only a malformed request is an error.
 
 | `result` | `message` | When |
 |---|---|---|
-| `admitted` | Admitted | A digital order, Processed, whose performance date is the date of `scanned_at`. The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
+| `admitted` | Admitted | A digital order, Processed, with `scanned_at` within 90 minutes of the performance's start, before or after. The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
 | `already_admitted` | Already admitted | The order is already Fulfilled (scanned or printed). |
-| `wrong_performance` | Ticket is for another performance | A digital, Processed order whose performance is on another date. |
+| `wrong_performance` | Ticket is for another performance | A digital, Processed order with `scanned_at` more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time. |
 | `see_box_office` | Send to box office | The order was switched to pickup, is Hold or Unclaimed, is mid-change, or fails validation when admitted. |
 | `not_valid` | Not a valid ticket | No order has the token, or the order is Refunded, Canceled, Exchanged or Split. |
 
@@ -165,7 +165,7 @@ seat-holding tickets:
 ```json
 {
   "result": "wrong_performance",
-  "message": "Ticket is for another performance",
+  "message": "Ticket is for another performance: 12/13/2026 at 07:30pm",
   "order_id": 4822,
   "holder_name": "Sam Sample",
   "seating": "general",
@@ -270,12 +270,14 @@ again.
 ## GET /door_list
 
 Today's digital tickets, for the phone to keep so it can answer while
-offline. `200`:
+offline. `admission_window_seconds` and each ticket's `performance_at` let
+the phone apply the same 90-minute rule as a live scan. `200`:
 
 ```json
 {
   "generated_at": "2026-12-12T17:00:00-06:00",
   "date": "2026-12-12",
+  "admission_window_seconds": 5400,
   "performances": [
     {
       "id": 912,
@@ -290,6 +292,7 @@ offline. `200`:
       "token_digest": "3b1f…e9a0",
       "order_id": 4821,
       "performance_id": 912,
+      "performance_at": "2026-12-12T19:30:00-06:00",
       "holder_name": "Pat Example",
       "seating": "reserved",
       "seats": ["C-4", "C-5"],

@@ -229,7 +229,7 @@ RSpec.describe DigitalTicket::Scan do
     let(:order) { door_order }
 
     it 'admits at the phone time on the performance date' do
-      earlier = door_noon - 2.hours
+      earlier = door_noon - 1.hour
 
       outcome = scan(order.ticket_token, offline: true, scanned_at: earlier)
 
@@ -263,6 +263,76 @@ RSpec.describe DigitalTicket::Scan do
 
       expect(outcome.result).to eq(TicketScan::ALREADY_ADMITTED)
       expect(order.reload.fulfilled_at).to eq(door_noon)
+    end
+  end
+
+  describe 'the admission window around curtain' do
+    let(:order) { door_order }
+    let(:curtain) { order.performance.performance_at }
+
+    def scan_at(offset)
+      scan(order.ticket_token, scanned_at: curtain + offset)
+    end
+
+    it 'is 90 minutes' do
+      expect(described_class::ADMISSION_WINDOW).to eq(90.minutes)
+    end
+
+    {
+      'exactly 90 minutes before' => -90.minutes, '89 minutes before' => -89.minutes,
+      '89 minutes after' => 89.minutes, 'exactly 90 minutes after' => 90.minutes
+    }.each do |label, offset|
+      it "admits a scan #{label} curtain" do
+        curtain
+        travel_to(curtain + offset)
+        expect(scan_at(offset).result).to eq(TicketScan::ADMITTED)
+        expect(order.reload.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_at).to eq(curtain + offset)
+      end
+    end
+
+    { '91 minutes before' => -91.minutes, '91 minutes after' => 91.minutes }.each do |label, offset|
+      it "refuses a scan #{label} curtain and leaves the order Processed" do
+        curtain
+        travel_to(curtain + offset)
+        expect(scan_at(offset).result).to eq(TicketScan::WRONG_PERFORMANCE)
+        expect(order.reload.status).to eq(Order::PROCESSED)
+        expect(order.fulfilled_at).to be_nil
+      end
+    end
+
+    it 'refuses a matinee ticket scanned at the evening show the same date' do
+      matinee = door_performance(regular_production, date: door_date)
+      matinee.update_columns(performance_time: Time.zone.local(2000, 1, 1, 14, 0))
+      order = door_order(performance: matinee.reload)
+      evening = Time.zone.local(door_date.year, door_date.month, door_date.day, 19, 30)
+
+      travel_to(evening)
+      outcome = scan(order.ticket_token)
+
+      expect(outcome.result).to eq(TicketScan::WRONG_PERFORMANCE)
+      expect(order.reload.status).to eq(Order::PROCESSED)
+      expect(order.fulfilled_at).to be_nil
+    end
+
+    it 'judges an offline scan by when it was scanned, not when it was uploaded' do
+      scanned = curtain - 30.minutes
+      curtain
+      travel_to(curtain + 5.hours)
+      outcome = scan(order.ticket_token, offline: true, scanned_at: scanned)
+
+      expect(outcome.result).to eq(TicketScan::ADMITTED)
+      expect(order.reload.fulfilled_at).to eq(scanned)
+    end
+
+    it 'names the ticket performance date and time in the wrong-performance message' do
+      curtain
+      travel_to(curtain + 3.hours)
+      outcome = scan(order.ticket_token)
+
+      expected = "#{curtain.to_date.to_formatted_s(:numeric_date)} at #{curtain.to_formatted_s(:standard_time)}"
+      expect(outcome.message).to eq("#{DigitalTicket::ScanOutcome::MESSAGES.fetch(TicketScan::WRONG_PERFORMANCE)}: #{expected}")
+      expect(outcome.message).to include('Ticket is for another performance')
     end
   end
 end

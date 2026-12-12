@@ -167,6 +167,17 @@ RSpec.describe 'Scanner API v1', type: :request do
       expect_zoned_time(json['performance_at'])
     end
 
+    it 'answers wrong_performance for a scan outside the admission window' do
+      travel_to(order.performance.performance_at + 3.hours)
+
+      post_scan(ticket_token: order.ticket_token)
+
+      expect(response).to have_http_status(:ok)
+      expect(json['result']).to eq('wrong_performance')
+      expect(json['message']).to start_with('Ticket is for another performance: ')
+      expect(order.reload.status).to eq(Order::PROCESSED)
+    end
+
     it 'answers not_valid for a code that matches no ticket' do
       post_scan(ticket_token: 'garbage')
 
@@ -300,6 +311,16 @@ RSpec.describe 'Scanner API v1', type: :request do
       expect(entry.keys).not_to include('ticket_token')
       expect(entry.values).not_to include(order.ticket_token)
       expect(response.body).not_to include(order.ticket_token)
+    end
+
+    it 'publishes the admission window and each ticket performance time' do
+      order = door_order(date: door_date)
+
+      get "#{api}/door_list", headers: auth, as: :json
+
+      expect(json['admission_window_seconds']).to eq(5400)
+      entry = json['tickets'].find { |ticket| ticket['order_id'] == order.id }
+      expect(Time.iso8601(entry['performance_at'])).to eq(order.performance.performance_at)
     end
 
     it 'requires authentication' do
