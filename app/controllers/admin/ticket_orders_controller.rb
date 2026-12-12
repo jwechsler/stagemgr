@@ -112,7 +112,6 @@ class Admin::TicketOrdersController < Admin::OrdersController
     # One blank line for the first item, as new_for_production builds;
     # set_ticket_classes_for_line_items drops it if left unused.
     @ticket_order.ticket_line_items.build
-    default_digital_ticket_choice(@ticket_order)
     render 'edit'
   end
 
@@ -204,7 +203,8 @@ class Admin::TicketOrdersController < Admin::OrdersController
     @ticket_order.performance = Performance.find_by(performance_code: submitted_code)
     # Box office entry only: digital without an email address falls back to
     # pickup (note_pickup_fallback tells staff) rather than failing.
-    @fell_back_to_pickup = @ticket_order.digital_ticket_without_email?
+    # An addition never offers the choice: it keeps its target's delivery.
+    @fell_back_to_pickup = !@ticket_order.addition? && @ticket_order.digital_ticket_without_email?
     @ticket_order.digital_ticket = false if @fell_back_to_pickup
 
     if @ticket_order.performance.nil?
@@ -412,7 +412,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
       flash[:notice] = ["Added to order ##{order.merge_target_id}.", merge_pickup_sentence(order)].compact.join(' ')
       path = admin_ticket_order_path(order.merge_target_id)
     end
-    note_pickup_fallback(order, is_redirecting: path.present?)
+    note_pickup_fallback(order)
     path
   end
 
@@ -422,27 +422,16 @@ class Admin::TicketOrdersController < Admin::OrdersController
 
   private
 
-  # Box office entry of a new order with its performance already known (Add
-  # to Order) preselects delivery by Performance#box_office_digital_default?.
-  # A posted choice (a re-render after a failed submit) stands, as does a
-  # saved order's own choice.
-  def default_digital_ticket_choice(order)
-    return unless order.new_record? && order.performance
-    return unless params.dig(:ticket_order, :digital_ticket).nil?
-
-    order.digital_ticket = order.performance.box_office_digital_default?
-  end
-
   # create switched a digital order with no email address to pickup
   # (DigitalTicketable#digital_ticket_without_email?): say so once the order
   # is placed. The page rendered now shows the notice, so it is discarded at
-  # the end of this request rather than carried to the next one; a redirect
-  # keeps it for the page it leads to.
-  def note_pickup_fallback(order, is_redirecting:)
+  # the end of this request rather than carried to the next one. (An addition,
+  # the only order that redirects here, never falls back.)
+  def note_pickup_fallback(order)
     return unless @fell_back_to_pickup && order.finalized?
 
     flash[:notice] = [flash[:notice], PICKUP_FALLBACK_SENTENCE].compact_blank.join(' ')
-    flash.discard(:notice) unless is_redirecting
+    flash.discard(:notice)
   end
 
   def merge_pickup_sentence(addition)

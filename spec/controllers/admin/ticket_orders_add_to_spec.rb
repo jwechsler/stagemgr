@@ -108,6 +108,18 @@ RSpec.describe Admin::TicketOrdersController, 'Add to Order', type: :controller 
       expect(target.ticket_line_items.reload.map(&:ticket_class)).to include(tablet)
     end
 
+    it 'adds no pickup-fallback sentence and leaves the target delivery alone for a patron with no email' do
+      target.update_columns(digital_ticket: true)
+      params = place_params
+      params[:ticket_order][:address_attributes][:email] = ''
+
+      expect { post :create, params: params }.not_to change(TicketOrder, :count)
+      expect(flash[:error]).to be_blank
+      expect(flash[:notice]).to eq("Added to order ##{target.id}.")
+      expect(flash[:notice]).not_to include('No email address was entered')
+      expect(target.reload.digital_ticket).to be true
+    end
+
     it 'passes an unticked confirmation box on to the merge' do
       expect_any_instance_of(TicketOrder).not_to receive(:resend_confirmation!)
 

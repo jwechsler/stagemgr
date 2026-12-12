@@ -130,19 +130,19 @@ Feature: Digital tickets
     And I am a box office user
     And I am logged in
     When I visit the admin page for the digital order
-    Then I should see "Tickets: Digital ticket"
+    Then I should see "Digital ticket"
     And I should not see the delivery choice
     And I should not see "Issue Digital Ticket"
     When I note the emails sent so far
     And I follow "Issue Paper Ticket"
     Then I should see "This order is now box office pickup. The digital ticket code will no longer admit."
-    And I should see "Tickets: Box office pickup"
+    And I should see "Box office pickup"
     And I should not see "Issue Paper Ticket"
     And the digital order should be for box office pickup
     And no email should have been sent since
     When I follow "Issue Digital Ticket"
     Then I should see "Digital ticket issued. The confirmation email is being sent again with the ticket."
-    And I should see "Tickets: Digital ticket"
+    And I should see "Digital ticket"
     And the digital order should be a digital ticket
     And the confirmation email sent since should contain the digital ticket
 
@@ -152,7 +152,7 @@ Feature: Digital tickets
     And I am a box office user
     And I am logged in
     When I visit the admin page for the order
-    Then I should see "Tickets: Box office pickup"
+    Then I should see "Box office pickup"
     And I should not see "Issue Digital Ticket"
     And I should not see "Issue Paper Ticket"
 

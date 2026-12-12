@@ -388,7 +388,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         fieldset = tickets_fieldset(page)
         expect(fieldset).to be_present
         line = fieldset.at_css('p.delivery-choice__line')
-        expect(line.at_css('.delivery-choice__current').text.squish).to eq('Tickets: Box office pickup')
+        expect(line.at_css('.delivery-choice__current').text.squish).to eq('Box office pickup')
         link = issue_link(page, 'Issue Digital Ticket')
         expect(link['href']).to eq(issue_digital_ticket_admin_ticket_order_path(order))
         expect(link['data-method']).to eq('patch')
@@ -407,7 +407,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order = processed_order(digital: true)
         page = show_page(order)
 
-        expect(delivery_line(page).at_css('.delivery-choice__current').text.squish).to eq('Tickets: Digital ticket')
+        expect(delivery_line(page).at_css('.delivery-choice__current').text.squish).to eq('Digital ticket')
         link = issue_link(page, 'Issue Paper Ticket')
         expect(link['href']).to eq(issue_paper_ticket_admin_ticket_order_path(order))
         expect(link['data-method']).to eq('patch')
@@ -419,7 +419,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order.address.update_columns(email: nil)
         page = show_page(order)
 
-        expect(delivery_line(page).text.squish).to eq('Tickets: Box office pickup')
+        expect(delivery_line(page).text.squish).to eq('Box office pickup')
         expect(page.css('a.delivery-choice__issue')).to be_empty
       end
 
@@ -428,7 +428,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order.ticket_line_items.first.ticket_class.update!(requires_pickup: true)
         page = show_page(order)
 
-        expect(delivery_line(page).text.squish).to eq('Tickets: Box office pickup')
+        expect(delivery_line(page).text.squish).to eq('Box office pickup')
         expect(page.css('a.delivery-choice__issue')).to be_empty
       end
 
@@ -437,7 +437,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         order.update_column(:status, Order::FULFILLED)
         page = show_page(order)
 
-        expect(delivery_line(page).text.squish).to eq('Tickets: Digital ticket')
+        expect(delivery_line(page).text.squish).to eq('Digital ticket')
         expect(page.css('a.delivery-choice__issue')).to be_empty
       end
 
@@ -458,6 +458,35 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         expect(button).to be_present
         expect(button.parent['class'].split).to include('small-4', 'text-right')
         expect(button.parent.parent.at_css('#seatinglist')).to be_present
+      end
+    end
+
+    describe 'the Buyer box tags' do
+      let(:admin_user) { FactoryBot.create(:admin_user) }
+
+      before { allow(controller).to receive(:current_user).and_return(admin_user) }
+
+      def tag_page(*labels)
+        order = processed_order
+        labels.each { |label| order.address.address_tags.create!(tag_label: label, tag_value: 'x') }
+        show_page(order)
+      end
+
+      it 'hides the LGL ID and External ID tags and keeps an ordinary tag' do
+        page = tag_page(AddressTag::LGL_ID, AddressTag::EXTERNAL_ID, 'Season Subscriber')
+        text = page.at_css('#address_tags').text
+
+        expect(text).to include('Season Subscriber')
+        expect(text).not_to include(AddressTag::LGL_ID)
+        expect(text).not_to include(AddressTag::EXTERNAL_ID)
+      end
+
+      it 'still shows the LGL Review tag' do
+        page = tag_page(AddressTag::LGL_REVIEW, AddressTag::LGL_ID)
+        text = page.at_css('#address_tags').text
+
+        expect(text).to include(AddressTag::LGL_REVIEW)
+        expect(text).not_to include(AddressTag::LGL_ID)
       end
     end
 
@@ -680,11 +709,9 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
     end
   end
 
-  # Add to Order: the performance is known at render, so the new order's
-  # delivery is preset by Performance#box_office_digital_default?. The
-  # addition form itself shows no delivery radios (an addition follows its
-  # target), so these read the order the action built.
-  describe 'GET #add_to delivery default' do
+  # Add to Order never offers a delivery choice or presets one: an addition
+  # keeps its target order's delivery.
+  describe 'GET #add_to delivery choice' do
     render_views
 
     include_context 'digital ticket orders'
@@ -698,35 +725,12 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       allow(Resque).to receive(:enqueue)
     end
 
-    def added_order(target, params = {})
-      get :add_to, params: { id: target.id }.merge(params)
+    it 'renders no delivery choice at a digital venue' do
+      target = door_order(digital: false, date: door_date + 1.day)
+      get :add_to, params: { id: target.id }
+
       expect(response).to have_http_status(:ok)
-      assigns(:ticket_order)
-    end
-
-    it 'presets digital for a performance more than two hours away' do
-      target = door_order(digital: false, date: door_date + 1.day)
-
-      expect(added_order(target).digital_ticket).to be true
-    end
-
-    it 'presets pickup for a performance whose curtain is now' do
-      target = door_order(digital: true)
-      expect(target.performance.performance_at).to be <= Time.current
-
-      expect(added_order(target).digital_ticket).to be false
-    end
-
-    it 'keeps a posted choice rather than the default' do
-      target = door_order(digital: false, date: door_date + 1.day)
-
-      expect(added_order(target, ticket_order: { digital_ticket: 'false' }).digital_ticket).to be false
-    end
-
-    it 'shows no delivery radios on the addition form' do
-      target = door_order(digital: false, date: door_date + 1.day)
-      added_order(target)
-
+      expect(target.performance.production.venue.offers_digital_tickets?).to be true
       expect(Nokogiri::HTML(response.body).at_css('fieldset.delivery-choice')).to be_nil
     end
   end

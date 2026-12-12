@@ -4,8 +4,7 @@
   #issue_paper_ticket) when DigitalTicketable allows it. Locals: order.
 - if order.digital_ticket_choice_shown?
   %p.delivery-choice__line
-    %span.delivery-choice__current
-      Tickets:
+    %strong.delivery-choice__current
       = order.digital_ticket? ? 'Digital ticket' : 'Box office pickup'
     - if order.can_issue_digital_ticket? && can?(:issue_digital_ticket, order)
       = link_to 'Issue Digital Ticket', issue_digital_ticket_admin_ticket_order_path(order),

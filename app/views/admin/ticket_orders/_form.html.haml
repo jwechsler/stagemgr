@@ -28,7 +28,7 @@
         = order_form.input :marketing_source, :collection=>Order::REFERRALS, :label=>"How did you hear about the show?"
     -# New and held orders only; a placed order changes its delivery elsewhere.
     - is_entry = order_form.object.new_record? || [Order::NEW, Order::HOLD].include?(order_form.object.status)
-    - if is_entry && order_production.venue&.offers_digital_tickets?
+    - if is_entry && !addition && order_production.venue&.offers_digital_tickets?
       .cell.small-12.medium-6
         = render 'ticket_orders/delivery_choice', order_form: order_form, production: order_production, box_office: true
   .small-12.cell.medium-6

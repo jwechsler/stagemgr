@@ -4,10 +4,10 @@
   own digital_ticket value is preselected: the public flow sets it true when
   it builds the order. Box office entry follows
   Performance#box_office_digital_default? (digital unless the curtain is
-  within two hours or past): the controller sets it when the performance is
-  known at render, and delivery_choice.js applies the autocomplete's
+  within two hours or past): delivery_choice.js applies the autocomplete's
   digital_default when staff pick a performance, unless they have already
-  chosen by hand. A re-render after a failed submit keeps the posted choice.
+  chosen by hand. Not rendered for an addition (Add to Order), which keeps
+  its target order's delivery. A re-render after a failed submit keeps the posted choice.
 
   A ticket class that requires pickup disables the digital choice.
   delivery_choice.js does the same live from data-pickup-only-classes; the
