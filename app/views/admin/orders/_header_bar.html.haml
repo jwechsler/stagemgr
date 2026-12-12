@@ -5,5 +5,5 @@
   .grid-x
     .small-10.cell
       = render "shared/components/breadcrumb", items: [{ label: 'Orders', path: admin_orders_path }, { label: (order.id.nil? ? "New Order" : "Order \##{order.id}") }]
-    .small-2.cell
+    .small-2.cell.text-right
       = render '/admin/orders/status_bar', :order=>order

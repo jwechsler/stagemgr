@@ -373,7 +373,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
     end
 
     def delivery_line(page)
-      page.at_css('p.delivery-choice__line')
+      page.at_css('.delivery-choice__line')
     end
 
     def issue_link(page, label)
@@ -387,18 +387,20 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
 
         fieldset = tickets_fieldset(page)
         expect(fieldset).to be_present
-        line = fieldset.at_css('p.delivery-choice__line')
+        line = fieldset.at_css('.delivery-choice__line')
         expect(line.at_css('.delivery-choice__current').text.squish).to eq('Box office pickup')
         link = issue_link(page, 'Issue Digital Ticket')
         expect(link['href']).to eq(issue_digital_ticket_admin_ticket_order_path(order))
         expect(link['data-method']).to eq('patch')
+        expect(link['class'].split).to include('button')
+        expect(link.parent['class'].split).to include('text-right')
         expect(issue_link(page, 'Issue Paper Ticket')).to be_nil
       end
 
       it 'is no longer shown under the Buyer box' do
         page = show_page(processed_order)
 
-        expect(page.css('p.delivery-choice__line').size).to eq(1)
+        expect(page.css('.delivery-choice__line').size).to eq(1)
         expect(page.css('.delivery-choice__current').size).to eq(1)
         expect(tickets_fieldset(page).at_css('.delivery-choice__current')).to be_present
       end
@@ -411,6 +413,8 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         link = issue_link(page, 'Issue Paper Ticket')
         expect(link['href']).to eq(issue_paper_ticket_admin_ticket_order_path(order))
         expect(link['data-method']).to eq('patch')
+        expect(link['class'].split).to include('button')
+        expect(link.parent['class'].split).to include('text-right')
         expect(issue_link(page, 'Issue Digital Ticket')).to be_nil
       end
 
@@ -453,11 +457,21 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
         page = show_page(order)
 
         fieldset = tickets_fieldset(page)
-        expect(fieldset.at_css('p.delivery-choice__line')).to be_present
+        expect(fieldset.at_css('.delivery-choice__line')).to be_present
         button = fieldset.at_css('a#seating-control')
         expect(button).to be_present
         expect(button.parent['class'].split).to include('small-4', 'text-right')
         expect(button.parent.parent.at_css('#seatinglist')).to be_present
+      end
+    end
+
+    describe 'the order page header' do
+      it 'right-aligns the status label in its cell' do
+        page = show_page(processed_order)
+
+        label = page.at_css('#order-status')
+        expect(label).to be_present
+        expect(label.ancestors('.text-right')).not_to be_empty
       end
     end
 
