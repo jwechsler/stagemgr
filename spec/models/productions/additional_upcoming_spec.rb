@@ -12,6 +12,8 @@ RSpec.describe 'Production.additional_upcoming_entries' do
   let(:home_venue) { FactoryBot.create(:venue, location: home_location) }
   let(:annex) { FactoryBot.create(:location, name: 'Annex Hall') }
   let(:annex_venue) { FactoryBot.create(:venue, location: annex) }
+  let(:third_location) { FactoryBot.create(:location, name: 'Third Street Hall') }
+  let(:third_venue) { FactoryBot.create(:venue, location: third_location) }
   let(:copro_theater) { FactoryBot.create(:theater, theater_class: Theater::COPRO) }
   let(:visiting_theater) { FactoryBot.create(:theater, theater_class: Theater::VISITING) }
   let(:other_visiting_theater) { FactoryBot.create(:theater, theater_class: Theater::VISITING) }
@@ -212,16 +214,92 @@ RSpec.describe 'Production.additional_upcoming_entries' do
     end
   end
 
+  describe 'locations where a producing theater has a show' do
+    let(:away_order) { order_for(theater: visiting_theater, venue: annex_venue) }
+
+    it 'includes a visiting company show at a location where the Default theater has a show in the window' do
+      default_at_home = eligible_production(theater: default_theater, venue: home_venue)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: FactoryBot.create(:venue, location: home_location))
+
+      entries = Production.additional_upcoming_entries(away_order)
+
+      expect(entries).to include(visiting_at_home, default_at_home)
+    end
+
+    it 'leaves out the visiting show when the producing show is closed' do
+      eligible_production(theater: default_theater, venue: home_venue,
+                          closing_at: Time.current.end_of_week - 1.day)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      expect(Production.additional_upcoming_entries(away_order)).not_to include(visiting_at_home)
+    end
+
+    it 'leaves out the visiting show when the producing show opens beyond the horizon' do
+      eligible_production(theater: default_theater, venue: home_venue,
+                          opening_at: 4.months.from_now, first_preview_at: 4.months.from_now,
+                          closing_at: 5.months.from_now)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      expect(Production.additional_upcoming_entries(away_order)).not_to include(visiting_at_home)
+    end
+
+    it 'leaves out the visiting show when the producing show is not visible' do
+      eligible_production(theater: default_theater, venue: home_venue, status: Production::INACTIVE)
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      expect(Production.additional_upcoming_entries(away_order)).not_to include(visiting_at_home)
+    end
+
+    it 'leaves out a visiting show at a location where no producing theater has a show' do
+      eligible_production(theater: default_theater, venue: home_venue)
+      visiting_at_third = eligible_production(theater: other_visiting_theater, venue: third_venue)
+
+      expect(Production.additional_upcoming_entries(away_order)).not_to include(visiting_at_third)
+    end
+
+    it 'still counts the location when the buyer already ordered the producing show there' do
+      bought = eligible_production(theater: default_theater, venue: home_venue)
+      FactoryBot.create(:ticket_order, address: address,
+                                       performance: FactoryBot.create(:performance, production: bought))
+      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+
+      entries = Production.additional_upcoming_entries(away_order)
+
+      expect(entries).to include(visiting_at_home)
+      expect(entries).not_to include(bought)
+    end
+
+    it "counts a Co-production theater's show the same way" do
+      eligible_production(theater: copro_theater, venue: third_venue)
+      visiting_at_third = eligible_production(theater: other_visiting_theater, venue: third_venue)
+
+      expect(Production.additional_upcoming_entries(away_order)).to include(visiting_at_third)
+    end
+
+    it 'excludes a visiting show at a producing location that the buyer already ordered' do
+      eligible_production(theater: default_theater, venue: home_venue)
+      seen = eligible_production(theater: other_visiting_theater, venue: home_venue)
+      FactoryBot.create(:ticket_order, address: address,
+                                       performance: FactoryBot.create(:performance, production: seen))
+      unseen = eligible_production(theater: visiting_theater, venue: home_venue)
+
+      entries = Production.additional_upcoming_entries(away_order)
+
+      expect(entries).not_to include(seen)
+      expect(entries).to include(unseen)
+    end
+  end
+
   describe 'the location keyword' do
     it 'draws from the location passed in rather than the order location' do
       order
       visiting_at_annex = eligible_production(theater: visiting_theater, venue: annex_venue)
-      visiting_at_home = eligible_production(theater: other_visiting_theater, venue: home_venue)
+      visiting_at_third = eligible_production(theater: other_visiting_theater, venue: third_venue)
 
       entries = Production.additional_upcoming_entries(order, location: annex)
 
       expect(entries).to include(visiting_at_annex)
-      expect(entries).not_to include(visiting_at_home)
+      expect(entries).not_to include(visiting_at_third)
     end
 
     it 'uses the order location when no location is passed' do
@@ -248,8 +326,9 @@ RSpec.describe 'Production.additional_upcoming_entries' do
 
       entries = Production.additional_upcoming_entries(order)
 
-      expect(entries).to contain_exactly(visiting_here, default_elsewhere)
-      expect(entries).not_to include(visiting_elsewhere)
+      # The annex counts as a producing location (the Default theater plays
+      # there), so the visiting show at the annex is offered too.
+      expect(entries).to contain_exactly(visiting_here, default_elsewhere, visiting_elsewhere)
       expect(Production.upcoming_location_for(order)).to eq(home_location)
     end
   end
