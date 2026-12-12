@@ -789,6 +789,24 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       expect(rows.first.text).to include('Admitted')
     end
 
+    def fulfill_link(page)
+      page.css('a').find { |node| node.text.squish == 'Fulfill Order' }
+    end
+
+    it 'shows no Fulfill Order button on a Processed digital order' do
+      expect(fulfill_link(show_page(door_order))).to be_nil
+    end
+
+    it 'shows Fulfill Order as a plain link with no confirm data on a pickup order' do
+      order = door_order(digital: false)
+
+      link = fulfill_link(show_page(order))
+
+      expect(link).to be_present
+      expect(link['href']).to end_with("/orders/#{order.id}/fulfill")
+      expect(link.attributes.keys.grep(/\Adata-/)).to be_empty
+    end
+
     it 'has no Fulfilled line and no Door scans for an order with no scans' do
       page = show_page(door_order)
 

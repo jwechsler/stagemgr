@@ -119,7 +119,7 @@ module DigitalTicketable
 
   # The patron needs paper after all: the order becomes box office pickup
   # (its token is kept, but the door no longer admits it) and is saved.
-  # The caller then prints it through the usual fulfill path.
+  # Staff then print it through the usual fulfill path.
   def switch_to_pickup!
     update!(digital_ticket: false)
   end

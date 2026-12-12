@@ -11,7 +11,6 @@ class Admin::OrdersController < Admin::ApplicationController
   before_action :redirect_edits_to_proper_action, only: %i[show edit]
 
   LGL_DONATIONS_ONLY = 'Only donations are sent to LGL as gifts'
-  SWITCHED_TO_PICKUP = 'Switched to box office pickup.'
 
   VALID_SEARCH_COLUMNS = [
     'orders.id',
@@ -70,17 +69,16 @@ class Admin::OrdersController < Admin::ApplicationController
     render json: statuses.to_json
   end
 
-  # For a digital ticket order this means the patron needs paper after all:
-  # the order is switched to box office pickup, then printed as usual.
+  # A digital ticket order is fulfilled only by a door scan; staff who need paper
+  # use Issue Paper Ticket first, which makes it a pickup order.
   def fulfill
     params[:commit] = 'Fulfill'
-    is_switching = @order.is_a?(TicketOrder) && @order.digital_ticket?
-    @order.switch_to_pickup! if is_switching
-    is_printing = process_order(@order, Order::FULFILLED)
-    flash[:notice] = "#{SWITCHED_TO_PICKUP} #{flash[:notice]}" if is_switching && is_printing
-    show
-  rescue ActiveRecord::RecordInvalid => e
-    flash[:error] = e.record.errors.full_messages.to_sentence
+    if @order.is_a?(TicketOrder) && @order.digital_ticket?
+      flash[:error] = 'A digital ticket order is fulfilled by scanning its code at the door. ' \
+                      'Use Issue Paper Ticket first to print it.'
+    else
+      process_order(@order, Order::FULFILLED)
+    end
     show
   end
 

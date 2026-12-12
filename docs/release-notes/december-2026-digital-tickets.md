@@ -4,7 +4,7 @@ Until now every ticket we sold waited at the box office to be printed, even for 
 
 I've added digital tickets. At a venue that offers them, a patron can choose to get a QR code by email instead of picking tickets up. At the door, an usher scans the code and the order is marked Fulfilled. Nothing is printed.
 
-The one rule to remember: **a digital order is never printed unless someone presses Fulfill Order on it.**
+The one rule to remember: **a digital order is never printed. To print one, issue a paper ticket first.**
 
 ————————
 
@@ -32,7 +32,7 @@ The location's email preview gains **Preview digital confirmation** and **Previe
 
 ## House management
 
-The scanning app for ushers comes in a following release. Until then, a digital-ticket patron is admitted from the order page: press **Fulfill Order**, confirm **Switch and print**, and the order becomes box office pickup and its tickets print, as for any other pickup order. Their emailed code won't admit after that.
+The scanning app for ushers comes in a following release. Until then, a digital-ticket patron is admitted from the order page: click **Issue Paper Ticket** in the Tickets box, then **Fulfill Order**, and the order becomes box office pickup and its tickets print, as for any other pickup order. Their emailed code won't admit after that.
 
 Every order page now says how the order was fulfilled: "Fulfilled: Digital ticket" with the time and the phone that scanned it, or "Fulfilled: Paper ticket". Everything fulfilled before this release reads as paper. The Production Attendees and Daily Receipts downloads have **fulfilled_via** and **fulfilled_at** columns, and the Ticket Revenue analysis counts tickets **Fulfilled with paper tickets** and **Fulfilled digitally**.
 

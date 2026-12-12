@@ -3,7 +3,7 @@
 !!! info "Role: Box Office Staff, House Managers, Administrators"
     Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.
 
-A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order unless someone at the box office presses **Fulfill Order** on it.
+A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
 
 Digital tickets are per order: one code admits the whole order.
 
@@ -94,28 +94,28 @@ An order holding any tickets of such a class cannot be digital, on the public fo
 
 ## Changing a Placed Order's Delivery
 
-On the order page, the **Tickets** box shows **Digital ticket** or **Box office pickup** in bold under the seating line (under the ticket list for general admission). Box office users and administrators see a link beside it while the order is **Hold**, **Processed** or **Unclaimed**. The Notes form has no delivery options.
+On the order page, the **Tickets** box shows **Digital ticket** or **Box office pickup** in bold on the left of the delivery line under the seating line (under the ticket list for general admission). Box office users and administrators see a button on the right while the order is **Hold**, **Processed** or **Unclaimed**. The Notes form has no delivery options.
 
 - **Issue Digital Ticket** (on a pickup order) makes the order digital with one click and emails the confirmation again with the code. It appears only when the venue offers digital tickets, no ticket class on the order must be picked up, and the patron's address has a real email. There is nothing to save.
-- **Issue Paper Ticket** (on a digital order) makes the order box office pickup with one click. Nothing is emailed or printed, and the code already emailed no longer admits; a scan of it answers **see box office**. Use **Fulfill Order** to print the tickets.
+- **Issue Paper Ticket** (on a digital order) makes the order box office pickup with one click. Nothing is emailed or printed, and the code already emailed no longer admits; a scan of it answers **see box office**. The order page then shows **Fulfill Order**, which prints the tickets.
 
 ---
 
 ## Fulfilling and Printing
 
-**A digital order is never printed unless someone presses Fulfill Order on it.**
+**A digital order is never printed. To print its tickets, issue a paper ticket first.**
 
 | Action | What it does with a digital order |
 |--------|-----------------------------------|
 | **Fulfill Selected** on the orders list | Skips it. A notice says how many digital ticket orders were skipped; "they are fulfilled by scanning at the door." Other selected orders are fulfilled as usual. |
 | **Print Tickets** on the Reports page, and the ticket labels download | Leaves it out. Digital orders are fulfilled by scanning at the door. |
-| **Fulfill Order** on the order page | Asks first: "Switch this order to box office pickup and print its tickets? The emailed QR code will no longer admit." Click **Switch and print** to switch the order to box office pickup and send its tickets to the printer. The message starts "Switched to box office pickup." |
+| **Fulfill Order** on the order page | Not offered. A digital order's page has no **Fulfill Order** button. Click **Issue Paper Ticket** first; the order becomes box office pickup and **Fulfill Order** appears. |
 
 On the orders list, a digital order shows a **Digital** label next to its status.
 
 ### Admitting a Digital Order at the Box Office
 
-Without a scanner device, admit a digital-ticket patron from the order page: press **Fulfill Order** and confirm **Switch and print**. The order becomes box office pickup, its tickets print, and it is marked Fulfilled with paper tickets once the printer accepts them. The patron's emailed code no longer admits after that.
+Without a scanner device, admit a digital-ticket patron from the order page. In the **Tickets** box click **Issue Paper Ticket**, then press **Fulfill Order**. The order becomes box office pickup, its tickets print, and it is marked Fulfilled with paper tickets once the printer accepts them, as for any pickup order. The patron's emailed code no longer admits after that.
 
 ---
 

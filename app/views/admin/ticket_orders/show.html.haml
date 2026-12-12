@@ -18,16 +18,8 @@
         = link_to 'Add to Order', add_to_admin_ticket_order_path(@ticket_order), :class=>'small button', :id=>'add-to-order-button'
       -if can? :split, TicketOrder
         = link_to 'Split Order', split_admin_ticket_order_path(@ticket_order), :class=>'small button' if @ticket_order.splittable?
-      - if can?(:fulfill, TicketOrder) && @ticket_order.fulfillable?
-        :ruby
-          # A digital order's Fulfill switches it to pickup and prints, so it asks first.
-          switch_confirm = 'Switch this order to box office pickup and print its tickets? ' \
-                           'The emailed QR code will no longer admit.'
-          fulfill_data = {}
-          if @ticket_order.digital_ticket?
-            fulfill_data = cancel_default_confirm_data(switch_confirm, accept: 'Switch and print')
-          end
-        = link_to 'Fulfill Order', fulfill_admin_order_path(@ticket_order), class: 'small button', data: fulfill_data
+      - if can?(:fulfill, TicketOrder) && @ticket_order.fulfillable? && !@ticket_order.digital_ticket?
+        = link_to 'Fulfill Order', fulfill_admin_order_path(@ticket_order), class: 'small button'
       -if can? :resend_confirmation, TicketOrder
         -if @ticket_order.settled? && !@ticket_order.address.nil? && !@ticket_order.address.email.blank? && !@ticket_order.refunded?
           = link_to 'Resend Confirmation', resend_confirmation_admin_ticket_order_path(@ticket_order), data: { confirm: "Resend confirmation email?" }, :class=>'small button'

@@ -156,15 +156,19 @@ Feature: Digital tickets
     And I should not see "Issue Digital Ticket"
     And I should not see "Issue Paper Ticket"
 
-  Scenario: Fulfill Order on a digital order switches it to pickup and prints it
+  Scenario: A digital order has no Fulfill Order button until it is issued on paper
     Given the venue offers digital tickets
     And a processed digital ticket order for performance "TEST01" exists
     And I am a box office user
     And I am logged in
     When I visit the admin page for the digital order
-    And I follow "Fulfill Order"
-    Then I should see "Switched to box office pickup."
-    And the digital order should be switched to pickup and queued for printing
+    Then I should see "Digital ticket"
+    And I should not see "Fulfill Order"
+    When I follow "Issue Paper Ticket"
+    Then I should see "Box office pickup"
+    And I should see "Fulfill Order"
+    When I follow "Fulfill Order"
+    Then the digital order should be switched to pickup and queued for printing
 
   Scenario: The public ticket page shows only the production and changes nothing
     Given the venue offers digital tickets

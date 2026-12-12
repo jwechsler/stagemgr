@@ -64,7 +64,7 @@ RSpec.describe Admin::OrdersController, type: :controller do
   end
 
   # A digital ticket order is fulfilled by a door scan: bulk printing skips
-  # it, and a single Fulfill switches it to pickup before printing.
+  # it, and a single Fulfill refuses it (Issue Paper Ticket comes first).
   describe 'fulfilling digital ticket orders' do
     before { allow(PrintingService).to receive(:print_orders).and_return('BATCH-D') }
 
@@ -98,18 +98,19 @@ RSpec.describe Admin::OrdersController, type: :controller do
     end
 
     describe 'GET #fulfill' do
-      it 'switches a digital order to pickup, keeps its token and queues the print' do
+      it 'refuses a digital order, leaving it digital and Processed with nothing queued to print' do
         order = processed_order(digital: true)
-        token = order.ticket_token
-        expect(token).to be_present
 
         get :fulfill, params: { id: order.id }
 
+        expect(flash[:error]).to eq(
+          'A digital ticket order is fulfilled by scanning its code at the door. ' \
+          'Use Issue Paper Ticket first to print it.'
+        )
         order.reload
-        expect(order).not_to be_digital_ticket
-        expect(order.ticket_token).to eq(token)
-        expect(PrintingService).to have_received(:print_orders).with([order.id], batch_type: :individual)
-        expect(flash[:notice]).to start_with('Switched to box office pickup. Print request submitted.')
+        expect(order).to be_digital_ticket
+        expect(order.status).to eq(Order::PROCESSED)
+        expect(PrintingService).not_to have_received(:print_orders)
       end
 
       it 'prints a pickup order without mentioning a switch' do
