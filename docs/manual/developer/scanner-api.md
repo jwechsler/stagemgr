@@ -120,7 +120,7 @@ A live scan. Request:
 
 | Field | Required | Notes |
 |---|---|---|
-| `ticket_token` | Yes | The scanned text: the QR code's URL or the bare 32-character token. Anything else answers `not_valid`. |
+| `ticket_token` | Yes | The scanned text: the QR code's URL or the bare 32-character token. A URL is read by its path alone, which must end in `/t/<ticket token>`; the host is not checked. Anything else answers `not_valid`. |
 | `client_scan_id` | No | A string of up to 255 characters, unique per device. When given, a repeat of the same id returns the stored outcome and changes nothing. |
 | `scanned_at` | No | Defaults to the server's current time. When given it must be a full ISO 8601 time with a UTC offset (`Z` or `±hh:mm`); a bare date or a time without an offset is refused, because it would otherwise be read as local time. |
 
@@ -131,11 +131,14 @@ usher needs the body. Only a malformed request is an error.
 
 | `result` | `message` | When |
 |---|---|---|
-| `admitted` | Admitted | A digital order, Processed, with `scanned_at` within 90 minutes of the performance's start, before or after. The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
+| `admitted` | Admitted | A digital order, Processed, with `scanned_at` within 90 minutes of the performance's start, before or after (exactly 90 minutes counts). The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
 | `already_admitted` | Already admitted | The order is already Fulfilled (scanned or printed). |
 | `wrong_performance` | Ticket is for another performance | A digital, Processed order with `scanned_at` more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time. |
 | `see_box_office` | Send to box office | The order was switched to pickup, is Hold or Unclaimed, is mid-change, or fails validation when admitted. |
 | `not_valid` | Not a valid ticket | No order has the token, or the order is Refunded, Canceled, Exchanged or Split. |
+
+An app that meets a `result` it does not know should treat it as
+`see_box_office` and show the `message`.
 
 The outcome is decided under a row lock on the order, so two phones scanning
 one code get exactly one `admitted`. Every attempt is logged as a ticket scan
@@ -175,7 +178,8 @@ seat-holding tickets:
 }
 ```
 
-`holder_name` is the order's "hold under" name, or the buyer's name.
+`seating` is `"reserved"` or `"general"`. `holder_name` is the order's
+"hold under" name, or the buyer's name.
 
 `already_admitted` adds when and how the order was first admitted.
 `first_admitted_by` is the admitting device's name for a digital admission,
@@ -305,7 +309,9 @@ the phone apply the same 90-minute rule as a live scan. `200`:
 - `performances` lists today's active performances.
 - `tickets` lists every order on those performances that has ever been issued
   a ticket token, including orders since switched to pickup. A general
-  admission entry has `ticket_count` in place of `seats`.
+  admission entry has `ticket_count` in place of `seats`. A ticket's
+  production name is on its entry in `performances`, matched by
+  `performance_id`.
 - `token_digest` is the lowercase hex SHA-256 of the ticket token. The phone
   digests the token it scans and looks it up; the list never holds a usable
   ticket code.
