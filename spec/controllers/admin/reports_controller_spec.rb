@@ -120,6 +120,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
     end
 
     it 'lists only the pickup order in the labels CSV when tktprint is not configured' do
+      allow(Rails.configuration.x).to receive(:tktprint).and_return('service' => '')
       post :fulfill_tickets, params: { through_day: through_day.to_s }
 
       order_ids = CSV.parse(response.body, headers: true).map { |row| row['order_id'].to_i }
