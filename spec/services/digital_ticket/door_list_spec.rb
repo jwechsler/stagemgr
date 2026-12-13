@@ -82,7 +82,7 @@ RSpec.describe DigitalTicket::DoorList do
 
     entry = list[:performances].find { |p| p[:id] == performance.id }
 
-    expect(entry).to include(production: 'Regular Play', performance_at: performance.performance_at.iso8601,
+    expect(entry).to include(production: 'Regular Play', performance_at: performance.reload.performance_at.iso8601,
                              venue: door_venue.name)
     expect(entry[:counts]).to eq(digital_orders: 2, admitted: 1)
   end
