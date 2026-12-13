@@ -100,7 +100,7 @@ RSpec.describe 'Scanner API v1', type: :request do
       get "#{api}/status", headers: auth, as: :json
 
       expect(json['pretend_time']).to eq(pretend.iso8601)
-      expect_zoned_time(json['pretend_time'])
+      expect(json['pretend_time']).to end_with(pretend.formatted_offset)
       expect(Time.iso8601(json['server_time'])).to eq(Time.current)
     end
   end
