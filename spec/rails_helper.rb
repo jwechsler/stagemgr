@@ -86,6 +86,14 @@ RSpec.configure do |config|
   # helpers through it fails depending on example order.
   config.before { Draper::ViewContext.clear! }
 
+  # Specs reassign Rails.configuration.x.tktprint or mutate its hash in place, and a
+  # later example then sees their print service. Restore a fresh copy of the boot value.
+  boot_tktprint = Marshal.dump(Rails.configuration.x.tktprint)
+  config.after do
+    Rails.configuration.x.tktprint = Marshal.load(boot_tktprint) # rubocop:disable Security/MarshalLoad
+    $TKTPRINT = Rails.configuration.x.tktprint # rubocop:disable Style/GlobalVars
+  end
+
   RSpec::Expectations.configuration.on_potential_false_positives = :nothing
 
   # See spec/support/bare_time_to_s_detector.rb (remove on Rails 7.1+).
