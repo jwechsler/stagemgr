@@ -91,6 +91,43 @@ RSpec.describe Admin::ReportsController, type: :controller do
     end
   end
 
+  # Digital ticket orders are fulfilled by a door scan, never by the print run.
+  describe 'POST #fulfill_tickets with a digital ticket order' do
+    let!(:pickup) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
+    let!(:digital) do
+      venue = pickup.performance.production.venue
+      FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+      order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash,
+                                performance: pickup.performance)
+      order.update!(digital_ticket: true)
+      order
+    end
+    let(:through_day) { pickup.performance.performance_date }
+
+    before do
+      allow(PrintingService).to receive(:print_orders).and_return('BATCH-P')
+      expect(digital.reload).to be_digital_ticket
+      expect([pickup.reload.status, digital.status]).to all(eq(Order::PROCESSED))
+    end
+
+    it 'sends only the pickup order to the printer' do
+      allow(Rails.configuration.x).to receive(:tktprint).and_return('service' => 'http://tktprint.test')
+
+      post :fulfill_tickets, params: { through_day: through_day.to_s }
+
+      expect(PrintingService).to have_received(:print_orders).with([pickup.id], batch_type: :bulk).once
+      expect(response).to redirect_to(admin_reports_path)
+    end
+
+    it 'lists only the pickup order in the labels CSV when tktprint is not configured' do
+      allow(Rails.configuration.x).to receive(:tktprint).and_return('service' => '')
+      post :fulfill_tickets, params: { through_day: through_day.to_s }
+
+      order_ids = CSV.parse(response.body, headers: true).map { |row| row['order_id'].to_i }
+      expect(order_ids).to eq([pickup.id])
+    end
+  end
+
   describe '#production_sales_by_performance' do
     let!(:production) { FactoryBot.create(:production) }
 

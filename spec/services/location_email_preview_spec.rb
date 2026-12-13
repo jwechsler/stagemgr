@@ -101,4 +101,45 @@ RSpec.describe LocationEmailPreview, type: :service do
 
     expect(counts.call).to eq(before_counts)
   end
+
+  describe 'a digital ticket preview' do
+    let!(:digital_block) do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [stage],
+                                                       title: 'Your Ticket at the Door',
+                                                       body: 'Show **this code** to the usher.')
+    end
+
+    def digital_preview(venue_id, kind)
+      described_class.render(location, venue_id, kind, recipient_email, digital: true)
+    end
+
+    %w[confirmation reminder].each do |kind|
+      it "shows the digital block and a data-URI QR code in the #{kind}" do
+        html = digital_preview(stage.id, kind)
+        images = Nokogiri::HTML(html).css('img').pluck('src')
+
+        expect(text(html)).to include('Your Ticket at the Door', 'Show this code to the usher.')
+        expect(images).to include(a_string_starting_with('data:image/jpeg;base64,'))
+        expect(html).not_to include('cid:')
+      end
+    end
+
+    it 'saves nothing and leaves the digital block as it was' do
+      counts = -> { [Order.count, Production.count, Performance.count, TicketClass.count, VisitBlock.count] }
+      before_counts = counts.call
+      before_block = digital_block.reload.attributes
+
+      digital_preview(stage.id, 'confirmation')
+      digital_preview(stage.id, 'reminder')
+
+      expect(counts.call).to eq(before_counts)
+      expect(digital_block.reload.attributes).to eq(before_block)
+      expect(digital_block.venues).to eq([stage])
+    end
+
+    it 'raises an Error for a venue without a digital ticket block' do
+      expect { digital_preview(studio.id, 'confirmation') }
+        .to raise_error(LocationEmailPreview::Error, /Studio One does not offer digital tickets/)
+    end
+  end
 end

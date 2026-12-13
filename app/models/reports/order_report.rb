@@ -7,8 +7,8 @@ class OrderReport < Report
     end
     keys += [:email] if include_emails && build_for_dumpfile
     if build_for_dumpfile
-      keys += %i[performance_code special_offer_code status description facility_fee
-                 processing_fee]
+      keys += %i[performance_code special_offer_code status fulfilled_via fulfilled_at description
+                 facility_fee processing_fee]
     end
     keys
   end
@@ -42,6 +42,17 @@ class OrderReport < Report
     end
   end
 
+  # How a ticket order was fulfilled: 'digital' / 'paper' / blank, and when, in
+  # the same format as order_date. Blank for other order types: the columns
+  # live on the shared orders table, so the guard is on DigitalTicketable's
+  # fulfillment_method rather than on the attribute.
+  def self.fulfillment_fields(order)
+    return { fulfilled_via: nil, fulfilled_at: nil } unless order.respond_to?(:fulfillment_method)
+
+    { fulfilled_via: order.fulfilled_via,
+      fulfilled_at: order.fulfilled_at&.to_formatted_s(:long) }
+  end
+
   def self.create_hash_from_order_fields(order)
     row = {}
     row[:order_date] = order.created_at.to_formatted_s(:long) unless order.created_at.nil?
@@ -50,6 +61,7 @@ class OrderReport < Report
     row[:performance_code] = order.performance.performance_code if order.performance.present?
     row[:special_offer_code] = order.special_offer_code_used
     row[:status] = order.status
+    row.merge!(fulfillment_fields(order))
     row[:description] = order.description
     row[:order_total] = Money.from_amount(order.total_paid)
     # Order-local revenue: this single order's total_paid minus its fees.

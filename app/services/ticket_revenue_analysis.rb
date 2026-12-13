@@ -15,6 +15,7 @@ class TicketRevenueAnalysis
     :overall_avg_paid_price, :total_dynamic_lift_dollars, :total_dynamic_lift_pct,
     :performance_count, :completed_performance_count,
     :special_offer_usage, :zone_sales,
+    :paper_fulfilled_count, :digital_fulfilled_count,
     keyword_init: true
   )
 
@@ -36,7 +37,7 @@ class TicketRevenueAnalysis
   private
 
   def cache_key
-    "ticket_revenue_analysis/#{@production.id}/v6/#{@production.updated_at.to_i}"
+    "ticket_revenue_analysis/#{@production.id}/v7/#{@production.updated_at.to_i}"
   end
 
   def uncached_compute
@@ -154,7 +155,8 @@ class TicketRevenueAnalysis
       performance_count: perf_count,
       completed_performance_count: completed_perfs,
       special_offer_usage: compute_special_offer_usage,
-      zone_sales: compute_zone_sales
+      zone_sales: compute_zone_sales,
+      **fulfillment_counts
     )
   end
 
@@ -252,13 +254,32 @@ class TicketRevenueAnalysis
     base - (ticket_class.ticketing_fee || BigDecimal('0'))
   end
 
-  def fetch_line_items
+  # The ticket line items the analysis counts: finalized orders on this
+  # production, one ticket per unit of line_items.ticket_count.
+  def finalized_line_items
     TicketLineItem
       .joins('INNER JOIN orders ON orders.id = line_items.order_id')
       .joins('INNER JOIN performances ON performances.id = orders.performance_id')
       .joins('INNER JOIN ticket_classes tc ON tc.id = line_items.ticket_class_id')
       .where(performances: { production_id: @production.id })
       .where(orders: { status: Order::FINALIZED_STATUSES })
+  end
+
+  # Tickets on orders fulfilled with paper and digitally, in one grouped query.
+  # Only orders whose status is Fulfilled now count: an Unclaimed order keeps its
+  # channel but is no longer fulfilled.
+  def fulfillment_counts
+    sums = finalized_line_items
+           .where(orders: { status: Order::FULFILLED })
+           .where(orders: { fulfilled_via: [TicketOrder::FULFILLED_VIA_PAPER, TicketOrder::FULFILLED_VIA_DIGITAL] })
+           .group('orders.fulfilled_via')
+           .sum('line_items.ticket_count')
+    { paper_fulfilled_count: sums[TicketOrder::FULFILLED_VIA_PAPER].to_i,
+      digital_fulfilled_count: sums[TicketOrder::FULFILLED_VIA_DIGITAL].to_i }
+  end
+
+  def fetch_line_items
+    finalized_line_items
       .pluck(
         'line_items.ticket_class_id',
         'line_items.ticket_count',
@@ -477,7 +498,9 @@ class TicketRevenueAnalysis
       performance_count: perf_count,
       completed_performance_count: completed_perfs,
       special_offer_usage: [],
-      zone_sales: compute_zone_sales
+      zone_sales: compute_zone_sales,
+      paper_fulfilled_count: 0,
+      digital_fulfilled_count: 0
     )
   end
 end

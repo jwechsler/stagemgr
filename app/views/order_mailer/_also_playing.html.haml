@@ -1,9 +1,12 @@
 -#
-  Up to three upcoming shows, drawn at random from those at the order's
-  location (any company) plus those by a Default or Co-production theater, or
-  by the order's own theater, at any location. The heading names the location
+  Up to three upcoming shows, drawn at random from three arms: those at the
+  order's location (any company); those by a Default or Co-production theater,
+  or by the order's own theater, at any location; and those by any company at
+  a location where a Default or Co-production theater has a current or
+  upcoming show. The heading names the location
   only when every show listed is there (a festival does not count against it);
-  a show elsewhere says where it is. Nothing renders when there is nothing to
+  a show elsewhere says where it is, unless the location is named like the
+  producing company ("Theater Wit" at Theater Wit). Nothing renders when there is nothing to
   list.
 :ruby
   location = Production.upcoming_location_for(order)
@@ -12,11 +15,11 @@
     production.venue&.location_id == location.id
   end
 - if entries.any?
-  %h6= all_at_location ? "Also playing at #{location.name}…" : 'Also playing…'
+  %h6= all_at_location ? "Also playing at #{location.name_in_sentence}…" : 'Also playing…'
 - entries.each do |entry|
   %table.spacer
     %tr
-      %td.center.panel
+      %td.center.panel.also-playing__entry
         - if entry.is_a?(Festival)
           %span.production_name
             %a{:href=>(entry.landing_page_enabled? ? festival_url(entry.url_name) : box_office_productions_url(anchor: "festival-#{entry.id}"))}
@@ -28,10 +31,8 @@
                 %img{:src=>"#{entry.decorate.box_office_image_url(Production::THUMB)}",:width=>"100%"}
           - unless entry.short_description.blank?
             %span.tag_line= entry.short_description
-            %br
           - production_count = entry.public_productions.count
           %span.producing_company= ["#{production_count} #{'show'.pluralize(production_count)}", entry.formatted_date_range].compact.join(' · ')
-          %br
         - else
           %span.production_name
             %a{:href=>url_for(controller:'performances',:production_id=>entry.id, :only_path=>false)}
@@ -43,13 +44,10 @@
                 %img{:src=>"#{entry.decorate.promo_url(Production::THUMB)}",:width=>"100%"}
           - unless entry.short_description.blank?
             %span.tag_line= entry.short_description
-            %br
           %span.producing_company= entry.theater.name
-          %br
           - entry_location = entry.venue&.location
-          - if entry_location && entry_location != location
-            %span.producing_company at #{entry_location.name}
-            %br
+          - if entry_location && entry_location != location && !entry_location.named_like?(entry.theater.name)
+            %span.producing_company at #{entry_location.name_in_sentence}
           .slug
             - if entry.now_playing?
               Closes
@@ -57,4 +55,3 @@
             - else
               Starts
               = entry.first_preview_at.to_formatted_s(:short)
-          %br

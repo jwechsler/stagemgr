@@ -14,23 +14,37 @@
             %th
               %span.show-for-sr Actions
       %tbody
-        - last_number = visit_blocks.size
-        - visit_blocks.each.with_index(1) do |block, number|
+        -# Delivery blocks print atop the email: list them first, unnumbered; only ordered blocks are numbered.
+        :ruby
+          delivery_blocks, ordered_blocks = VisitBlock.partition_delivery(visit_blocks)
+          last_number = ordered_blocks.size
+          ordered_numbers = ordered_blocks.each.with_index(1).to_h
+        - (delivery_blocks + ordered_blocks).each do |block|
+          - number = ordered_numbers[block]
           %tr
             %td= number
             %td
               = block.title
               - if block.seating_policy?
                 %em (built in)
+              - elsif block.digital_ticket?
+                %em (Digital ticket)
+              - elsif block.non_digital_ticket?
+                %em (Non-digital ticket)
             %td= block.venues.empty? ? "All venues" : block.venues.map(&:name).sort.join(", ")
             - if can_manage
               %td.visit-blocks__actions
-                - if number > 1
-                  - up_path = move_up_admin_location_visit_block_path(location, block)
-                  = button_to "↑", up_path, **move_options, title: "Move up", aria: { label: "Move up" }
-                - if number < last_number
-                  - down_path = move_down_admin_location_visit_block_path(location, block)
-                  = button_to "↓", down_path, **move_options, title: "Move down", aria: { label: "Move down" }
+                - if block.digital_ticket?
+                  %span.visit-blocks__note Shown at the top of digital-ticket emails
+                - elsif block.non_digital_ticket?
+                  %span.visit-blocks__note Shown at the top of non-digital-ticket emails
+                - else
+                  - if number > 1
+                    - up_path = move_up_admin_location_visit_block_path(location, block)
+                    = button_to "↑", up_path, **move_options, title: "Move up", aria: { label: "Move up" }
+                  - if number < last_number
+                    - down_path = move_down_admin_location_visit_block_path(location, block)
+                    = button_to "↓", down_path, **move_options, title: "Move down", aria: { label: "Move down" }
                 = link_to "Edit", edit_admin_location_visit_block_path(location, block), class: "tiny button"
                 - delete_confirm = destroy_confirm_data("Delete the block '#{block.title}'?", accept: "Delete")
                 - block_path = admin_location_visit_block_path(location, block)

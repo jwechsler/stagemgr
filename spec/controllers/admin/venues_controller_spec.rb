@@ -51,6 +51,52 @@ RSpec.describe Admin::VenuesController, type: :controller do
       expect(response.body).to include('No visit information applies to this venue yet.')
       expect(response.body).not_to include('venue-visit-blocks')
     end
+
+    describe 'the digital tickets line' do
+      let(:line) { Nokogiri::HTML(response.body).at_css('#venue-digital-tickets') }
+
+      it 'says offered and links to the digital block that applies' do
+        digital = FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket',
+                                                                   venues: [stage])
+
+        get :show, params: { id: stage.id }
+
+        expect(line.text.squish).to include('Digital tickets: offered')
+        link = line.at_css('a')
+        expect(link['href']).to eq(edit_admin_location_visit_block_path(location, digital))
+        expect(link.text).to eq('Your ticket')
+      end
+
+      it 'says not offered when no digital block applies to the venue' do
+        FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [studio])
+
+        get :show, params: { id: stage.id }
+
+        expect(line.text.squish).to include('Digital tickets: not offered')
+        expect(line.at_css('a')).to be_nil
+      end
+
+      it 'says not offered when only a non-digital block applies to the venue' do
+        FactoryBot.create(:visit_block, :non_digital_ticket, location: location, venues: [stage])
+
+        get :show, params: { id: stage.id }
+
+        expect(line.text.squish).to include('Digital tickets: not offered')
+        expect(line.at_css('a')).to be_nil
+      end
+    end
+
+    it 'lists ticket delivery blocks first and marks each in the venue list with the orders it is shown with' do
+      FactoryBot.create(:visit_block, location: location, title: 'Parking help')
+      FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Your ticket')
+      FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup')
+
+      get :show, params: { id: stage.id }
+
+      expect(listed_titles).to eq(['Your ticket (Digital ticket: shown only with digital-ticket orders)',
+                                   'Pickup (Non-digital ticket: shown only with box office pickup orders)',
+                                   'Parking help'])
+    end
   end
 
   describe 'DELETE #destroy' do

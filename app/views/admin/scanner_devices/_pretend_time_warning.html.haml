@@ -1,0 +1,7 @@
+- pretend_time = DigitalTicket.pretend_time
+- if pretend_time
+  - pretend_date = pretend_time.to_date.to_formatted_s(:numeric_date)
+  - pretend_clock = pretend_time.to_formatted_s(:hour_min).strip
+  = render "shared/components/callout", variant: "warning" do
+    Scanner clock is set to #{pretend_date} #{pretend_clock} (development setting).
+    Scans and the door list are judged as if it were that time.

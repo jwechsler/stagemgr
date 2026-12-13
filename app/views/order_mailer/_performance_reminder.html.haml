@@ -4,6 +4,10 @@
 = render partial: 'presenter_identity', locals: {order: order}
 - if order.attends_in_person?
   %p= render partial: 'in_person_ticket_summary', locals: {order: order, reminder: true}
+  - if order.digital_ticket?
+    = render partial: 'digital_ticket', locals: { order: order }
+  - else
+    = render partial: 'non_digital_ticket', locals: { order: order }
 - if order.includes_virtual?
   %p= render partial: 'virtual_ticket_summary', locals: {order: order, reminder: true}
 - if order.attends_in_person? && !order.performance.production.allow_late_seating

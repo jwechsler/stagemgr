@@ -98,6 +98,7 @@ nav:
     - Calendar Heatmap: house-management/calendar-heatmap.md
     - Fulfilling Orders: house-management/fulfilling-orders.md
     - Printing Tickets: house-management/printing-tickets.md
+    - Digital Tickets: house-management/digital-tickets.md
     - House Management Report: house-management/house-management-report.md
     - Resource Pull Sheet: house-management/resource-pull-sheet.md
     - Email Attendees: house-management/email-attendees.md
@@ -143,6 +144,7 @@ nav:
     - Deployment: developer/deployment.md
     - Branches & Releases: developer/releases.md
     - Membership Card Spec: developer/membership-card-spec.md
+    - Scanner API: developer/scanner-api.md
     - Troubleshooting: developer/troubleshooting.md
   - Reference:
     - Glossary: reference/glossary.md

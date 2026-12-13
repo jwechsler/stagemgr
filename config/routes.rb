@@ -82,6 +82,9 @@ Rails.application.routes.draw do
     post :confirm, on: :member
   end
 
+  # The public, read-only page a digital ticket's QR code opens.
+  get '/t/:token', to: 'digital_tickets#show', as: :digital_ticket
+
   resources :flex_pass_orders do
     post :confirm, on: :member
   end
@@ -307,6 +310,8 @@ Rails.application.routes.draw do
         get :reprint
         get :unclaimed
         get :resend_confirmation
+        patch :issue_digital_ticket
+        patch :issue_paper_ticket
         get :add_to
         post :update_notes
         patch :set_wheelchair
@@ -365,6 +370,13 @@ Rails.application.routes.draw do
       end
     end
 
+    resources :scanner_devices, only: %i[index show new create] do
+      member do
+        post :pair
+        post :revoke
+      end
+    end
+
     resources :venues do
       resources :seat_maps do
         member do
@@ -406,6 +418,21 @@ Rails.application.routes.draw do
       end
     end
     resource :account
+  end
+
+  # JSON API for the usher scanner app (digital tickets at the door). Devices
+  # authenticate with a bearer token; see Api::Scanner::V1::BaseController.
+  namespace :api, defaults: { format: :json } do
+    namespace :scanner do
+      namespace :v1 do
+        resource :pairing, only: :create
+        resources :scans, only: :create do
+          post :batch, on: :collection
+        end
+        resource :door_list, only: :show
+        resource :status, only: :show
+      end
+    end
   end
 
   resource :user_session

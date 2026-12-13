@@ -1,0 +1,41 @@
+-#
+  Digital ticket or box office pickup, for public checkout and box office
+  entry. Rendered only at a venue that offers digital tickets. The order's
+  own digital_ticket value is preselected: the public flow sets it true when
+  it builds the order. Box office entry follows
+  Performance#box_office_digital_default? (digital unless the curtain is
+  within two hours or past): delivery_choice.js applies the autocomplete's
+  digital_default when staff pick a performance, unless they have already
+  chosen by hand. Not rendered for an addition (Add to Order), which keeps
+  its target order's delivery. A re-render after a failed submit keeps the posted choice.
+
+  A ticket class that requires pickup disables the digital choice.
+  delivery_choice.js does the same live from data-pickup-only-classes; the
+  order switches itself to pickup on save whatever is posted.
+
+  Locals: order_form, production, box_office (true on the admin forms).
+:ruby
+  order = order_form.object
+  box_office = local_assigns.fetch(:box_office, false)
+  pickup_only_names = order.pickup_only_ticket_classes.map(&:class_name)
+  is_pickup_forced = pickup_only_names.any?
+  is_digital = order.digital_ticket? && !is_pickup_forced
+  pickup_only_classes = production.ticket_classes.select(&:physical_only?).to_h { |tc| [tc.id.to_s, tc.class_name] }
+  choice_data = { pickup_only_classes: pickup_only_classes.to_json }
+  notice_suffix = ' tickets must be picked up at the box office, so this order cannot be a digital ticket.'
+= content_for :js do
+  = javascript_include_tag 'delivery_choice'
+%fieldset.fieldset.delivery-choice{ data: choice_data }
+  %legend= box_office ? 'Tickets' : 'How would you like your tickets?'
+  .delivery-choice__option
+    = order_form.radio_button :digital_ticket, true,
+                              checked: is_digital, disabled: is_pickup_forced, class: 'delivery-choice__digital'
+    = order_form.label :digital_ticket_true, box_office ? 'Email a digital ticket' : 'Email me a digital ticket'
+    %span.help-text.delivery-choice__hint
+      = box_office ? "Needs the patron's email address." : 'Show the code on your phone at the door.'
+  .delivery-choice__option
+    = order_form.radio_button :digital_ticket, false, checked: !is_digital, class: 'delivery-choice__pickup'
+    = order_form.label :digital_ticket_false, box_office ? 'Pickup at box office' : 'Pick up at the box office'
+  - notice_class = ['help-text', 'delivery-choice__pickup-notice', ('hide' unless is_pickup_forced)]
+  %p{ class: notice_class, data: { suffix: notice_suffix } }
+    = "#{pickup_only_names.to_sentence}#{notice_suffix}" if is_pickup_forced

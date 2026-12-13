@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_11_120200) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -407,6 +407,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
     t.text "review_note"
     t.integer "production_id"
     t.bigint "lgl_gift_id"
+    t.boolean "digital_ticket", default: false, null: false
+    t.string "ticket_token"
+    t.string "fulfilled_via"
+    t.datetime "fulfilled_at"
     t.index ["address_id"], name: "address_owns_orders"
     t.index ["created_at"], name: "index_orders_on_created_at"
     t.index ["exchange_source_id"], name: "index_orders_on_exchange_source_id"
@@ -419,6 +423,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
     t.index ["review_flagged_at"], name: "index_orders_on_review_flagged_at"
     t.index ["split_source_id"], name: "index_orders_on_split_source_id"
     t.index ["status"], name: "index_orders_on_status"
+    t.index ["ticket_token"], name: "index_orders_on_ticket_token", unique: true
     t.index ["type", "status"], name: "index_orders_on_type_and_status"
     t.index ["updated_at", "performance_id"], name: "index_orders_on_updated_at_and_performance_id"
     t.index ["uuid"], name: "index_orders_on_uuid", unique: true
@@ -645,6 +650,21 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
     t.bigint "venue_id", null: false
   end
 
+  create_table "scanner_devices", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "token_digest"
+    t.string "pairing_code_digest"
+    t.datetime "pairing_expires_at"
+    t.datetime "last_seen_at"
+    t.datetime "revoked_at"
+    t.integer "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_scanner_devices_on_created_by_id"
+    t.index ["pairing_code_digest"], name: "index_scanner_devices_on_pairing_code_digest"
+    t.index ["token_digest"], name: "index_scanner_devices_on_token_digest", unique: true
+  end
+
   create_table "seat_assignments", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "order_id"
     t.integer "seat_id"
@@ -825,6 +845,19 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
     t.index ["resourced_ticket_class_id"], name: "index_ticket_classes_on_resourced_ticket_class_id"
   end
 
+  create_table "ticket_scans", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.integer "order_id"
+    t.bigint "scanner_device_id", null: false
+    t.string "result", null: false
+    t.datetime "scanned_at", null: false
+    t.boolean "offline", default: false, null: false
+    t.string "client_scan_id"
+    t.datetime "created_at", null: false
+    t.index ["order_id"], name: "index_ticket_scans_on_order_id"
+    t.index ["scanner_device_id", "client_scan_id"], name: "index_ticket_scans_on_scanner_device_id_and_client_scan_id", unique: true
+    t.index ["scanner_device_id"], name: "index_ticket_scans_on_scanner_device_id"
+  end
+
   create_table "users", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "email", null: false
     t.string "crypted_password", null: false
@@ -892,7 +925,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_120000) do
   add_foreign_key "performance_broadcasts", "users"
   add_foreign_key "productions", "festivals", on_delete: :nullify
   add_foreign_key "rate_of_sales", "productions"
+  add_foreign_key "scanner_devices", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "theater_tags", "theaters", on_delete: :cascade
+  add_foreign_key "ticket_scans", "orders", on_delete: :nullify
+  add_foreign_key "ticket_scans", "scanner_devices"
   add_foreign_key "venues", "locations"
   add_foreign_key "visit_blocks", "locations"
   add_foreign_key "visit_blocks_venues", "venues"

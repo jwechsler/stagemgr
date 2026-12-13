@@ -46,6 +46,37 @@ RSpec.describe VisitBlock, type: :model do
       expect(FactoryBot.build(:visit_block, :seating_policy)).to be_valid
     end
 
+    it 'requires a body for a digital ticket block' do
+      new_block = FactoryBot.build(:visit_block, :digital_ticket, body: '')
+
+      expect(new_block).not_to be_valid
+      expect(new_block.errors[:body]).to be_present
+    end
+
+    it 'is valid as a digital ticket block from the factory trait' do
+      digital = FactoryBot.build(:visit_block, :digital_ticket)
+
+      expect(digital).to be_valid
+      expect(digital).to be_digital_ticket
+      expect(digital).not_to be_text
+    end
+
+    it 'is valid as a non-digital ticket block from the factory trait' do
+      non_digital = FactoryBot.build(:visit_block, :non_digital_ticket)
+
+      expect(non_digital).to be_valid
+      expect(non_digital).to be_non_digital_ticket
+      expect(non_digital).not_to be_digital_ticket
+      expect(non_digital).not_to be_text
+    end
+
+    it 'requires a body for a non-digital ticket block' do
+      new_block = FactoryBot.build(:visit_block, :non_digital_ticket, body: '')
+
+      expect(new_block).not_to be_valid
+      expect(new_block.errors[:body]).to be_present
+    end
+
     it 'accepts venues at its own location' do
       venue = FactoryBot.create(:venue, location: location)
 
@@ -84,6 +115,226 @@ RSpec.describe VisitBlock, type: :model do
 
     it 'still allows text blocks alongside it' do
       expect(FactoryBot.build(:visit_block, location: location)).to be_valid
+    end
+  end
+
+  describe 'one digital ticket block per venue' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+    let(:overlap_message) { 'overlap another digital ticket block; a venue can have only one' }
+
+    def digital(**attrs)
+      FactoryBot.build(:visit_block, :digital_ticket, { location: location }.merge(attrs))
+    end
+
+    it 'rejects a second all-venues digital block at the same location' do
+      digital.save!
+      second = digital
+
+      expect(second).not_to be_valid
+      expect(second.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects a venue-limited digital block when an all-venues one exists' do
+      digital.save!
+      limited = digital(venues: [venue])
+
+      expect(limited).not_to be_valid
+      expect(limited.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects an all-venues digital block when a venue-limited one exists' do
+      digital(venues: [venue]).save!
+      everywhere = digital
+
+      expect(everywhere).not_to be_valid
+      expect(everywhere.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects two venue-limited digital blocks that share a venue' do
+      digital(venues: [venue, sibling]).save!
+      overlapping = digital(venues: [sibling])
+
+      expect(overlapping).not_to be_valid
+      expect(overlapping.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'allows two venue-limited digital blocks for different venues' do
+      digital(venues: [venue]).save!
+
+      expect(digital(venues: [sibling])).to be_valid
+    end
+
+    it 'lets an existing digital block be saved again without conflicting with itself' do
+      existing = digital
+      existing.save!
+      existing.title = 'Your digital ticket'
+
+      expect(existing.save).to be true
+    end
+
+    it 'lets an existing venue-limited digital block be saved again' do
+      existing = digital(venues: [venue])
+      existing.save!
+      existing.body = 'Updated wording'
+
+      expect(existing.save).to be true
+    end
+
+    it 'allows digital blocks at different locations' do
+      digital.save!
+
+      expect(digital(location: other_location)).to be_valid
+    end
+
+    it 'does not count text or seating policy blocks as conflicts' do
+      block
+      block(kind: VisitBlock::SEATING_POLICY, body: nil)
+
+      expect(digital).to be_valid
+    end
+
+    it 'does not stop text blocks being added beside a digital block' do
+      digital.save!
+
+      expect(FactoryBot.build(:visit_block, location: location)).to be_valid
+    end
+  end
+
+  describe '#ticket_delivery?' do
+    it 'is true for digital and non-digital ticket blocks' do
+      expect(FactoryBot.build(:visit_block, :digital_ticket)).to be_ticket_delivery
+      expect(FactoryBot.build(:visit_block, :non_digital_ticket)).to be_ticket_delivery
+    end
+
+    it 'is false for text and seating policy blocks' do
+      expect(FactoryBot.build(:visit_block)).not_to be_ticket_delivery
+      expect(FactoryBot.build(:visit_block, :seating_policy)).not_to be_ticket_delivery
+    end
+  end
+
+  describe 'one non-digital ticket block per venue' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+    let(:overlap_message) { 'overlap another non-digital ticket block; a venue can have only one' }
+
+    def non_digital(**attrs)
+      FactoryBot.build(:visit_block, :non_digital_ticket, { location: location }.merge(attrs))
+    end
+
+    it 'rejects a second all-venues non-digital block at the same location' do
+      non_digital.save!
+      second = non_digital
+
+      expect(second).not_to be_valid
+      expect(second.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects a venue-limited non-digital block when an all-venues one exists' do
+      non_digital.save!
+      limited = non_digital(venues: [venue])
+
+      expect(limited).not_to be_valid
+      expect(limited.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'rejects two venue-limited non-digital blocks that share a venue' do
+      non_digital(venues: [venue, sibling]).save!
+      overlapping = non_digital(venues: [sibling])
+
+      expect(overlapping).not_to be_valid
+      expect(overlapping.errors[:venues]).to include(overlap_message)
+    end
+
+    it 'allows two venue-limited non-digital blocks for different venues' do
+      non_digital(venues: [venue]).save!
+
+      expect(non_digital(venues: [sibling])).to be_valid
+    end
+
+    it 'lets a digital and a non-digital block apply to the same venue' do
+      digital = FactoryBot.create(:visit_block, :digital_ticket, location: location, venues: [venue])
+      pickup = non_digital(venues: [venue])
+
+      expect(pickup).to be_valid
+      pickup.save!
+      expect(digital.reload).to be_valid
+    end
+
+    it 'lets an all-venues digital block be added beside an all-venues non-digital one' do
+      non_digital.save!
+      digital = FactoryBot.build(:visit_block, :digital_ticket, location: location)
+
+      expect(digital).to be_valid
+    end
+
+    it 'still names the digital kind in the digital overlap message' do
+      FactoryBot.create(:visit_block, :digital_ticket, location: location)
+      second = FactoryBot.build(:visit_block, :digital_ticket, location: location)
+
+      expect(second).not_to be_valid
+      expect(second.errors[:venues]).to eq(['overlap another digital ticket block; a venue can have only one'])
+    end
+  end
+
+  describe '.partition_delivery' do
+    it 'returns delivery blocks (digital first) and ordered blocks in the order given' do
+      text_a = block(title: 'A')
+      pickup = FactoryBot.create(:visit_block, :non_digital_ticket, location: location, title: 'Pickup')
+      text_b = block(title: 'B')
+      digital = FactoryBot.create(:visit_block, :digital_ticket, location: location, title: 'Ticket')
+
+      delivery, ordered = VisitBlock.partition_delivery([text_a, pickup, text_b, digital])
+
+      expect(delivery).to eq([digital, pickup])
+      expect(ordered).to eq([text_a, text_b])
+    end
+
+    it 'keeps ordered blocks in the given order, not by position' do
+      first = block(title: 'First')
+      second = block(title: 'Second')
+
+      expect(VisitBlock.partition_delivery([second, first]).last).to eq([second, first])
+    end
+
+    it 'returns two empty lists for empty input' do
+      expect(VisitBlock.partition_delivery([])).to eq([[], []])
+    end
+  end
+
+  describe '.digital_ticket_for' do
+    let(:venue) { FactoryBot.create(:venue, location: location) }
+    let(:sibling) { FactoryBot.create(:venue, location: location) }
+
+    it 'returns an all-venues digital block' do
+      everywhere = block(kind: VisitBlock::DIGITAL_TICKET)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to eq(everywhere)
+    end
+
+    it 'returns a digital block limited to the venue' do
+      mine = block(kind: VisitBlock::DIGITAL_TICKET, venues: [venue])
+
+      expect(VisitBlock.digital_ticket_for(venue)).to eq(mine)
+    end
+
+    it 'returns nil when the only digital block is limited to another venue' do
+      block(kind: VisitBlock::DIGITAL_TICKET, venues: [sibling])
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
+    end
+
+    it 'returns nil when the location has only text and seating policy blocks' do
+      block
+      block(kind: VisitBlock::SEATING_POLICY, body: nil)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
+    end
+
+    it "ignores another location's digital block" do
+      block(kind: VisitBlock::DIGITAL_TICKET, location: other_location)
+
+      expect(VisitBlock.digital_ticket_for(venue)).to be_nil
     end
   end
 
@@ -300,6 +551,80 @@ RSpec.describe VisitBlock, type: :model do
       first.move_down!
 
       expect(VisitBlock.where(location: other_location).order(:id).pluck(:id, :position)).to eq(before)
+    end
+  end
+
+  describe 'reordering around a digital ticket block' do
+    let!(:text_a) { block }
+    let!(:digital) { block(kind: VisitBlock::DIGITAL_TICKET) }
+    let!(:text_b) { block }
+
+    def non_digital_positions
+      VisitBlock.where(location: location).where.not(kind: VisitBlock::DIGITAL_TICKET).order(:position, :id)
+    end
+
+    it 'moves a text block up past the digital block, before the text block above it' do
+      expect(text_b.move_up!).to be true
+      expect(non_digital_positions.pluck(:id)).to eq([text_b.id, text_a.id])
+    end
+
+    it 'does not let the first text block move up into the digital block' do
+      expect(text_a.move_up!).to be false
+      expect(non_digital_positions.pluck(:id)).to eq([text_a.id, text_b.id])
+    end
+
+    it 'never changes the digital block' do
+      before = digital.reload.attributes.slice('position', 'updated_at')
+
+      text_b.move_up!
+      text_b.move_down!
+      text_a.move_down!
+
+      expect(digital.reload.attributes.slice('position', 'updated_at')).to eq(before)
+    end
+
+    it 'renumbers the non-digital blocks 1..n' do
+      text_a.update_columns(position: 10)
+      text_b.update_columns(position: 30)
+
+      text_b.move_up!
+
+      expect(non_digital_positions.pluck(:position)).to eq([1, 2])
+    end
+  end
+
+  describe 'reordering around a non-digital ticket block' do
+    let!(:text_a) { block }
+    let!(:pickup) { block(kind: VisitBlock::NON_DIGITAL_TICKET) }
+    let!(:text_b) { block }
+
+    def text_positions
+      VisitBlock.where(location: location).where.not(kind: VisitBlock::TICKET_DELIVERY_KINDS).order(:position, :id)
+    end
+
+    it 'moves a text block up past the non-digital block, before the text block above it' do
+      expect(text_b.move_up!).to be true
+      expect(text_positions.pluck(:id)).to eq([text_b.id, text_a.id])
+    end
+
+    it 'moves a text block down past the non-digital block, after the text block below it' do
+      expect(text_a.move_down!).to be true
+      expect(text_positions.pluck(:id)).to eq([text_b.id, text_a.id])
+    end
+
+    it 'does not let the first text block move up into the non-digital block' do
+      expect(text_a.move_up!).to be false
+      expect(text_positions.pluck(:id)).to eq([text_a.id, text_b.id])
+    end
+
+    it 'never changes the non-digital block' do
+      before = pickup.reload.attributes.slice('position', 'updated_at')
+
+      text_b.move_up!
+      text_b.move_down!
+      text_a.move_down!
+
+      expect(pickup.reload.attributes.slice('position', 'updated_at')).to eq(before)
     end
   end
 end

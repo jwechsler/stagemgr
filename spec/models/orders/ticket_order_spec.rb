@@ -1504,10 +1504,36 @@ RSpec.describe TicketOrder do
       end
     end
 
-    it "offers in_person, virtual and other admission modes on every ticket class model" do
+    it "offers in_person, physical_only, virtual and other admission modes on every ticket class model" do
       [TicketClass, DefaultTicketClass, ResourcedTicketClass].each do |model|
-        expect(model.admissions.keys).to eq(%w[in_person virtual other])
+        expect(model.admissions.keys).to eq(%w[in_person physical_only virtual other])
       end
+    end
+
+    it "counts a seat-holding physical_only class exactly like an in_person one" do
+      physical = order_with(['physical_only', 2])
+      digital = order_with(['in_person', 2])
+
+      [physical, digital].each do |order|
+        expect(order.box_office_ticket_count).to eq(2)
+        expect(order.in_person_ticket_count).to eq(2)
+        expect(order.admission_ticket_count('in_person')).to eq(2)
+        expect(order.attends_in_person?).to be true
+        expect(order.virtual_ticket_count).to eq(0)
+        expect(order.includes_virtual?).to be false
+        expect(order.attending_ticket_count).to eq(2)
+        expect(order.contains_printable_tickets?).to be true
+      end
+    end
+
+    it "counts both in-person admissions together and keeps virtual apart" do
+      order = order_with(['in_person', 2], ['physical_only', 3], ['physical_only', 1, false], ['virtual', 4])
+
+      expect(order.in_person_ticket_count).to eq(6)
+      expect(order.box_office_ticket_count).to eq(5)
+      expect(order.virtual_ticket_count).to eq(4)
+      expect(order.admission_ticket_count(:physical_only)).to eq(4)
+      expect(order.attending_ticket_count).to eq(9)
     end
 
     it "counts tickets, not seats, per admission mode" do

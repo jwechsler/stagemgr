@@ -113,4 +113,7 @@ RSpec.configure do |config|
   config.filter_run focus: true
   config.run_all_when_everything_filtered = true
   config.include ActiveSupport::Testing::TimeHelpers
+  # A travel_to without a block must not leak the fake clock into later examples.
+  # The helper's own teardown does not run here: TimeHelpers is included via config.include.
+  config.after(:each) { travel_back } # rubocop:disable Rails/RedundantTravelBack
 end

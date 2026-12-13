@@ -17,7 +17,10 @@ Fulfillment moves orders through specific states in the Stagemgr order lifecycle
 | Fulfilled > Unclaimed | **Unclaim** | Revert a fulfillment (e.g., patron marked as arrived but hasn't actually checked in) |
 
 !!! note "Streaming and reservation-only orders"
-    Orders with no In person tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. [Printing tickets](printing-tickets.md) or **Fulfill** marks them Fulfilled without sending anything to the printer. See [Admission](../productions/ticket-classes.md#admission-how-patrons-attend).
+    Orders with no Digital/Physical or Physical Only tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. [Printing tickets](printing-tickets.md) or **Fulfill** marks them Fulfilled without sending anything to the printer. See [Admission](../productions/ticket-classes.md#admission-how-patrons-attend).
+
+!!! note "Digital ticket orders"
+    A [digital ticket](digital-tickets.md) order is fulfilled when an usher scans its QR code at the door. **Fulfill Selected** skips digital orders and says how many it skipped. A digital order's page has no **Fulfill Order** button; to print its tickets, click **Issue Paper Ticket** in the Tickets box (the order becomes box office pickup), then **Fulfill Order**.
 
 !!! tip
     Only orders in **Processed** status can be fulfilled. Orders in Hold, New, or Processing states must first complete payment processing before they are eligible for fulfillment.
@@ -50,7 +53,7 @@ For efficiency during busy check-in periods, you can fulfill multiple orders at 
 |---------------|-------------|
 | Selection | Checkbox on each eligible order row |
 | Action | Fulfill Selected button processes all checked orders |
-| Eligibility | Only Processed orders are affected; other statuses are skipped |
+| Eligibility | Only Processed orders are affected; other statuses are skipped, and so are [digital ticket](digital-tickets.md) orders |
 | Speed | All selected orders are updated in a single operation |
 
 !!! tip

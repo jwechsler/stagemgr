@@ -3,4 +3,5 @@
 
 = render '/admin/addresses/address_contact_info', :address=>address, :breadcrumb_order=>breadcrumb_order
 - unless address.nil?
-  = render '/admin/address_tags/tags_as_list', :address_tags=>address.address_tags
+  - shown_tags = address.address_tags.reject { |tag| AddressTag::ORDER_PAGE_HIDDEN_LABELS.include?(tag.tag_label) }
+  = render '/admin/address_tags/tags_as_list', :address_tags=>shown_tags

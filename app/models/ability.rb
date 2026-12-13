@@ -95,6 +95,8 @@ class Ability
     can %i[unclaimed fulfill_selected], Order
     can :swipe_card, Order
     can %i[swipe_card confirm_credit_card hold mark_unclaimed], TicketOrder
+    # The order page's Issue Digital Ticket / Issue Paper Ticket links.
+    can %i[issue_digital_ticket issue_paper_ticket], TicketOrder
     can %i[fulfill read], [Order, TicketOrder, FlexPassOrder, MembershipOrder]
     can :confirm_credit_card, [Order, TicketOrder, FlexPassOrder, MembershipOrder]
     can :cru, FlexPassOrder
@@ -152,5 +154,8 @@ class Ability
     can :manage, DefaultTicketClass
     can :manage, ResourcedTicketClass
     can :bulk_update, FlexPassOffer
+    # Admin > Scanner devices: pair and revoke usher phones. No update or
+    # destroy: devices are kept for the scan log.
+    can %i[read create pair revoke], ScannerDevice
   end
 end

@@ -1,0 +1,31 @@
+= content_for :title do
+  Scanner devices
+= content_for :breadcrumbs do
+  = render "shared/components/breadcrumb", items: [{ label: "Scanner devices" }]
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    = render "pretend_time_warning"
+    - if @scanner_devices.any?
+      %table.scanner-devices
+        %thead
+          %tr
+            %th Name
+            %th State
+            %th Last seen
+            %th Scans today
+            %th
+              %span.show-for-sr Actions
+        %tbody
+          - @scanner_devices.each do |device|
+            %tr{ class: ("scanner-devices__row--revoked" if device.revoked?) }
+              %td= link_to device.name, admin_scanner_device_path(device)
+              %td= scanner_device_state(device)
+              %td= scanner_device_time(device.last_seen_at)
+              %td= @scans_today.fetch(device.id, 0)
+              %td.scanner-devices__actions
+                = render "actions", device: device
+    - else
+      %p No scanner devices yet. Add one to pair an usher's phone.
+
+    = ui_button("Add device", new_admin_scanner_device_path) if can? :create, ScannerDevice

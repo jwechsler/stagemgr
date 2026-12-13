@@ -109,6 +109,13 @@ See [Add to Order](add-to-order.md).
 2. Original order --> **Split** (terminal)
 3. Two new orders are created as **Processed**
 
+### Digital Ticket
+1. The patron chooses a digital ticket at checkout (or staff choose it at box office entry)
+2. Order --> **Processed**; the confirmation email carries a QR code
+3. An usher scans the code at the door: order --> **Fulfilled**, recorded as fulfilled digitally
+
+See [Digital Tickets](../house-management/digital-tickets.md), including what an exchange, split or Add to Order does to a digital order's code.
+
 ## Available Actions by Status
 
 | Status | Available Actions |

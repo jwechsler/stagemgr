@@ -40,6 +40,17 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       sample = Nokogiri::HTML(response.body).at_css('.markdown-editor__sample')
       expect(sample['data-url']).to end_with('/admin/sample_emails?kind=default_ticket_class')
     end
+
+    it 'offers the four admission types in order and no pickup-only checkbox' do
+      get :new
+
+      page = Nokogiri::HTML(response.body)
+      options = page.css('select[name="default_ticket_class[admission]"] option').map { |o| [o.text.squish, o['value']] }
+      expect(options).to eq([%w[Digital/Physical in_person], ['Physical Only', 'physical_only'],
+                             %w[Virtual virtual], %w[Other other]])
+      expect(page.css('input').map { |i| i['name'].to_s }.grep(/pickup/)).to be_empty
+      expect(page.text).not_to include('Must be picked up at the box office')
+    end
   end
 
   describe 'POST #create' do
@@ -74,6 +85,12 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
 
       expect(DefaultTicketClass.find_by(class_code: 'ZONEP').admission).to eq('virtual')
     end
+
+    it 'persists physical_only admission' do
+      post :create, params: { default_ticket_class: valid_params(admission: 'physical_only') }
+
+      expect(DefaultTicketClass.find_by(class_code: 'ZONEP').admission).to eq('physical_only')
+    end
   end
 
   describe 'PATCH #update' do
@@ -89,6 +106,16 @@ RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
       expect(default_class.assigns_seats).to be true
       expect(default_class.show_in_pricing_range).to be false
       expect(default_class.complimentary).to be true
+    end
+
+    it 'switches admission to physical_only and back to in_person' do
+      default_class = DefaultTicketClass.create!(valid_params)
+
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(admission: 'physical_only') }
+      expect(default_class.reload.admission).to eq('physical_only')
+
+      patch :update, params: { id: default_class.id, default_ticket_class: valid_params(admission: 'in_person') }
+      expect(default_class.reload.admission).to eq('in_person')
     end
   end
 end

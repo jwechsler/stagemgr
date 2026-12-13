@@ -1,6 +1,7 @@
 class OrderMailer < ActionMailer::Base
   @markdown_renderer = Redcarpet::Markdown.new(Redcarpet::Render::HTML, autolink: true, tables: true)
   helper ApplicationHelper
+  helper DigitalTicketsHelper
 
   layout 'order_mailer', except: %i[performance_reminder flex_pass_pending_reminder]
 
@@ -13,6 +14,7 @@ class OrderMailer < ActionMailer::Base
     @markdown_renderer = Redcarpet::Markdown.new(Redcarpet::Render::HTML, autolink: true, tables: true)
     return unless !@order.performance.nil? && !@order.performance.suppress_notification?
 
+    attach_digital_ticket
     mail(to: @order.address.email,
          from: house.box_office_from,
          subject: "Your reservation ##{order.id} for #{@order.performance.production.name} is confirmed",
@@ -61,6 +63,7 @@ class OrderMailer < ActionMailer::Base
     if testing || (!order.performance.suppress_notification? && order.performance.performance_date > Date.current + 1.day)
       @order = order
       @markdown_renderer = Redcarpet::Markdown.new(Redcarpet::Render::HTML, autolink: true, tables: true)
+      attach_digital_ticket
       mail(to: @order.address.email, from: house.box_office_from,
            subject: "Don't forget you have a reservation for #{@order.performance.production.name}",
            tag: 'Ticket Reminder')
@@ -158,6 +161,17 @@ class OrderMailer < ActionMailer::Base
   end
 
   private
+
+  # A digital order's QR code, as an inline JPEG the _digital_ticket partial
+  # shows by its content id. Must be added before mail(...).
+  def attach_digital_ticket
+    return unless @order.digital_ticket?
+
+    attachments.inline[DigitalTicket::QR_ATTACHMENT] = {
+      mime_type: 'image/jpeg',
+      content: DigitalTicket::QrCode.new(DigitalTicket.url_for(@order)).jpeg
+    }
+  end
 
   # The facts about this house -- who the box office is, who signs the mail --
   # for the envelope. One instance per delivered message: a mailer object is
