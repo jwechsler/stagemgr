@@ -32,17 +32,25 @@ The location's email preview gains **Preview digital confirmation** and **Previe
 
 ## House management
 
-The scanning app for ushers comes in a following release. Until then, a digital-ticket patron is admitted from the order page: click **Issue Paper Ticket** in the Tickets box, then **Fulfill Order**, and the order becomes box office pickup and its tickets print, as for any other pickup order. Their emailed code won't admit after that.
+Ushers scan with **StagemgrScan**, an Android app I'll install on the phones we use at the door. Point it at the patron's code and the whole screen answers:
 
-Every order page now says how the order was fulfilled: "Fulfilled: Digital ticket" with the time and the phone that scanned it, or "Fulfilled: Paper ticket". Everything fulfilled before this release reads as paper. The Production Attendees and Daily Receipts downloads have **fulfilled_via** and **fulfilled_at** columns, and the Ticket Revenue analysis counts tickets **Fulfilled with paper tickets** and **Fulfilled digitally**.
+* **Green**, one beep: admitted. It shows the name and the seats, or the number of tickets for general admission.
+* **Yellow**, three beeps: look before you wave them in. Either the order was already admitted (it says when, and by which phone), or the ticket is for a different performance.
+* **Red**, a long tone: not a valid ticket, or one for the box office to sort out. Send the patron there.
+
+A code admits from 90 minutes before curtain to 90 minutes after. If the lobby Wi-Fi drops, keep scanning: the phone answers from the list of the day's tickets it already holds and uploads the scans when the connection returns.
+
+If a patron's phone is dead or they can't find the email, admit them from the order page: click **Issue Paper Ticket** in the Tickets box, then **Fulfill Order**, and the tickets print as for any pickup order. Their emailed code won't admit after that.
+
+A scanned order's page has a **Door scans** box under the buyer, listing each scan with its time, result and phone. A printed order says "Fulfilled: Paper ticket" with the time, and everything fulfilled before this release reads as paper. The Production Attendees and Daily Receipts downloads have **fulfilled_via** and **fulfilled_at** columns, and the Ticket Revenue analysis counts tickets **Fulfilled with paper tickets** and **Fulfilled digitally**.
+
+Once a patron is admitted, opening their code on their own phone shows the performance and their seats, so they can find their way without asking.
 
 ————————
 
 ## Administrators
 
 There's a new **Scanner devices** page under Options. Each usher phone is a device: add one, give it a name like "Lobby phone 1", and the page shows a QR code for the app to scan, once, within 15 minutes. **Pair again** issues a new code (the old phone stops at once), and **Revoke** shuts a lost phone out for good. Ushers don't need Stagemgr logins. Each device's page lists its recent scans, so we can see what happened at the door.
-
-You can set up devices now; they will have nothing to do until the app arrives.
 
 ————————
 
