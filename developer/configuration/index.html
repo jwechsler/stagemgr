@@ -492,6 +492,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../setup/venues/" class="md-nav__link">
         
   
@@ -2370,6 +2398,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../house-management/digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../house-management/house-management-report/" class="md-nav__link">
         
   
@@ -3942,6 +3998,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../troubleshooting/" class="md-nav__link">
         
   
@@ -4284,6 +4368,11 @@ produces. <code>bin/docker-entrypoint</code> runs it on every container start.</
 <td><code>setup:payments</code></td>
 <td>yes</td>
 <td>Prompts for Stripe keys and writes them to <code>.env</code></td>
+</tr>
+<tr>
+<td><code>setup:visit_blocks</code></td>
+<td>yes</td>
+<td>Loads the site theme's <code>visit_blocks.yml</code> into the home location's visit information blocks, once; skips if the location already has blocks (<a href="../theming/#visit-information">Theming</a>). Not part of the wizard</td>
 </tr>
 <tr>
 <td><code>setup:demo_data</code></td>
@@ -4821,7 +4910,7 @@ overrides them by deep merge.</p>
 </tr>
 <tr>
 <td><code>static_cache_dir</code></td>
-<td>Where that generated calendar is written</td>
+<td>Directory the generated calendar is written to. Blank means <code>public/feeds</code>; a relative path is under the app root; an absolute path is used as is. With <code>public/feeds</code> the web server serves the file at <code>&lt;sub_uri&gt;/feeds/&lt;file&gt;</code> (for example <code>/tickets/feeds/performance_schedule.ics</code>, the filename being the <code>GenerateCalendar</code> args in <code>config/schedule.yml</code>). The directory is created on the first run and must be writable by the Resque worker</td>
 </tr>
 <tr>
 <td><code>ext_site_wrapper</code></td>
@@ -4890,6 +4979,10 @@ scripts <code>yield :js</code> adds.</p>
 <td><code>allowed_order_task_suppressions</code></td>
 <td>Which order tasks a payment type may suppress</td>
 </tr>
+<tr>
+<td><code>scanner_pretend_time</code></td>
+<td>Development only: a date and time (<code>"2027-02-17 13:00"</code>, app time zone) the scanner API treats as a frozen "now" for scans and the door list. Ignored in production. See <a href="../scanner-api/#development-a-pretend-time-for-the-scanner">Scanner API</a></td>
+</tr>
 </tbody>
 </table>
 <h3 id="reports-and-storage">Reports and storage<a class="headerlink" href="#reports-and-storage" title="Permanent link">&para;</a></h3>
@@ -4929,6 +5022,13 @@ may be left blank: the sentence that would have used it is omitted rather than
 printed empty. Anything with a <em>voice</em> to it belongs in a
 <a href="../theming/">site theme</a> instead. The full key list, with fallbacks, is in
 <a href="../theming/#the-theater-block">Theming → the <code>theater:</code> block</a>.</p>
+<p>The four building facts -- <code>street_address</code>, <code>city_state_zip</code>,
+<code>pickup_window_text</code> and <code>doors_open_minutes_before</code> -- are read from the
+<strong>home location</strong> in the database when it has a value, and from this block
+otherwise, key by key. <code>setup:theater</code> (and so the wizard) creates the home
+location, named after the default theater, when the first venue is set up;
+fill in its address and pickup details under <strong>Options &gt; Locations</strong>
+(<a href="../../setup/locations/">Locations</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">The house's name is not a key here</p>
 <p>It is the <code>name</code> of the <strong>Default theater row</strong> in the database, so the one

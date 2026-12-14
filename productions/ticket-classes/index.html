@@ -492,6 +492,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../setup/venues/" class="md-nav__link">
         
   
@@ -1092,6 +1120,17 @@
     <span class="md-ellipsis">
       
         Printing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#physical-only-tickets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physical Only Tickets
       
     </span>
   </a>
@@ -2861,6 +2900,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../house-management/digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../house-management/house-management-report/" class="md-nav__link">
         
   
@@ -4286,6 +4353,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../developer/scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../developer/troubleshooting/" class="md-nav__link">
         
   
@@ -4585,7 +4680,7 @@
 <h3 id="hide-pricing">Hide Pricing<a class="headerlink" href="#hide-pricing" title="Permanent link">&para;</a></h3>
 <p>When checked, the ticket price is hidden from the patron on the purchase page and in email communications. The ticket class name still appears, but no dollar amount is shown. Useful for complimentary or sponsored tickets where displaying "$0.00" would be awkward.</p>
 <h2 id="admission-how-patrons-attend">Admission (How Patrons Attend)<a class="headerlink" href="#admission-how-patrons-attend" title="Permanent link">&para;</a></h2>
-<p><strong>Default: In person.</strong> The <strong>Admission type</strong> setting says how someone holding this ticket takes part in the performance. It decides two things: whether the ticket <strong>prints</strong> at the ticket printer, and which parts of the patron's <strong>emails</strong> they receive.</p>
+<p><strong>Default: Digital/Physical.</strong> The <strong>Admission type</strong> setting says how someone holding this ticket takes part in the performance. It decides two things: whether the ticket <strong>prints</strong> at the ticket printer, and which parts of the patron's <strong>emails</strong> they receive.</p>
 <table>
 <thead>
 <tr>
@@ -4598,14 +4693,21 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>In person</strong></td>
+<td><strong>Digital/Physical</strong></td>
 <td>Yes</td>
 <td>Only if it holds seats</td>
 <td>Yes</td>
-<td>Anyone coming to the building (GA, Senior, Comp, and so on), and add-ons that need a printed voucher, such as a drink ticket</td>
+<td>Anyone coming to the building (GA, Senior, Comp, and so on), and add-ons that need a printed voucher, such as a drink ticket. The ticket is digital where the venue offers <a href="../../house-management/digital-tickets/">digital tickets</a> and the buyer chooses it, otherwise paper</td>
 </tr>
 <tr>
-<td><strong>Virtual (streaming)</strong></td>
+<td><strong>Physical Only</strong></td>
+<td>Yes</td>
+<td>Only if it holds seats</td>
+<td>Yes</td>
+<td>Tickets that must be a paper ticket picked up at the box office, such as student tickets where you check ID. An order holding any of them can never be a digital ticket</td>
+</tr>
+<tr>
+<td><strong>Virtual</strong></td>
 <td>No</td>
 <td>Yes</td>
 <td>No</td>
@@ -4621,25 +4723,27 @@
 </tbody>
 </table>
 <div class="admonition tip">
-<p class="admonition-title">Drink tickets are In person; tablet reservations are Other</p>
+<p class="admonition-title">Drink tickets are Digital/Physical; tablet reservations are Other</p>
 <ul>
-<li><strong>Drink tickets and similar add-ons:</strong> choose <strong>In person</strong> and uncheck <a href="#holds-seats">Holds Seats</a>. The patron needs the printed voucher, so it prints and its email annotation appears. But it doesn't reserve a seat, so it isn't counted in the patron's ticket total.</li>
+<li><strong>Drink tickets and similar add-ons:</strong> choose <strong>Digital/Physical</strong> and uncheck <a href="#holds-seats">Holds Seats</a>. The patron needs the printed voucher, so it prints and its email annotation appears. But it doesn't reserve a seat, so it isn't counted in the patron's ticket total.</li>
 <li><strong>Reservations the patron doesn't carry,</strong> like a captioning tablet waiting for them: choose <strong>Other</strong>. It never prints and is never counted, even if it holds seats. Its email annotation still appears.</li>
 </ul>
 </div>
 <h3 id="printing">Printing<a class="headerlink" href="#printing" title="Permanent link">&para;</a></h3>
-<p>Only <strong>In person</strong> tickets print. When you <a href="../../house-management/printing-tickets/">print tickets</a>:</p>
+<p>Only <strong>Digital/Physical</strong> and <strong>Physical Only</strong> tickets print. When you <a href="../../house-management/printing-tickets/">print tickets</a>:</p>
 <ul>
 <li>An order with only Virtual or Other tickets isn't sent to the printer. It is marked <strong>Fulfilled</strong> automatically.</li>
-<li>A mixed order prints only its In person tickets (drink tickets included), and becomes Fulfilled once they print. Its Virtual and Other purchases still appear on the printed receipt.</li>
+<li>A mixed order prints only its Digital/Physical and Physical Only tickets (drink tickets included), and becomes Fulfilled once they print. Its Virtual and Other purchases still appear on the printed receipt.</li>
 </ul>
+<h3 id="physical-only-tickets">Physical Only Tickets<a class="headerlink" href="#physical-only-tickets" title="Permanent link">&para;</a></h3>
+<p>Orders containing a <strong>Physical Only</strong> ticket class cannot be sent as a <a href="../../house-management/digital-tickets/">digital ticket</a>: the patron collects a paper ticket at the box office. Use it for tickets that need an ID check, such as student tickets. Physical Only behaves like Digital/Physical for printing, ticket counts and email copy. The same menu is on default and resourced ticket classes.</p>
 <h3 id="emails">Emails<a class="headerlink" href="#emails" title="Permanent link">&para;</a></h3>
 <p>Patron emails follow the order's admission:</p>
 <ul>
 <li><strong>In-person orders</strong> get the usual confirmation and reminder. That covers "Your tickets will be waiting at the box office", the late-seating note, "About your visit" (getting here, dining, seating, amenities) and "See you at the theater!".</li>
 <li><strong>Virtual-only orders</strong> get none of that visit and pickup copy. The confirmation says "Your 2 virtual tickets for <em>Show</em> on … are confirmed", the reminder says "Just a reminder: the stream is at 7:30 PM this Friday", and both point the patron to the notes about their order for access details. The post-show followup doesn't say they were at the theater.</li>
 <li><strong>Mixed orders</strong> get both: the in-person copy for the seats and a line about the virtual tickets.</li>
-<li><strong>Ticket counts:</strong> the ticket total ("We have 3 tickets reserved") counts In person tickets that hold seats plus all Virtual tickets. The box office line ("Your 2 tickets will be waiting") counts only In person tickets that hold seats. In-person add-ons that don't hold seats, and Other items, are never counted. An order of only add-ons says "Your order is confirmed for…" instead of giving a count.</li>
+<li><strong>Ticket counts:</strong> the ticket total ("We have 3 tickets reserved") counts Digital/Physical and Physical Only tickets that hold seats plus all Virtual tickets. The box office line ("Your 2 tickets will be waiting") counts only Digital/Physical and Physical Only tickets that hold seats. In-person add-ons that don't hold seats, and Other items, are never counted. An order of only add-ons says "Your order is confirmed for…" instead of giving a count.</li>
 <li><strong>Other-only orders</strong> get the order details, the charge and the notes, without a pickup line or visit information.</li>
 </ul>
 <div class="admonition tip">
@@ -4658,9 +4762,9 @@
 <h3 id="purchase-email-annotation">Purchase Email Annotation<a class="headerlink" href="#purchase-email-annotation" title="Permanent link">&para;</a></h3>
 <p>Text included in the confirmation and reminder emails for orders containing this ticket class, under "A few notes about your order". <strong>Markdown enabled.</strong> Use it for class-specific instructions. Examples:</p>
 <ul>
-<li>"Please arrive 15 minutes early for will-call pickup." (an In person class)</li>
+<li>"Please arrive 15 minutes early for will-call pickup." (a Digital/Physical class)</li>
 <li>"Watch at https://stream.example.org/show -- the stream opens 15 minutes before curtain." (a Virtual class)</li>
-<li>"Includes one drink (beer/wine/cocktail) at our bar." (an In person add-on that doesn't hold seats)</li>
+<li>"Includes one drink (beer/wine/cocktail) at our bar." (a Digital/Physical add-on that doesn't hold seats)</li>
 <li>"A captioning tablet will be waiting at your seat." (an Other reservation)</li>
 </ul>
 <p>Click <strong>Send sample email</strong> in the field's <strong>Email preview</strong> header to send yourself a confirmation carrying the annotation as typed, with the class name and admission type from the form. Nothing is saved. See <a href="../../advanced/email-templates/#sample-email-preview">Sample Email Preview</a>.</p>
@@ -4808,7 +4912,7 @@
 <tr>
 <td><code>GA</code></td>
 <td>General Admission</td>
-<td>In person</td>
+<td>Digital/Physical</td>
 <td>Yes</td>
 <td>$35.00</td>
 <td></td>
@@ -4816,7 +4920,7 @@
 <tr>
 <td><code>STRM</code></td>
 <td>Livestream</td>
-<td>Virtual (streaming)</td>
+<td>Virtual</td>
 <td>No</td>
 <td>$20.00</td>
 <td>"Watch at https://stream.example.org/show"</td>
@@ -4824,7 +4928,7 @@
 <tr>
 <td><code>DRNK</code></td>
 <td>Drink Ticket</td>
-<td>In person</td>
+<td>Digital/Physical</td>
 <td>No</td>
 <td>$8.00</td>
 <td>"Includes one drink (beer/wine/cocktail) at our bar"</td>

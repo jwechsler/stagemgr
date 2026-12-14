@@ -492,6 +492,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../setup/venues/" class="md-nav__link">
         
   
@@ -2370,6 +2398,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../house-management/digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../house-management/house-management-report/" class="md-nav__link">
         
   
@@ -3795,6 +3851,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../developer/scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../developer/troubleshooting/" class="md-nav__link">
         
   
@@ -4228,6 +4312,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#location" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Location
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4595,6 +4690,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#visit-information-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visit Information Block
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4758,6 +4864,8 @@
 <h2 id="l">L<a class="headerlink" href="#l" title="Permanent link">&para;</a></h2>
 <h3 id="line-item">Line Item<a class="headerlink" href="#line-item" title="Permanent link">&para;</a></h3>
 <p>An individual entry within an order representing a specific purchased item. Types include ticket line items, donation line items, flex pass line items, membership line items, and service fee line items.</p>
+<h3 id="location">Location<a class="headerlink" href="#location" title="Permanent link">&para;</a></h3>
+<p>A physical building containing one or more venues. A location holds the address, the pickup point and window, the doors-open time, and the visit information blocks its venues' patrons receive. Exactly one location is the home location, the theater's own building. See <a href="../../setup/locations/">Locations</a>.</p>
 <h2 id="m">M<a class="headerlink" href="#m" title="Permanent link">&para;</a></h2>
 <h3 id="membership">Membership<a class="headerlink" href="#membership" title="Permanent link">&para;</a></h3>
 <p>A recurring patron benefit that provides perks such as discounted tickets, priority seating, or other privileges for a defined period. Membership orders are separate from ticket orders and can be renewed.</p>
@@ -4807,7 +4915,9 @@
 <p>The act of marking a fulfilled order as unclaimed, indicating the patron did not pick up or use their tickets. This status is used for tracking no-shows in house management.</p>
 <h2 id="v">V<a class="headerlink" href="#v" title="Permanent link">&para;</a></h2>
 <h3 id="venue">Venue<a class="headerlink" href="#venue" title="Permanent link">&para;</a></h3>
-<p>A physical location where performances take place. Venues belong to a theater and can have multiple seat maps for different room configurations. The venue determines which seat maps are available when creating a production.</p>
+<p>A room or stage where performances take place. Each venue belongs to a <a href="#location">location</a> (the building it is in) and can have multiple seat maps for different room configurations. A production pairs a venue with a theater, and the venue determines which seat maps are available when creating it. A venue at any location other than the home location is external.</p>
+<h3 id="visit-information-block">Visit Information Block<a class="headerlink" href="#visit-information-block" title="Permanent link">&para;</a></h3>
+<p>One titled section of visit information (getting here, parking, seating and so on) that a <a href="#location">location</a> sends patrons in confirmation and reminder emails. A block applies to all venues at its location or only to selected ones, and is either markdown text or the built-in seating and admission block. See <a href="../../setup/locations/#visit-information-blocks">Locations</a>.</p>
 
 
 

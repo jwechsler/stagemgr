@@ -492,6 +492,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../setup/venues/" class="md-nav__link">
         
   
@@ -2370,6 +2398,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../house-management/digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../house-management/house-management-report/" class="md-nav__link">
         
   
@@ -3783,6 +3839,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#visit-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visit information
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-override-rule" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3955,6 +4022,34 @@
     
   
     Membership Card Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
   
 
     
@@ -4231,6 +4326,12 @@ into more detail than this page.</p>
 <p>Under <code>all:</code> in <code>config/server.yml</code>. Every key may be left blank -- the sentence
 that would have used it is omitted rather than printed empty, so a house with no
 phone number simply never shows a "call us" line.</p>
+<p>Four of the keys are facts about the building: <code>street_address</code>,
+<code>city_state_zip</code>, <code>pickup_window_text</code> and <code>doors_open_minutes_before</code>.
+<code>TheaterInfo</code> reads each of them from the <strong>home location</strong> (Options &gt;
+Locations, see <a href="../../setup/locations/">Locations</a>) when one exists and has a
+value for it, and falls back to this block key by key. Once the home location is
+filled in, these four config keys only matter as a fallback.</p>
 <table>
 <thead>
 <tr>
@@ -4267,7 +4368,7 @@ phone number simply never shows a "call us" line.</p>
 </tr>
 <tr>
 <td><code>website_url</code></td>
-<td>Marketing site</td>
+<td>The theater's web site</td>
 <td>the Default theater row's <code>url</code> from the admin form</td>
 </tr>
 <tr>
@@ -4414,6 +4515,7 @@ deliberately close to empty:</p>
 <div class="highlight"><pre><span></span><code>sites/myhouse/
 ├── README.md            how to override something, and what not to
 ├── views/.keep          shadows app/views/, same relative paths
+├── visit_blocks.yml     visit information to seed the home location with
 ├── locales/en.yml       loaded last, so these keys win (all commented out)
 └── images/.keep         source-of-truth artwork, NOT served
 </code></pre></div>
@@ -4432,6 +4534,22 @@ ran <code>setup:site</code> is not using the theme yet -- <code>setup:doctor</co
 "site_theme not set". Restart (<code>docker compose restart stagemgr</code>) and the
 boot log says <code>[SiteTheme] 'myhouse' active</code>.</p>
 </div>
+<h3 id="visit-information">Visit information<a class="headerlink" href="#visit-information" title="Permanent link">&para;</a></h3>
+<p>The visit information patrons receive in confirmation and reminder emails
+(getting here, parking, seating, anything else about the building) is the one
+kind of house copy that lives in the database, not in the theme: it is the
+<a href="../../setup/locations/#visit-information-blocks">visit information blocks</a> of
+each location, edited by staff under <strong>Options &gt; Locations</strong>. Rooms in
+different buildings need different copy, and the box office keeps it current.</p>
+<p>A theme may ship <code>sites/&lt;slug&gt;/visit_blocks.yml</code> to seed the home location's
+blocks, including <code>digital_ticket</code> and <code>non_digital_ticket</code> blocks. The file format is documented in the header of
+<code>sites/example/visit_blocks.yml</code>. Load it with:</p>
+<div class="highlight"><pre><span></span><code>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>rake<span class="w"> </span>setup:visit_blocks
+</code></pre></div>
+<p>The task needs a home location and the configured <code>site_theme</code>. It loads the
+file only when the home location has no blocks yet and never overwrites
+existing ones; after that, edit the blocks in the admin screens. The whole file
+is validated before anything is created, so a bad file changes nothing.</p>
 <h3 id="the-override-rule">The override rule<a class="headerlink" href="#the-override-rule" title="Permanent link">&para;</a></h3>
 <p><strong>Any file under <code>sites/&lt;slug&gt;/views/</code> shadows the same relative path under
 <code>app/views/</code></strong> -- public pages, mailer templates and layouts alike, because the
@@ -4465,9 +4583,9 @@ web page</strong>, not just the email. That is a feature -- one signature block,
 definition -- but it is worth knowing before you tune the partial for email
 clients only.</p>
 <h3 id="admission-aware-ticket-emails">Admission-aware ticket emails<a class="headerlink" href="#admission-aware-ticket-emails" title="Permanent link">&para;</a></h3>
-<p>A ticket class's <a href="../../productions/ticket-classes/#admission-how-patrons-attend">admission</a> (in person, virtual/streaming, or other) decides which parts of the confirmation, reminder and followup emails render. That decision is made in the <strong>generic composing templates</strong>, not in the partials themes usually override:</p>
+<p>A ticket class's <a href="../../productions/ticket-classes/#admission-how-patrons-attend">admission</a> (digital/physical, physical only, virtual, or other) decides which parts of the confirmation, reminder and followup emails render. That decision is made in the <strong>generic composing templates</strong>, not in the partials themes usually override:</p>
 <ul>
-<li>The visit partials (<code>_transportation_instructions</code>, <code>_dining_recommendations</code>, <code>_seating_policy</code>, <code>_amenities</code>) are not rendered for an order with no in-person tickets. An override of them doesn't need any admission logic, and existing overrides keep working unchanged.</li>
+<li>The "About your visit" section, including <code>_seating_policy</code>, is not rendered for an order with no in-person tickets. An override of <code>_seating_policy</code> doesn't need any admission logic. It receives <code>order</code> and <code>location</code> (the performance's location, whose <code>doors_open_minutes_before</code> it prints) as locals.</li>
 <li>The admission-specific wording lives in small leaf partials under <code>order_mailer/</code>, which are the override points:</li>
 </ul>
 <table>
@@ -4522,7 +4640,7 @@ their own working tree, and it is not treated as an attack.</p>
 signature, a logo) versioned alongside the copy that uses it -- nothing serves
 it. Email clients cannot fetch anything from this application, so image URLs in
 mail must be absolute and publicly reachable: set <code>theater: logo_url:</code> and
-<code>theater: signature_image_url:</code> to URLs on your marketing site, or hard-code an
+<code>theater: signature_image_url:</code> to URLs on your own web site, or hard-code an
 absolute URL in a theme partial.</p>
 <h2 id="testing-a-theme">Testing a theme<a class="headerlink" href="#testing-a-theme" title="Permanent link">&para;</a></h2>
 <p>The suite runs with <strong>no theme active</strong>, against the generic copy, so a broken

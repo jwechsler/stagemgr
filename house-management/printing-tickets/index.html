@@ -16,7 +16,7 @@
         <link rel="prev" href="../fulfilling-orders/">
       
       
-        <link rel="next" href="../house-management-report/">
+        <link rel="next" href="../digital-tickets/">
       
       
         
@@ -472,6 +472,34 @@
     
   
     Theaters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
   
 
     
@@ -2527,6 +2555,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../house-management-report/" class="md-nav__link">
         
   
@@ -3952,6 +4008,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../developer/scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../developer/troubleshooting/" class="md-nav__link">
         
   
@@ -4254,12 +4338,16 @@
 <td>Order type</td>
 <td>Ticket orders (not donations, memberships, or flex pass purchases)</td>
 </tr>
+<tr>
+<td>Delivery</td>
+<td>Box office pickup. <a href="../digital-tickets/">Digital ticket</a> orders are never printed in a batch; they are fulfilled by scanning at the door</td>
+</tr>
 </tbody>
 </table>
-<p>Only tickets whose class has <a href="../../productions/ticket-classes/#admission-how-patrons-attend">Admission</a> set to <strong>In person</strong> are printed:</p>
+<p>Only tickets whose class has <a href="../../productions/ticket-classes/#admission-how-patrons-attend">Admission</a> set to <strong>Digital/Physical</strong> or <strong>Physical Only</strong> are printed:</p>
 <ul>
 <li><strong>Virtual-only or Other-only orders</strong> (streaming tickets, tablet reservations) are not sent to the printer. They are marked <strong>Fulfilled</strong> as part of the same print run, so they don't stay in Processed status.</li>
-<li><strong>Mixed orders</strong> print only their In person tickets, including add-ons such as drink tickets. Virtual and Other purchases still appear on the printed receipt.</li>
+<li><strong>Mixed orders</strong> print only their Digital/Physical and Physical Only tickets, including add-ons such as drink tickets. Virtual and Other purchases still appear on the printed receipt.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
@@ -4349,7 +4437,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Venues without a printer</p>
-<p>A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing In person tickets still need the printer.</p>
+<p>A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets still need the printer.</p>
 </div>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>

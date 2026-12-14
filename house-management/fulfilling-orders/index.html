@@ -492,6 +492,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../setup/locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../setup/venues/" class="md-nav__link">
         
   
@@ -2522,6 +2550,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../house-management-report/" class="md-nav__link">
         
   
@@ -3947,6 +4003,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../developer/scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../developer/troubleshooting/" class="md-nav__link">
         
   
@@ -4197,7 +4281,11 @@
 </table>
 <div class="admonition note">
 <p class="admonition-title">Streaming and reservation-only orders</p>
-<p>Orders with no In person tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. <a href="../printing-tickets/">Printing tickets</a> or <strong>Fulfill</strong> marks them Fulfilled without sending anything to the printer. See <a href="../../productions/ticket-classes/#admission-how-patrons-attend">Admission</a>.</p>
+<p>Orders with no Digital/Physical or Physical Only tickets (only Virtual or Other ticket classes, such as streams or tablet reservations) have nothing to pick up. <a href="../printing-tickets/">Printing tickets</a> or <strong>Fulfill</strong> marks them Fulfilled without sending anything to the printer. See <a href="../../productions/ticket-classes/#admission-how-patrons-attend">Admission</a>.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Digital ticket orders</p>
+<p>A <a href="../digital-tickets/">digital ticket</a> order is fulfilled when an usher scans its QR code at the door. <strong>Fulfill Selected</strong> skips digital orders and says how many it skipped. A digital order's page has no <strong>Fulfill Order</strong> button; to print its tickets, click <strong>Issue Paper Ticket</strong> in the Tickets box (the order becomes box office pickup), then <strong>Fulfill Order</strong>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -4240,7 +4328,7 @@
 </tr>
 <tr>
 <td>Eligibility</td>
-<td>Only Processed orders are affected; other statuses are skipped</td>
+<td>Only Processed orders are affected; other statuses are skipped, and so are <a href="../digital-tickets/">digital ticket</a> orders</td>
 </tr>
 <tr>
 <td>Speed</td>

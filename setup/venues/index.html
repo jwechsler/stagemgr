@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://stagemgr.theaterwit.org/setup/venues/">
       
       
-        <link rel="prev" href="../theaters/">
+        <link rel="prev" href="../locations/">
       
       
         <link rel="next" href="../seat-maps/">
@@ -489,6 +489,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../locations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Locations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -567,6 +595,17 @@
     <span class="md-ellipsis">
       
         Creating a Venue
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#visit-information-patrons-receive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visit Information Patrons Receive
       
     </span>
   </a>
@@ -2461,6 +2500,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../house-management/digital-tickets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Digital Tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../house-management/house-management-report/" class="md-nav__link">
         
   
@@ -3886,6 +3953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../developer/scanner-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../developer/troubleshooting/" class="md-nav__link">
         
   
@@ -4118,6 +4213,7 @@
 <li>"Upstairs Theater" -- a secondary performance space</li>
 </ul>
 <p>Productions from any theater can be assigned to any venue. This allows multiple producing companies to share the same physical spaces.</p>
+<p>Every venue belongs to one <a href="../locations/">location</a> -- the building it is in. Several venues can share a location, which is how rooms in the same building share an address, a pickup point and the visit information patrons receive. A venue at any location other than the home location counts as <strong>external</strong>.</p>
 <h2 id="creating-a-venue">Creating a Venue<a class="headerlink" href="#creating-a-venue" title="Permanent link">&para;</a></h2>
 <p><img alt="The venues list showing all available performance spaces" src="../../assets/images/screenshots/setup-venues-list.png" /></p>
 <ol>
@@ -4140,6 +4236,11 @@
 <td>The venue name as it will appear in production setup and on the public website</td>
 </tr>
 <tr>
+<td><strong>Location</strong></td>
+<td>Yes</td>
+<td>The building the venue is in. Create the location first under <strong>Options &gt; Locations</strong> if it is not listed.</td>
+</tr>
+<tr>
 <td><strong>Ordinal Sort</strong></td>
 <td>Yes</td>
 <td>A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first.</td>
@@ -4149,12 +4250,15 @@
 <ol>
 <li>Click <strong>Create Venue</strong></li>
 </ol>
+<h2 id="visit-information-patrons-receive">Visit Information Patrons Receive<a class="headerlink" href="#visit-information-patrons-receive" title="Permanent link">&para;</a></h2>
+<p>A venue's page lists, in order, the <a href="../locations/#visit-information-blocks">visit information blocks</a> its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow <strong>Edit these on the location page</strong>.</p>
+<p>Above the list, <strong>Digital tickets</strong> reads <strong>offered</strong> (with a link to the digital ticket block that applies) or <strong>not offered</strong>. A <a href="../locations/#the-non-digital-ticket-block">non-digital ticket block</a> that applies to the venue is listed as "(Non-digital ticket: shown only with box office pickup orders)". See <a href="../../house-management/digital-tickets/">Digital Tickets</a>.</p>
 <h2 id="venue-and-seat-maps">Venue and Seat Maps<a class="headerlink" href="#venue-and-seat-maps" title="Permanent link">&para;</a></h2>
 <p>Each venue can have one or more <strong>seat maps</strong> associated with it. Seat maps define the seating layout for reserved-seating productions. When you create a production and assign it to a venue, you can then select one of that venue's seat maps.</p>
 <p>A venue without any seat maps can still host general admission productions -- the production's capacity is set manually in that case.</p>
 <p>See <a href="../seat-maps/">Seat Maps</a> for instructions on creating seat maps.</p>
 <h2 id="editing-and-deleting-venues">Editing and Deleting Venues<a class="headerlink" href="#editing-and-deleting-venues" title="Permanent link">&para;</a></h2>
-<p>From the <strong>Options &gt; Venues</strong> list, use the <strong>Edit</strong> link to modify a venue's name or sort order. Use <strong>Destroy</strong> to remove a venue.</p>
+<p>From the <strong>Options &gt; Venues</strong> list, use the <strong>Edit</strong> link to modify a venue's name, location or sort order. Use <strong>Destroy</strong> to remove a venue.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.</p>
