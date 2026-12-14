@@ -3,12 +3,12 @@
 !!! info "Role: Box Office Staff, House Managers, Administrators"
     Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.
 
-A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
+A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone running the Stagemgr Scan app, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
 
 Digital tickets are per order: one code admits the whole order.
 
-!!! note "The scanner app"
-    The usher scanning app is a separate release. This page describes what happens on the Stagemgr side: how orders become digital, how scanner devices are paired, and what a scan does to an order. Until your ushers have the app, see [Admitting a Digital Order at the Box Office](#admitting-a-digital-order-at-the-box-office).
+!!! note "The scanner app: Stagemgr Scan"
+    Ushers scan with **Stagemgr Scan**, an Android app kept in its own repository, [stagemgr-scan](https://github.com/jwechsler/stagemgr-scan). Installing it on a phone and using it at the door are covered there. This page describes what happens on the Stagemgr side: how orders become digital, how scanner devices are paired, and what a scan does to an order. Until your ushers have the app, see [Admitting a Digital Order at the Box Office](#admitting-a-digital-order-at-the-box-office).
 
 ---
 
@@ -158,7 +158,7 @@ A scanner device is one usher's phone. The list shows each device's **Name**, **
 
 1. Click **Add device**.
 2. Enter a **Name** that tells the phones apart, for example "Lobby phone 1", and click **Add device**.
-3. The pairing page shows a QR code. Open the scanner app on the phone and scan it.
+3. The pairing page shows a QR code. Open Stagemgr Scan on the phone and scan it.
 
 The pairing code works once and expires 15 minutes after it is shown; the page gives the expiry time. It is shown only once: reloading the page does not show it again. If it expires or the page is closed first, use **Pair again**.
 
@@ -224,3 +224,4 @@ Any order that has been scanned, including a printed order whose ticket was refu
 - [Ticket Classes](../productions/ticket-classes.md)
 - [Order Lifecycle](../ticketing/order-lifecycle.md)
 - [Scanner API](../developer/scanner-api.md) (for developers)
+- [Stagemgr Scan](https://github.com/jwechsler/stagemgr-scan), the usher scanning app
