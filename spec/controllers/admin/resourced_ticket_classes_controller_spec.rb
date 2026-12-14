@@ -100,6 +100,16 @@ RSpec.describe Admin::ResourcedTicketClassesController, type: :controller do
         get :new
         expect(response).to have_http_status(:ok)
       end
+
+      it 'offers the four admission types in order' do
+        get :new
+
+        page = Nokogiri::HTML(response.body)
+        options = page.css('select[name="resourced_ticket_class[admission]"] option')
+                      .map { |o| [o.text.squish, o['value']] }
+        expect(options).to eq([%w[Digital/Physical in_person], ['Physical Only', 'physical_only'],
+                               %w[Virtual virtual], %w[Other other]])
+      end
     end
 
     describe 'GET #edit' do
@@ -128,6 +138,12 @@ RSpec.describe Admin::ResourcedTicketClassesController, type: :controller do
         post :create, params: { resourced_ticket_class: valid_params(admission: 'other') }
 
         expect(ResourcedTicketClass.find_by(class_code: 'TABLET').admission).to eq('other')
+      end
+
+      it 'saves the physical_only admission type' do
+        post :create, params: { resourced_ticket_class: valid_params(admission: 'physical_only') }
+
+        expect(ResourcedTicketClass.find_by(class_code: 'TABLET').admission).to eq('physical_only')
       end
 
       it 'rejects an invalid resource and re-renders new' do

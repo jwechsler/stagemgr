@@ -336,7 +336,8 @@
       %span.report_title
         Print Tickets
       %span.help_text
-        Print all unfulfilled tickets through specified date
+        Print all unfulfilled tickets through specified date.
+        Digital ticket orders are not printed; they are fulfilled by scanning at the door.
     .small-8.cell
       = form_tag(fulfill_tickets_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x.collapse

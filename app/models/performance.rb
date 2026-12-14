@@ -7,6 +7,10 @@ class Performance < ApplicationRecord
   # than naming a SpecialFeature by short_name. See #custom_footnote_key.
   CUSTOM_FOOTNOTE_PREFIX = '_custom'.freeze
 
+  # Box office entry defaults to a digital ticket (an advance phone sale) for
+  # a curtain further off than this; nearer or past, to pickup (a walk-up).
+  BOX_OFFICE_DIGITAL_LEAD_TIME = 2.hours
+
   belongs_to               :production, inverse_of: :performances
   has_many                 :special_offers, inverse_of: :performance
   has_many                 :ticket_class_allocations, -> { includes :ticket_class }, inverse_of: :performance,
@@ -187,6 +191,17 @@ class Performance < ApplicationRecord
 
   def to_time_with_zone
     Time.zone.parse("#{performance_date}T#{performance_time.strftime("%H:%M:00")}")
+  end
+
+  # The delivery the box office entry form preselects for this performance:
+  # digital when the venue offers it and the curtain is more than
+  # BOX_OFFICE_DIGITAL_LEAD_TIME away, otherwise pickup. Public checkout and
+  # a placed order's own choice do not use it.
+  def box_office_digital_default?
+    venue = production&.venue
+    return false unless venue&.offers_digital_tickets?
+
+    performance_at > Time.current + BOX_OFFICE_DIGITAL_LEAD_TIME
   end
 
   def near_capacity?

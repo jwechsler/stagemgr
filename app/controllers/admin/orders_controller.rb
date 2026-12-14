@@ -49,14 +49,7 @@ class Admin::OrdersController < Admin::ApplicationController
     orders = Order.where(id: params[:ids])
     logger.debug("Fulfill #{ids}")
     statuses = {}
-    orders.each do |order|
-      if [Order::PROCESSED, Order::FULFILLED].include?(order.status)
-        order.transition_to!(Order::FULFILLED)
-        statuses[order.id] = { success: true }
-      else
-        statuses[order.id] = { success: false }
-      end
-    end
+    orders.each { |order| statuses[order.id] = fulfill_one_selected(order) }
     render json: statuses.to_json
   end
 
@@ -76,9 +69,16 @@ class Admin::OrdersController < Admin::ApplicationController
     render json: statuses.to_json
   end
 
+  # A digital ticket order is fulfilled only by a door scan; staff who need paper
+  # use Issue Paper Ticket first, which makes it a pickup order.
   def fulfill
     params[:commit] = 'Fulfill'
-    process_order(@order, Order::FULFILLED)
+    if @order.is_a?(TicketOrder) && @order.digital_ticket?
+      flash[:error] = 'A digital ticket order is fulfilled by scanning its code at the door. ' \
+                      'Use Issue Paper Ticket first to print it.'
+    else
+      process_order(@order, Order::FULFILLED)
+    end
     show
   end
 
@@ -200,6 +200,16 @@ class Admin::OrdersController < Admin::ApplicationController
   end
 
   private
+
+  # One order's entry in fulfill_selected's JSON. A digital ticket order is
+  # fulfilled only by a door scan, never by bulk printing, so it is skipped.
+  def fulfill_one_selected(order)
+    return { success: false, skipped: 'digital' } if order.is_a?(TicketOrder) && order.digital_ticket?
+    return { success: false } unless [Order::PROCESSED, Order::FULFILLED].include?(order.status)
+
+    order.transition_to!(Order::FULFILLED)
+    { success: true }
+  end
 
   def filter_by_allowed
     @order = Order.accessible_by(current_ability).find(params[:id])

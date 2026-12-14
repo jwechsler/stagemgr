@@ -35,6 +35,7 @@ The CSV includes the following information for each ticket order:
 |---|---|
 | **Customer Information** | Name, address, phone number, and email address |
 | **Order Details** | Order ID, date, status, and special offer codes used |
+| **Fulfillment** | `fulfilled_via` (`digital`, `paper` or blank) and `fulfilled_at`: how and when the order was fulfilled. See [Digital Tickets](../house-management/digital-tickets.md#seeing-how-an-order-was-fulfilled) |
 | **Ticket Information** | Performance code, ticket class, number of tickets and seats |
 | **Financial Data** | Order total, revenue (excluding fees), processing fees, and facility fees |
 | **Seating** | Seat assignments (for productions with reserved seating) |

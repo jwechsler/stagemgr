@@ -169,6 +169,9 @@ development:
   # ENV (RESQUE_ADMIN_PASSWORD, e.g. in .env) or in the encrypted credentials as
   # `resque_admin_password`. A value left here still works but warns at boot.
   # resque_admin_password: "changeme"
+  # A frozen "now" (app time zone) for the scanner API's scans and door list,
+  # for debugging the scanner app against existing orders. Ignored in production.
+  # scanner_pretend_time: "2027-02-17 13:00"
   my_emma:
     create_production_groups: false
     create_theater_groups: false

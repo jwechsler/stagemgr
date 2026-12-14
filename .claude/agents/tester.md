@@ -22,6 +22,6 @@ secrets or `.env` files before committing. Message format `<type>: <description>
 (feat, fix, test, refactor, chore), present tense, ending with the attribution
 lines the brief supplies. Do not commit when any spec failed.
 
-Report in under 300 words: specs added or changed, the command run, pass/fail,
+Give a compact report: specs added or changed, the command run, pass/fail,
 any failing output verbatim (trimmed to the relevant lines), and the commit
 hash if you committed.

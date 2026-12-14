@@ -5,13 +5,9 @@ Stagemgr is a ticketing platform to sell tickets to end users for live events.  
 
 ## Stagemgr development
 
-1. Stagemgr runs under Rails 6 and Ruby 3
-2. The development environment runs in Docker. `stagemgr/docker-compose.yml` is the primary stack (app + mysql + redis); Theater Wit's workspace layers the Foundation marketing site on top of it from `../site/`.
-3. Stagemgr has a dedicated git repository. Git commands MUST ALWAYS be executed from the stagemgr directory to reflect changes to stagemgr
-4. RSpec tests can be run directly from the stagemgr directory without proxying through Docker:
-   - Run all tests: `cd /Users/jeremyw/dev/wit/stagemgr && bundle exec rspec`
-   - Run specific test file: `cd /Users/jeremyw/dev/wit/stagemgr && bundle exec rspec spec/models/orders/flex_pass_order_spec.rb`
-   - Run specific test: `cd /Users/jeremyw/dev/wit/stagemgr && bundle exec rspec spec/models/orders/flex_pass_order_spec.rb:10`
+1. The development environment runs in Docker. `stagemgr/docker-compose.yml` is the primary stack (app + mysql + redis); Theater Wit's workspace layers the Foundation marketing site on top of it from `../site/`.
+2. Stagemgr has its own git repository, and the parent workspace directory is not one. Run git commands from the stagemgr directory.
+3. RSpec tests can be run directly from the stagemgr directory without proxying through Docker.
 
 ## Setup, Configuration and Theming
 
@@ -56,12 +52,15 @@ stagemgr.theaterwit.org) and `README.md`. The essentials:
   in the test environment.
 
 ## Agent workflow
-- The main session is the architect and orchestrator. It plans, splits work into small
-  tasks, and reviews results. It does not write production code itself.
-- Delegate each coding task to the `coder` subagent and each testing task to the
-  `tester` subagent (`.claude/agents/`). Every handoff states the goal, the files in
-  scope, and what "done" means.
-- First-pass implementation and new tests go to Opus 5.5 (`coder` / `tester`).
+- The main session plans, splits work into small tasks, and reviews results.
+- Hand implementation to the `coder` subagent and tests to the `tester` subagent
+  (`.claude/agents/`) when a task is big enough to repay a subagent's start-up
+  reading: a feature phase, a change across several files, new specs. Make an edit
+  directly when briefing a subagent would cost more than the edit: a change of a
+  line or two whose exact text is already known. Every handoff states the goal,
+  the files in scope, and what "done" means.
+- First-pass implementation and new tests go to `coder` / `tester` on the model
+  their definitions pin (Opus).
   Small, fully specified fix-ups go to the same agents with `model: "sonnet"`:
   a review finding or orchestrator correction that names the file, the lines
   and the exact change (rename, swap a call, hash a key, delete a `require`,

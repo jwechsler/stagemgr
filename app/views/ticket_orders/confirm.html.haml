@@ -97,6 +97,14 @@
           - if pass_donation_text
             %tr
               %td{ colspan: 3 }= pass_donation_text
+      - if @ticket_order.performance.production.venue&.offers_digital_tickets?
+        %p.delivery-summary
+          = @ticket_order.digital_ticket? ? 'Tickets: digital ticket by email' : 'Tickets: pick up at the box office'
+        - pickup_only_names = @ticket_order.pickup_only_ticket_classes.map(&:class_name)
+        - if pickup_only_names.any?
+          %p.help-text.delivery-summary__pickup-notice
+            #{pickup_only_names.to_sentence} tickets must be picked up at the box office,
+            so this order cannot be a digital ticket.
       = render partial: '/ticket_orders/pass_through_fields', locals:{order_form: order_form}
       #submit-control
         %p

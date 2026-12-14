@@ -3,13 +3,17 @@
 
 -#
   The visit section comes from the performance's venue: its location's name,
-  then each visit block that applies to the venue, in order. Orders with no
-  in-person tickets (e.g. streaming-only) never visit, and a venue with no
+  a "<name> is located at <street address>." line, then each visit block that
+  applies to the venue, in order. Orders with no in-person tickets (e.g.
+  streaming-only) never visit, and a venue with neither a street address nor
   applicable blocks gets no section.
 - visit = visit_information(order)
-- if order.attends_in_person? && visit.any?
+- if order.attends_in_person? && visit.section?
   - location = visit.location
-  %h4 About your visit to #{location.name}
+  %h4 About your visit to #{location.name_in_sentence}
+  - if location.street_address.present?
+    - lead = "#{location.standalone_name} is located at "
+    %p.visit-address= safe_join([lead, content_tag(:strong, location.street_address), '.'])
   - visit.blocks.each do |block|
     = render partial: 'visit_block', locals: { order: order, location: location, block: block }
 

@@ -1,0 +1,13 @@
+- unless device.revoked?
+  - if can? :pair, device
+    :ruby
+      pair_message = "Pair #{device.name} again? The phone paired now stops scanning at once."
+      pair_data = device.paired? ? cancel_default_confirm_data(pair_message, accept: "Pair again") : {}
+      pair_options = { class: "tiny button", form_class: "scanner-devices__action", data: pair_data }
+    = button_to "Pair again", pair_admin_scanner_device_path(device), **pair_options
+  - if can? :revoke, device
+    :ruby
+      revoke_message = "Revoke #{device.name}? The phone will stop scanning immediately."
+      revoke_data = destroy_confirm_data(revoke_message, accept: "Revoke")
+      revoke_options = { class: "tiny alert button", form_class: "scanner-devices__action", data: revoke_data }
+    = button_to "Revoke", revoke_admin_scanner_device_path(device), **revoke_options

@@ -26,8 +26,14 @@
       -# Where and when tickets can be collected are both facts, and either may be
       -# unset; ticket_pickup_place builds the clause from whichever are set so the
       -# sentence still ends cleanly ("...at our box office.") when neither is.
-      = "Your order id is #{@ticket_order.id}, and your tickets will be available for pickup under your name #{ticket_pickup_place(@ticket_order)}."
-      A confirmation email will be sent shortly.
+      -# A digital order's ticket is the QR code in its confirmation email.
+      - if @ticket_order.digital_ticket?
+        Your order id is #{@ticket_order.id}.
+        Your digital ticket has been emailed to #{@ticket_order.address.email}.
+        Show its code at the door.
+      - else
+        = "Your order id is #{@ticket_order.id}, and your tickets will be available for pickup under your name #{ticket_pickup_place(@ticket_order)}."
+        A confirmation email will be sent shortly.
     %p
       We will see you at the show on
       = @ticket_order.performance.performance_date.to_formatted_s(:long_ordinal)

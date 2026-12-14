@@ -50,6 +50,11 @@
                 = order_form.input_field :marketing_source, :collection=>Order::REFERRALS
             - else
               = order_form.hidden_field :marketing_source, value: order_form.object.marketing_source
+          - production = order.performance.production
+          - if production.venue&.offers_digital_tickets?
+            .grid-x.grid-padding-x
+              .small-12.cell
+                = render 'ticket_orders/delivery_choice', order_form: order_form, production: production
           .grid-x.grid-padding-x.panel
             .small-6.cell
               -# Anyone but the house itself keeps their own list and is named

@@ -578,3 +578,36 @@ del.diffmod, del.diffdel { color: #ff9999; }
     width: 4.5rem !important;
   }
 }
+
+/* Public digital ticket page (digital_tickets/show): title, production image
+   and instruction are centred on the page. Once the order is admitted the
+   performance, checked-in line and seats are centred too, seats large enough
+   to read at arm's length in a dark house. */
+.digital-ticket .digital-ticket__title,
+.digital-ticket .digital-ticket__instruction,
+.digital-ticket .digital-ticket__performance,
+.digital-ticket .digital-ticket__checked-in,
+.digital-ticket .digital-ticket__seating-label,
+.digital-ticket .digital-ticket__seats {
+  text-align: center;
+}
+.digital-ticket .digital-ticket__checked-in {
+  font-weight: bold;
+  margin-top: 1rem;
+}
+.digital-ticket .digital-ticket__seating-label {
+  margin-bottom: 0.25rem;
+}
+.digital-ticket .digital-ticket__seats {
+  list-style: none;
+  margin: 0 0 1rem;
+}
+.digital-ticket .digital-ticket__seat {
+  font-size: 2rem;
+  font-weight: bold;
+  line-height: 1.3;
+}
+.digital-ticket .digital-ticket__image {
+  display: block;
+  margin: 0 auto;
+}

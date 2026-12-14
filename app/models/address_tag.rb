@@ -7,6 +7,8 @@ class AddressTag < ApplicationRecord
   # LYBUNT or SYBUNT from the address's LGL gift history (see Lgl::GiftHistory).
   LGL_LAPSED = 'LGL Lapsed'
   # System-written bookkeeping, not patron notes: the house report never prints them.
+  # System identifiers, not shown in the order pages' Buyer box.
+  ORDER_PAGE_HIDDEN_LABELS = [EXTERNAL_ID, LGL_ID].freeze
   HOUSE_REPORT_IGNORED_LABELS = [EXTERNAL_ID, LGL_ID, LGL_REVIEW, LGL_LAPSED].freeze
 
   # Every LGL tag belongs to the default theater (see LglLinkable). With no

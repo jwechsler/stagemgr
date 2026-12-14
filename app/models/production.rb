@@ -283,35 +283,66 @@ class Production < ApplicationRecord
     VisitInformation.for(order).location || Location.home
   end
 
-  # Candidates form one pool in random order: every eligible production at
-  # the order's location, whichever theater presents it, plus every eligible
-  # production by a producing theater (Default or Co-production) or by the
-  # order's own theater, at any location.
+  # How far ahead a production may open and still be "upcoming" for the
+  # "Also playing" sidebar.
+  ADDITIONAL_UPCOMING_HORIZON = 3.months
+
+  # Candidates form one pool in random order, drawn from three arms:
+  # (a) every eligible production at the order's location, whichever theater
+  #     presents it;
+  # (b) every eligible production by a producing theater (Default or
+  #     Co-production) or by the order's own theater, at any location;
+  # (c) every eligible production, whichever theater presents it, at any
+  #     location where a producing theater has a show in the window.
+  # Eligible = in the show window and not already bought by the order's address.
   def self.additional_upcoming_scope(order, location: upcoming_location_for(order))
     reach = additional_upcoming_reach(location, upcoming_theater_ids_for(order))
     scope = Production.left_joins(:venue)
-                      .where(additional_upcoming_eligibility(order))
+                      .where(additional_upcoming_window)
+                      .where(additional_upcoming_not_bought(order))
                       .preload(:theater, venue: :location)
     scope = scope.where(reach) if reach
     scope.order(Rails.configuration.x.rand_clause)
   end
   private_class_method :additional_upcoming_scope
 
-  def self.additional_upcoming_eligibility(order)
+  # The show-window part of eligibility: visible, a primetime production,
+  # running past this week and opening within the horizon.
+  def self.additional_upcoming_window
     [<<~SQL.squish,
       productions.closing_at > :after_date and productions.opening_at < :future_date
       and productions.status in (:visible) and productions.production_class in (:visible_classes)
-      and not exists (select * from performances where performances.status != 'Inactive'
-        and performances.production_id = productions.id
-        and performances.id in (select performance_id from orders where address_id = :order_address))
     SQL
      { :visible => Production.visible_statuses,
        :visible_classes => [Production::PRIMETIME],
        :after_date => Time.current.end_of_week,
-       :future_date => 3.months.from_now,
-       :order_address => order.address.id }]
+       :future_date => ADDITIONAL_UPCOMING_HORIZON.from_now }]
   end
-  private_class_method :additional_upcoming_eligibility
+  private_class_method :additional_upcoming_window
+
+  # Excludes productions the order's address already holds an order for.
+  def self.additional_upcoming_not_bought(order)
+    [<<~SQL.squish, { :order_address => order.address.id }]
+      not exists (select * from performances where performances.status != 'Inactive'
+        and performances.production_id = productions.id
+        and performances.id in (select performance_id from orders where address_id = :order_address))
+    SQL
+  end
+  private_class_method :additional_upcoming_not_bought
+
+  # Subquery of the location ids (buildings, not rooms) where a producing
+  # theater (Default or Co-production) has a production in the show window.
+  # Deliberately no "already bought" exclusion: a location still counts when
+  # the buyer has a ticket to the producing theater's show there. Kept as a
+  # subquery so the candidates stay a single SQL query.
+  def self.producing_location_ids
+    Production.joins(:venue, :theater)
+              .where(theaters: { theater_class: Theater::PRODUCING_CLASSES })
+              .where(additional_upcoming_window)
+              .where.not(venues: { location_id: nil })
+              .select('venues.location_id')
+  end
+  private_class_method :producing_location_ids
 
   # Every producing theater (Default and Co-production), plus the order's own
   # theater when it has one.
@@ -321,12 +352,17 @@ class Production < ApplicationRecord
   end
   private_class_method :upcoming_theater_ids_for
 
-  # Arel condition: at a venue of +location+ OR by one of +theater_ids+.
-  # Nil (no restriction) when neither is known.
+  # Arel condition: at a venue of +location+ OR by one of +theater_ids+ OR at
+  # a location where a producing theater has a show (#producing_location_ids).
+  # Nil (no restriction) when neither location nor theaters is known; the
+  # third arm is empty then anyway, as there is no producing theater.
   def self.additional_upcoming_reach(location, theater_ids)
     conditions = []
     conditions << Venue.arel_table[:location_id].eq(location.id) if location
     conditions << arel_table[:theater_id].in(theater_ids) if theater_ids.any?
+    return if conditions.empty?
+
+    conditions << Venue.arel_table[:location_id].in(producing_location_ids.arel)
     conditions.reduce { |reach, condition| reach.or(condition) }
   end
   private_class_method :additional_upcoming_reach

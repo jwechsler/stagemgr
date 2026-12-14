@@ -11,7 +11,7 @@ You implement exactly the task you are given, no more. Follow CLAUDE.md conventi
 under sites/<slug>/views/, no theater-specific facts in app/, lib/ or config/).
 Do not widen scope; if the task turns out bigger than described, stop and say so.
 
-When done, report in under 300 words:
+When done, give a compact report; the orchestrator reads the diff itself:
 - files changed
 - what you did and why
 - anything uncertain or left undone

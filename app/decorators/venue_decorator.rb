@@ -6,7 +6,7 @@ class VenueDecorator < ApplicationDecorator
   end
 
   def location_link
-    h.link_to(object.location.name, [:admin, object.location])
+    h.link_to(object.location.standalone_name, [:admin, object.location])
   end
 
   def dt_actions

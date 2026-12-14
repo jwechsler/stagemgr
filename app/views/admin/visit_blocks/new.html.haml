@@ -1,7 +1,7 @@
 = content_for :title do
   New block
 = content_for :breadcrumbs do
-  - location_crumb = { label: @location.name, path: admin_location_path(@location) }
+  - location_crumb = { label: @location.standalone_name, path: admin_location_path(@location) }
   - crumbs = [{ label: "Locations", path: admin_locations_path }, location_crumb, { label: "New block" }]
   = render "shared/components/breadcrumb", items: crumbs
 

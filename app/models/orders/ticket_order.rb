@@ -15,6 +15,9 @@ class TicketOrder < Order
   include TicketOrderMergeable
   # LEGACY: pre-per-seat aggregated line items (reconcile + split helper).
   include LegacyAggregateLineItems
+  # Delivery choice (digital QR or box office pickup), ticket token and the
+  # fulfilled-via stamp.
+  include DigitalTicketable
 
   SEATING_REQUESTS = (
     WHEELCHAIR, WHEELCHAIR_TRANSFER, STAIRS =
@@ -962,7 +965,9 @@ end
 
   def fork_order_into_split
     result = dup
-    result.uuid = SecureRandom.uuid
+    # Each split order gets its own ticket token (unique index); DigitalTicketable
+    # issues a new one on save if the copy is still digital.
+    result.assign_attributes(uuid: SecureRandom.uuid, ticket_token: nil)
     result.do_not_create_tasks = true
     result.split_source_id = id
     tasks.each { |task| result.tasks << task.dup }
@@ -1009,6 +1014,9 @@ end
   end
 
   def transition_fulfilled_to_unclaimed!(redirect_to = nil)
+    # Unclaimed keeps fulfilled_via, so staff can still see whether the order
+    # had been scanned or printed; only the time is cleared.
+    self.fulfilled_at = nil
     transition_processed_to_unclaimed!(nil)
   end
 

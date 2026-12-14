@@ -88,6 +88,16 @@
                 - if @comparison_result
                   %td= @comparison_result.comp_count
               %tr
+                %td Fulfilled with paper tickets
+                %td= @target_result.paper_fulfilled_count
+                - if @comparison_result
+                  %td= @comparison_result.paper_fulfilled_count
+              %tr
+                %td Fulfilled digitally
+                %td= @target_result.digital_fulfilled_count
+                - if @comparison_result
+                  %td= @comparison_result.digital_fulfilled_count
+              %tr
                 %td Total seats (capacity × perfs)
                 %td= @target_result.total_capacity
                 - if @comparison_result

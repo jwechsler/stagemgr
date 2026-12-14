@@ -6,7 +6,7 @@ description: Troubleshooting Stagemgr - inventory and seat discrepancies, stuck 
 # Stagemgr debugging reference
 
 ## Debugging Tips
-- Check Rails logs at `./stagemgr/log/development.log` for errors
+- Check Rails logs at `log/development.log` for errors
 - Use `docker compose logs stagemgr` to check container logs
 - Inspect Resque jobs with `docker compose exec -u app stagemgr bash -lc "bundle exec rails c"` (or `../site/bin/rc`) then `Resque.info`
 - Most ticketing issues relate to inventory allocation or order processing
@@ -15,7 +15,7 @@ description: Troubleshooting Stagemgr - inventory and seat discrepancies, stuck 
 ## Common Issues and Solutions
 
 ### Inventory Management Issues
-- **Seat availability discrepancies**: Check HouseCount calculations via `HouseCount.recalculate_for_performance(performance_id)`
+- **Seat availability discrepancies**: Check the performance's HouseCount; `HouseCount#calculate!` recomputes it
 - **Overbooking errors**: Verify TicketClassAllocation records for the specific performance
 - **Reserved seating conflicts**: Inspect SeatAssignment records for duplicates with `SeatAssignment.where(performance_id: X).group_by(&:seat_id).select{|k,v| v.length > 1}`
 - **Zero inventory errors**: Check if performance has correct TicketClassAllocation with `Performance.find(id).ticket_class_allocations`
@@ -41,9 +41,6 @@ description: Troubleshooting Stagemgr - inventory and seat discrepancies, stuck 
 - **Index problems**: Check query plans with `EXPLAIN` for full table scans
 
 ### Testing Utilities
-- `Order.last.debug_info` - Provides comprehensive order details
-- `Performance.find(id).recalculate_house_count!` - Forces house count recalculation
-- `TicketClassAllocation.debug_allocation(allocation_id)` - Shows allocation details
 - `Payment.where(state: "error").last(10)` - List recent failed payments
 - `production.capacity` - Shows effective capacity (seat map count or database value)
 - `production.seat_map&.capacity` - Shows actual seat count for reserved seating
@@ -74,5 +71,4 @@ Resque::Failure.clear
 # Database monitoring
 ActiveRecord::Base.connection.execute("SHOW PROCESSLIST").each { |p| puts p.inspect }
 ActiveRecord::Base.connection.execute("SHOW ENGINE INNODB STATUS")
-
-# When each logged job last completed successfully
+```

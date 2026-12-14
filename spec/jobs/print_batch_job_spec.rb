@@ -25,6 +25,7 @@ RSpec.describe PrintBatchJob, type: :job do
       allow(mock_order).to receive(:save!)
       allow(mock_order).to receive(:status).and_return(Order::PROCESSED)
       allow(mock_order).to receive(:status=)
+      allow(mock_order).to receive(:stamp_fulfillment)
       allow(TicketOrder).to receive(:find).and_return(mock_order)
     end
 
@@ -49,6 +50,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
+        allow(mock).to receive(:stamp_fulfillment)
         mock
       end
 
@@ -72,6 +74,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
+        allow(mock).to receive(:stamp_fulfillment)
         mock
       end
 
@@ -84,6 +87,7 @@ RSpec.describe PrintBatchJob, type: :job do
       order_ids.each_with_index do |order_id, index|
         expect(mock_orders[index]).to have_received(:print_order_id=).with(100 + order_id)
         expect(mock_orders[index]).to have_received(:status=).with(Order::FULFILLED)
+        expect(mock_orders[index]).to have_received(:stamp_fulfillment).with(DigitalTicketable::FULFILLED_VIA_PAPER)
         expect(mock_orders[index]).to have_received(:save!).once
       end
     end
@@ -135,6 +139,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(order_without_id).to receive(:save!)
         allow(order_without_id).to receive(:status).and_return(Order::PROCESSED)
         allow(order_without_id).to receive(:status=)
+        allow(order_without_id).to receive(:stamp_fulfillment)
         allow(TicketOrder).to receive(:find).and_return(order_without_id)
       end
 
@@ -161,6 +166,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
+          allow(mock).to receive(:stamp_fulfillment)
           mock
         end
 
@@ -186,6 +192,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
+          allow(mock).to receive(:stamp_fulfillment)
           mock
         end
 
@@ -207,6 +214,7 @@ RSpec.describe PrintBatchJob, type: :job do
       before do
         allow(streaming_order).to receive(:send_to_printer_api)
         allow(streaming_order).to receive(:status=)
+        allow(streaming_order).to receive(:stamp_fulfillment)
         allow(streaming_order).to receive(:save!)
         allow(TicketOrder).to receive(:find).with(order_ids.first).and_return(streaming_order)
       end
@@ -220,11 +228,19 @@ RSpec.describe PrintBatchJob, type: :job do
         expect(Rails.logger).to have_received(:info).with(/Order #{order_ids.first} has no printable tickets/)
       end
 
+      it 'stamps the fulfillment time without a method' do
+        PrintBatchJob.perform(batch_id, order_ids)
+
+        expect(streaming_order).to have_received(:stamp_fulfillment).with(nil)
+        expect(streaming_order).not_to have_received(:stamp_fulfillment).with(DigitalTicketable::FULFILLED_VIA_PAPER)
+      end
+
       it 'still sends and fulfills the printable orders in the batch' do
         mixed_order = double('mixed_order', contains_printable_tickets?: true, status: Order::PROCESSED)
         allow(mixed_order).to receive(:send_to_printer_api).and_return(777)
         allow(mixed_order).to receive(:print_order_id=)
         allow(mixed_order).to receive(:status=)
+        allow(mixed_order).to receive(:stamp_fulfillment)
         allow(mixed_order).to receive(:save!)
         allow(TicketOrder).to receive(:find).with(order_ids.last).and_return(mixed_order)
 
@@ -261,6 +277,92 @@ RSpec.describe PrintBatchJob, type: :job do
         expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error('Tktprint service not configured')
         expect(streaming_order).to have_received(:status=).with(Order::FULFILLED)
         expect(streaming_order).to have_received(:save!).once
+      end
+    end
+
+    context 'when an order is already FULFILLED (a reprint)' do
+      let(:fulfilled_order) { double('fulfilled_order', contains_printable_tickets?: true, status: Order::FULFILLED) }
+
+      before do
+        allow(fulfilled_order).to receive(:send_to_printer_api).and_return(600)
+        allow(fulfilled_order).to receive(:print_order_id=)
+        allow(fulfilled_order).to receive(:status=)
+        allow(fulfilled_order).to receive(:stamp_fulfillment)
+        allow(fulfilled_order).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(fulfilled_order)
+      end
+
+      it 'reprints it without changing its status or fulfillment stamp' do
+        PrintBatchJob.perform(batch_id, order_ids)
+
+        expect(fulfilled_order).to have_received(:send_to_printer_api).exactly(order_ids.length).times
+        expect(fulfilled_order).not_to have_received(:status=)
+        expect(fulfilled_order).not_to have_received(:stamp_fulfillment)
+      end
+    end
+
+    context 'when a non-printable order is not PROCESSED' do
+      let(:fulfilled_stream) { double('fulfilled_stream', contains_printable_tickets?: false, status: Order::FULFILLED) }
+
+      before do
+        allow(fulfilled_stream).to receive(:status=)
+        allow(fulfilled_stream).to receive(:stamp_fulfillment)
+        allow(fulfilled_stream).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(fulfilled_stream)
+      end
+
+      it 'does not stamp it' do
+        PrintBatchJob.perform(batch_id, order_ids)
+
+        expect(fulfilled_stream).not_to have_received(:status=)
+        expect(fulfilled_stream).not_to have_received(:stamp_fulfillment)
+      end
+    end
+
+    context 'with real persisted ticket orders' do
+      def stub_printer_for(order, tktprint_id)
+        allow(TicketOrder).to receive(:find).with(order.id).and_return(order)
+        allow(order).to receive(:send_to_printer_api).and_return(tktprint_id)
+      end
+
+      it 'stamps a printed PROCESSED order as fulfilled on paper' do
+        order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+        stub_printer_for(order, 4242)
+
+        PrintBatchJob.perform(batch_id, [order.id])
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to eq('paper')
+        expect(order.fulfilled_at).to be_present
+        expect(order.print_order_id).to eq(4242)
+      end
+
+      it 'stamps the time but no method on a PROCESSED order with nothing printable' do
+        order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+        allow(order).to receive(:contains_printable_tickets?).and_return(false)
+        stub_printer_for(order, nil)
+
+        PrintBatchJob.perform(batch_id, [order.id])
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to be_nil
+        expect(order.fulfilled_at).to be_present
+      end
+
+      it 'leaves the stamp of an already FULFILLED order alone on a reprint' do
+        order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+        stamped_at = Time.current.change(usec: 0) - 1.day
+        order.update_columns(status: Order::FULFILLED, fulfilled_via: 'digital', fulfilled_at: stamped_at)
+        order.reload
+        stub_printer_for(order, 4343)
+
+        PrintBatchJob.perform(batch_id, [order.id])
+
+        order.reload
+        expect(order.fulfilled_via).to eq('digital')
+        expect(order.fulfilled_at).to eq(stamped_at)
       end
     end
 

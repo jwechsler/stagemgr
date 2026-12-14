@@ -16,7 +16,7 @@
       %tbody
         - @locations.each do |location|
           %tr
-            %td= link_to location.name, admin_location_path(location)
+            %td= link_to location.standalone_name, admin_location_path(location)
             %td= location.full_address
             %td= location.venues.map(&:name).sort.join(" · ")
             %td= location.visit_blocks.size

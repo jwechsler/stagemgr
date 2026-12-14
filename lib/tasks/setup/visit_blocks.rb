@@ -5,8 +5,11 @@ require 'yaml'
 module Setup
   # Seeds the home location's visit information blocks from the active site
   # theme's sites/<slug>/visit_blocks.yml: a YAML list, in display order, of
-  # entries with a `title:`, an optional `kind:` (`text` by default, or
-  # `seating_policy`) and, for text entries, a markdown `body:`.
+  # entries with a `title:`, an optional `kind:` (`text` by default,
+  # `seating_policy`, `digital_ticket` or `non_digital_ticket`), for text,
+  # digital ticket and non-digital ticket entries a markdown `body:`, and an
+  # optional `venues:` list of the home location's venue names the block is
+  # limited to (all of its venues when absent).
   #
   # A one-time load, not a sync: once the home location has any blocks they are
   # edited in the admin screens, so this never overwrites them. The whole file is
@@ -16,6 +19,8 @@ module Setup
   # Needs a booted app (the rake task depends on :environment).
   class VisitBlocks
     FILENAME = 'visit_blocks.yml'
+    # Kinds whose entries need a markdown body.
+    BODY_KINDS = [VisitBlock::TEXT, VisitBlock::DIGITAL_TICKET, VisitBlock::NON_DIGITAL_TICKET].freeze
 
     # Raised for conditions the operator has to fix. The rake task turns these
     # into `abort`, so the message is all they see.
@@ -34,13 +39,13 @@ module Setup
       location = home_location
 
       if location.visit_blocks.exists?
-        say "  exists   #{location.name} already has visit blocks (left unchanged)"
+        say "  exists   #{location.standalone_name} already has visit blocks (left unchanged)"
         return :skipped
       end
 
       create_blocks(location, entries)
       say "setup:visit_blocks: created #{entries.size} visit #{entries.size == 1 ? 'block' : 'blocks'} " \
-          "for #{location.name} from #{relative(file)}."
+          "for #{location.name_in_sentence} from #{relative(file)}."
       :created
     end
 
@@ -87,9 +92,12 @@ module Setup
         raise Error, "entry #{number} (#{entry['title']}) in #{relative(file)} has unknown kind #{kind.inspect}; " \
                      "use one of #{VisitBlock::VISIT_BLOCK_KINDS.join(', ')}."
       end
-      return unless kind == VisitBlock::TEXT && entry['body'].to_s.strip.empty?
+      unless entry['venues'].nil? || entry['venues'].is_a?(Array)
+        raise Error, "entry #{number} (#{entry['title']}) in #{relative(file)} must list its venues as a YAML list."
+      end
+      return unless BODY_KINDS.include?(kind) && entry['body'].to_s.strip.empty?
 
-      raise Error, "entry #{number} (#{entry['title']}) in #{relative(file)} is a text block with no body."
+      raise Error, "entry #{number} (#{entry['title']}) in #{relative(file)} is a #{kind} block with no body."
     end
 
     def kind_of(entry)
@@ -100,12 +108,25 @@ module Setup
       VisitBlock.transaction do
         entries.each do |entry|
           location.visit_blocks.create!(title: entry['title'].to_s.strip, kind: kind_of(entry),
-                                        body: entry['body'].presence)
+                                        body: entry['body'].presence, venues: venues_for(location, entry))
           say "  created  #{entry['title']}"
         end
       end
     rescue ActiveRecord::RecordInvalid => e
       raise Error, "could not create '#{e.record.title}': #{e.record.errors.full_messages.to_sentence}."
+    end
+
+    # The entry's venues, by name among the location's own; none (all of the
+    # location's venues) when it lists none.
+    def venues_for(location, entry)
+      names = Array(entry['venues']).map { |name| name.to_s.strip }
+      return [] if names.empty?
+
+      venues = location.venues.where(name: names).to_a
+      missing = names.reject { |name| venues.any? { |venue| venue.name.casecmp?(name) } }
+      return venues if missing.empty?
+
+      raise Error, "'#{entry['title']}' names #{missing.join(', ')}, not a venue at #{location.name_in_sentence}."
     end
 
     def relative(path)

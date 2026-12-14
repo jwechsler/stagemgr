@@ -5,7 +5,7 @@
 
 %p
   %strong Location:
-  = link_to @venue.location.name, admin_location_path(@venue.location)
+  = link_to @venue.location.standalone_name, admin_location_path(@venue.location)
 
 - if @venue.external?
   = render "shared/components/callout", variant: "primary" do
@@ -21,10 +21,23 @@
   .cell.small-12
     %h3 Visit information patrons receive
     - visit_blocks = VisitBlock.for_venue(@venue).to_a
+    - digital_block = visit_blocks.find(&:digital_ticket?)
+    %p#venue-digital-tickets
+      %strong Digital tickets:
+      - if digital_block
+        offered
+        (#{link_to digital_block.title, edit_admin_location_visit_block_path(@venue.location, digital_block)})
+      - else
+        not offered. Adding a digital ticket block on the location turns them on.
     - if visit_blocks.any?
       %ol#venue-visit-blocks
-        - visit_blocks.each do |block|
-          %li= block.title
+        - VisitBlock.partition_delivery(visit_blocks).flatten(1).each do |block|
+          %li
+            = block.title
+            - if block.digital_ticket?
+              %em (Digital ticket: shown only with digital-ticket orders)
+            - elsif block.non_digital_ticket?
+              %em (Non-digital ticket: shown only with box office pickup orders)
     - else
       %p No visit information applies to this venue yet.
     %p= link_to "Edit these on the location page", admin_location_path(@venue.location)

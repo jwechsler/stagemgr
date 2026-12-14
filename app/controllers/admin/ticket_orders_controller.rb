@@ -2,6 +2,8 @@ class Admin::TicketOrdersController < Admin::OrdersController
   load_and_authorize_resource
   include Admin::TicketOrdersHelper
 
+  PICKUP_FALLBACK_SENTENCE = 'No email address was entered, so the tickets will be picked up at the box office.'.freeze
+
   before_action :ensure_splittable, only: %i[split finalize_split]
   # An addition (merge_target_id) is created by the normal create action.
   before_action :authorize_addition, only: :create
@@ -43,10 +45,13 @@ class Admin::TicketOrdersController < Admin::OrdersController
     if params[:production_id].blank? || production.nil?
       render json: []
     else
-      performances = sellable_performances_with_partial_code(production, params[:term].to_s)
+      performances = sellable_performances_with_partial_code(production, params[:term].to_s).includes(production: :venue)
+      # digital_default: the delivery choice delivery_choice.js preselects
+      # when staff pick this performance (Performance#box_office_digital_default?).
       render json: performances.map { |performance|
         { id: performance.id, label: "#{performance.performance_code} [#{performance.performance_date.to_formatted_s(:show_date)} #{performance.performance_time.to_formatted_s(:hour_min)} (#{performance.number_of_seats_left} remaining)]",
-          value: performance.performance_code }
+          value: performance.performance_code,
+          digital_default: performance.box_office_digital_default? }
       }
     end
   end
@@ -152,6 +157,36 @@ class Admin::TicketOrdersController < Admin::OrdersController
     end
   end
 
+  # The Tickets box's "Issue Digital Ticket" link: a pickup order becomes
+  # digital (the model issues its token on save) and the confirmation goes
+  # out again, carrying the ticket.
+  def issue_digital_ticket
+    if !@ticket_order.can_issue_digital_ticket?
+      flash[:error] = 'This order cannot be issued as a digital ticket.'
+    elsif @ticket_order.update(digital_ticket: true)
+      @ticket_order.resend_confirmation!
+      flash[:notice] = 'Digital ticket issued. Resent confirmation email.'
+    else
+      flash[:error] = @ticket_order.errors.full_messages.to_sentence
+    end
+    redirect_to admin_ticket_order_path(@ticket_order)
+  end
+
+  # The Tickets box's "Issue Paper Ticket" link: a digital order becomes box
+  # office pickup. Nothing is emailed or printed; Fulfill Order prints.
+  def issue_paper_ticket
+    if @ticket_order.can_issue_paper_ticket?
+      @ticket_order.switch_to_pickup!
+      flash[:notice] = 'This order is now a box office pickup. The digital ticket code will no longer admit.'
+    else
+      flash[:error] = 'This order cannot be switched to box office pickup.'
+    end
+    redirect_to admin_ticket_order_path(@ticket_order)
+  rescue ActiveRecord::RecordInvalid => e
+    flash[:error] = e.record.errors.full_messages.to_sentence
+    redirect_to admin_ticket_order_path(@ticket_order)
+  end
+
   def reprint
     if @ticket_order.fulfilled?
       batch_id = PrintingService.reprint_order(@ticket_order.id)
@@ -166,6 +201,11 @@ class Admin::TicketOrdersController < Admin::OrdersController
     @ticket_order.uuid = params[:uuid] if params[:uuid].present?
     submitted_code = params[:ticket_order][:performance_code]
     @ticket_order.performance = Performance.find_by(performance_code: submitted_code)
+    # Box office entry only: digital without an email address falls back to
+    # pickup (note_pickup_fallback tells staff) rather than failing.
+    # An addition never offers the choice: it keeps its target's delivery.
+    @fell_back_to_pickup = !@ticket_order.addition? && @ticket_order.digital_ticket_without_email?
+    @ticket_order.digital_ticket = false if @fell_back_to_pickup
 
     if @ticket_order.performance.nil?
       Rails.logger.warn(
@@ -255,7 +295,11 @@ class Admin::TicketOrdersController < Admin::OrdersController
     update_order_notes_from_params(@order, params)
     @order.special_request = params[:special_request] if params.key?(:special_request)
 
-    flash[:notice] = 'Note updated.' if @order.save
+    if @order.save
+      flash[:notice] = 'Note updated.'
+    else
+      flash[:error] = @order.errors.full_messages.to_sentence
+    end
     redirect_to action: 'show', id: @order.id
   end
 
@@ -360,11 +404,16 @@ class Admin::TicketOrdersController < Admin::OrdersController
     label.present? && convert_button_label_to_state(label).eql?(Order::PROCESSED)
   end
 
+  # Runs after process_order has set the notice and before the parent renders
+  # or redirects, so the notice is complete here.
   def redirect_after_processing(order)
-    return nil unless order.addition_placed?
-
-    flash[:notice] = "Added to order ##{order.merge_target_id}."
-    admin_ticket_order_path(order.merge_target_id)
+    path = nil
+    if order.addition_placed?
+      flash[:notice] = ["Added to order ##{order.merge_target_id}.", merge_pickup_sentence(order)].compact.join(' ')
+      path = admin_ticket_order_path(order.merge_target_id)
+    end
+    note_pickup_fallback(order)
+    path
   end
 
   def authorize_addition
@@ -372,6 +421,25 @@ class Admin::TicketOrdersController < Admin::OrdersController
   end
 
   private
+
+  # create switched a digital order with no email address to pickup
+  # (DigitalTicketable#digital_ticket_without_email?): say so once the order
+  # is placed. The page rendered now shows the notice, so it is discarded at
+  # the end of this request rather than carried to the next one. (An addition,
+  # the only order that redirects here, never falls back.)
+  def note_pickup_fallback(order)
+    return unless @fell_back_to_pickup && order.finalized?
+
+    flash[:notice] = [flash[:notice], PICKUP_FALLBACK_SENTENCE].compact_blank.join(' ')
+    flash.discard(:notice)
+  end
+
+  def merge_pickup_sentence(addition)
+    names = addition.merge_switched_to_pickup_for
+    return if names.blank?
+
+    "#{names.to_sentence} tickets must be picked up at the box office, so this order is now box office pickup."
+  end
 
   def apply_wheelchair_switch(assignment, value)
     result = assignment.set_wheelchair!(value)

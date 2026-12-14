@@ -17,6 +17,9 @@ module TicketOrdersHelper
     order.status = Order::NEW
     order.address = Address.new
     order.uuid = SecureRandom.uuid if order.uuid.blank?
+    # Public checkout preselects a digital ticket where the venue offers one;
+    # from here on the form posts the buyer's choice back.
+    order.digital_ticket = true if performance.production.venue&.offers_digital_tickets?
     available_ticket_classes.each { |tc| order.ticket_line_items.build(ticket_class: tc) }
     @order = order
   end
@@ -33,7 +36,7 @@ module TicketOrdersHelper
   end
 
   def ticket_order_common_params
-    common_params + [:production_code, :performance_code, :special_request,
+    common_params + [:production_code, :performance_code, :special_request, :digital_ticket,
                      { ticket_line_items_attributes: %i[id ticket_class ticket_class_id ticket_class_code ticket_count price_override seat_assignment_id _destroy] }]
   end
 
@@ -47,7 +50,7 @@ module TicketOrdersHelper
     info = visit_information(order)
     location = info.location
     if away_location?(location)
-      lead = "at the #{info.pickup_point} at #{location.name}"
+      lead = "at the #{info.pickup_point} at #{location.name_in_sentence}"
       lead += ", #{location.full_address}" if location.full_address.present?
       [lead, location.pickup_window_text.presence].compact.join(' ')
     else
@@ -64,7 +67,7 @@ module TicketOrdersHelper
   def in_person_sales_place(order)
     location = visit_information(order).location
     name, address = if away_location?(location)
-                      [location.name, location.full_address]
+                      [location.name_in_sentence, location.full_address]
                     else
                       ['our theater', theater_info.full_address]
                     end

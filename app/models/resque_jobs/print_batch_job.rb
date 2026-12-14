@@ -38,7 +38,10 @@ class PrintBatchJob
           end
 
           # Mark PROCESSED orders as FULFILLED after successful print
-          order.status = Order::FULFILLED if order.status == Order::PROCESSED
+          if order.status == Order::PROCESSED
+            order.status = Order::FULFILLED
+            order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+          end
 
           order.save!
           Rails.logger.info("Successfully sent order #{order_id} to printer (tktprint ID: #{tktprint_order_id})")
@@ -71,7 +74,11 @@ class PrintBatchJob
       order = TicketOrder.find(order_id)
       next [order_id, order] if order.contains_printable_tickets?
 
-      order.status = Order::FULFILLED if order.status == Order::PROCESSED
+      if order.status == Order::PROCESSED
+        order.status = Order::FULFILLED
+        # Nothing printed and nothing scanned: the time only, no method.
+        order.stamp_fulfillment(nil)
+      end
       order.save!
       Rails.logger.info("Order #{order_id} has no printable tickets; fulfilled without printing")
       successful_order_ids << order_id

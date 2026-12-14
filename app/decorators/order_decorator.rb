@@ -1,6 +1,13 @@
 class OrderDecorator < ApplicationDecorator
   delegate_all
 
+  DIGITAL_ICON_LABEL = 'Digital ticket'.freeze
+  DIGITAL_ICON_ATTRIBUTES = {
+    'class' => 'digital-order-icon', 'viewBox' => '0 0 16 16', 'width' => '15', 'height' => '15',
+    'fill' => 'none', 'stroke' => 'currentColor', 'stroke-width' => '1.5', 'stroke-linecap' => 'round',
+    'stroke-linejoin' => 'round', 'role' => 'img', 'aria-label' => DIGITAL_ICON_LABEL
+  }.freeze
+
   # Define presentation-specific methods here. Helpers are accessed through
   # `helpers` (aka `h`). You can override attributes, for example:
   #
@@ -10,8 +17,26 @@ class OrderDecorator < ApplicationDecorator
   #     end
   #   end
 
+  # The order number linked to the order page, followed by a phone icon when
+  # the order is a digital ticket order. Every admin order listing shows the
+  # number through this method; sorting and searching use orders.id.
   def id
-    h.link_to(object.id, [:admin, object])
+    h.safe_join([h.link_to(object.id, [:admin, object]), digital_icon].compact)
+  end
+
+  # A ticket order emailed as a QR code. Reads only the order's own column, so
+  # the listing adds no query for it. Built with tag helpers: h.render returns
+  # an empty string inside datatable JSON.
+  def digital_icon
+    return unless object.is_a?(TicketOrder) && object.digital_ticket?
+
+    h.content_tag(:svg, DIGITAL_ICON_ATTRIBUTES) do
+      h.safe_join([
+                    h.content_tag(:title, DIGITAL_ICON_LABEL),
+                    h.tag.rect(x: '4', y: '1.5', width: '8', height: '13', rx: '1.5'),
+                    h.tag.path(d: 'M7 12.5h2')
+                  ])
+    end
   end
 
   def total_paid
@@ -22,6 +47,8 @@ class OrderDecorator < ApplicationDecorator
     h.number_to_currency(object.total)
   end
 
+  # Listings: the status tag and the review flag. Digital delivery shows as
+  # an icon after the order number (#id) instead.
   def status
     h.safe_join([status_label, review_label].compact, ' ')
   end

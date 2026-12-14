@@ -13,6 +13,18 @@ RSpec.describe DefaultTicketClass do
     end
   end
 
+  it 'carries physical_only admission onto the ticket class a new production builds from it' do
+    FactoryBot.create(:default_ticket_class, class_code: 'IDCHK', admission: 'physical_only')
+    FactoryBot.create(:default_ticket_class, class_code: 'NOPICK')
+
+    production = FactoryBot.create(:production)
+
+    by_code = production.ticket_classes.index_by(&:class_code)
+    expect(by_code.fetch('IDCHK').admission).to eq('physical_only')
+    expect(by_code.fetch('IDCHK')).to be_physical_only
+    expect(by_code.fetch('NOPICK').admission).to eq('in_person')
+  end
+
   describe '#destroy' do
     it 'destroys a default ticket class not referenced by any offer' do
       dtc = FactoryBot.create(:default_ticket_class, class_code: 'UNUSED')

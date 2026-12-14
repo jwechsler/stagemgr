@@ -11,7 +11,7 @@ RSpec.describe OrderReport, type: :model do
       expect(columns.map(&:to_s)).to eq(
         %w[order_date id first_name last_name street_address street_address_2
            city state postal_code phone performance_code special_offer_code
-           status description facility_fee processing_fee]
+           status fulfilled_via fulfilled_at description facility_fee processing_fee]
       )
     end
 
@@ -55,6 +55,55 @@ RSpec.describe OrderReport, type: :model do
       expect(row[:last_name]).to eq(order.address.last_name)
       expect(row[:first_name]).to eq(order.address.first_name)
       expect(row[:email]).to eq(order.address.email)
+    end
+  end
+
+  describe '.create_hash_from_order_fields fulfillment columns' do
+    let(:fulfilled_time) { Time.zone.local(2026, 12, 4, 19, 31) }
+    let(:order) { FactoryBot.create(:ticket_order, :for_a_single_ticket, :paid_with_cash) }
+
+    def row_for(order)
+      described_class.create_hash_from_order_fields(order.reload)
+    end
+
+    it 'reports a digitally fulfilled order with its time in the order_date format' do
+      order.update_columns(status: Order::FULFILLED, fulfilled_via: 'digital', fulfilled_at: fulfilled_time)
+
+      row = row_for(order)
+      expect(row[:fulfilled_via]).to eq('digital')
+      expect(row[:fulfilled_at]).to eq(order.fulfilled_at.to_formatted_s(:long))
+    end
+
+    it 'reports a paper fulfilled order with its time' do
+      order.update_columns(status: Order::FULFILLED, fulfilled_via: 'paper', fulfilled_at: fulfilled_time)
+
+      row = row_for(order)
+      expect(row[:fulfilled_via]).to eq('paper')
+      expect(row[:fulfilled_at]).to eq(order.fulfilled_at.to_formatted_s(:long))
+    end
+
+    it 'leaves both columns blank for an unfulfilled order' do
+      row = row_for(order)
+      expect(row[:fulfilled_via]).to be_blank
+      expect(row[:fulfilled_at]).to be_blank
+    end
+
+    it 'keeps the channel but not a time for an Unclaimed order' do
+      order.update_columns(status: Order::UNCLAIMED, fulfilled_via: 'paper', fulfilled_at: nil)
+
+      row = row_for(order)
+      expect(row[:status]).to eq(Order::UNCLAIMED)
+      expect(row[:fulfilled_via]).to eq('paper')
+      expect(row[:fulfilled_at]).to be_blank
+    end
+
+    it 'leaves both columns blank for a non-ticket order' do
+      donation = FactoryBot.create(:donation_order)
+      # The columns live on the shared orders table; the report must ignore them here.
+      donation.update_columns(fulfilled_via: 'paper', fulfilled_at: Time.current)
+
+      row = described_class.create_hash_from_order_fields(donation)
+      expect(row).to include(fulfilled_via: nil, fulfilled_at: nil)
     end
   end
 end

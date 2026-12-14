@@ -28,6 +28,17 @@ RSpec.describe Admin::TicketClassesController, type: :controller do
       sample = Nokogiri::HTML(response.body).at_css('.markdown-editor__sample')
       expect(sample['data-url']).to end_with("/admin/sample_emails?kind=ticket_class&production_id=#{production.id}")
     end
+
+    it 'offers the four admission types in order and no pickup-only checkbox' do
+      get :new, params: { theater_id: theater.id, production_id: production.id }
+
+      page = Nokogiri::HTML(response.body)
+      options = page.css('select[name="ticket_class[admission]"] option').map { |o| [o.text.squish, o['value']] }
+      expect(options).to eq([%w[Digital/Physical in_person], ['Physical Only', 'physical_only'],
+                             %w[Virtual virtual], %w[Other other]])
+      expect(page.css('input').map { |i| i['name'].to_s }.grep(/pickup/)).to be_empty
+      expect(page.text).not_to include('Must be picked up at the box office')
+    end
   end
 
   describe 'POST #create' do
@@ -49,6 +60,12 @@ RSpec.describe Admin::TicketClassesController, type: :controller do
 
       expect(production.ticket_classes.find_by(class_code: 'ZONEP').admission).to eq('virtual')
     end
+
+    it 'persists physical_only admission' do
+      post :create, params: nested_params(valid_params(admission: 'physical_only'))
+
+      expect(production.ticket_classes.find_by(class_code: 'ZONEP').admission).to eq('physical_only')
+    end
   end
 
   describe 'PATCH #update' do
@@ -63,6 +80,16 @@ RSpec.describe Admin::TicketClassesController, type: :controller do
       expect(ticket_class.assigns_seats).to be true
       expect(ticket_class.show_in_pricing_range).to be false
       expect(ticket_class.complimentary).to be true
+    end
+
+    it 'switches admission to physical_only and back to in_person' do
+      ticket_class = production.ticket_classes.create!(valid_params.except(:production_id))
+
+      patch :update, params: nested_params(valid_params(admission: 'physical_only')).merge(id: ticket_class.id)
+      expect(ticket_class.reload.admission).to eq('physical_only')
+
+      patch :update, params: nested_params(valid_params(admission: 'in_person')).merge(id: ticket_class.id)
+      expect(ticket_class.reload.admission).to eq('in_person')
     end
   end
 

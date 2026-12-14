@@ -89,7 +89,7 @@ such partials are extracted later in this branch for exactly this reason.
 
 ### Admission-aware ticket emails
 
-A ticket class's `admission` (in person, virtual/streaming, or other) decides
+A ticket class's `admission` (digital/physical, physical only, virtual, or other) decides
 which parts of the confirmation, reminder and followup emails render. The
 generic composing templates make that decision, so the "About your visit"
 section — the location's visit information blocks, including the built-in
@@ -134,9 +134,14 @@ intended — but it means a careless rename is a very visible edit.
 
 A theme may ship `sites/<slug>/visit_blocks.yml`: a YAML list of blocks, in
 display order, each with a `title:`, an optional `kind:` (`text`, the default,
-or `seating_policy` for the built-in seating and admission block) and, for text
-blocks, a markdown `body:`. The header of `sites/example/visit_blocks.yml`
-documents the format. Load it with
+`seating_policy` for the built-in seating and admission block, or
+`digital_ticket` for the text shown with the QR code in digital-ticket emails,
+or `non_digital_ticket` for the text shown in box office pickup emails), for
+text, digital ticket and non-digital ticket blocks a markdown `body:`, and an
+optional `venues:` list of the home location's venue names the block is
+limited to. A venue offers digital tickets when a `digital_ticket` block
+applies to it, and at most one may. The header of
+`sites/example/visit_blocks.yml` documents the format. Load it with
 
 ```sh
 bundle exec rake setup:visit_blocks

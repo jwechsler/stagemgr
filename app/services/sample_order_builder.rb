@@ -7,8 +7,9 @@ class SampleOrderBuilder
 
   # overrides: { ticket_class_attrs:, performance_attrs: }, merged into the
   # sample ticket class and performance so a sample can preview a draft of
-  # either (SampleEmails::*). A positional hash, not keywords, so callers can
-  # keep passing production_attrs without braces.
+  # either (SampleEmails::*), and digital_ticket: true for a digital-ticket
+  # order. A positional hash, not keywords, so callers can keep passing
+  # production_attrs without braces.
   def self.with_sample_order(theater, recipient_email, production_attrs = {}, overrides = {})
     ActiveRecord::Base.transaction do
       order = build_sample_order(theater, recipient_email, production_attrs, **overrides)
@@ -17,7 +18,8 @@ class SampleOrderBuilder
     end
   end
 
-  def self.build_sample_order(theater, recipient_email, production_attrs, ticket_class_attrs: {}, performance_attrs: {})
+  def self.build_sample_order(theater, recipient_email, production_attrs,
+                              ticket_class_attrs: {}, performance_attrs: {}, digital_ticket: false)
     production = Production.new(
       theater: theater,
       name: production_attrs[:name].presence || 'Sample Production',
@@ -90,6 +92,17 @@ class SampleOrderBuilder
     )
 
     order.update_column(:status, Order::PROCESSED)
+    order.reload
+    digital_ticket ? make_digital(order) : order
+  end
+
+  # Chosen once the order has its in-person tickets, so DigitalTicketable's
+  # rule (venue offers it, someone attends in person) keeps the choice and
+  # issues a ticket token. A venue without a digital ticket block leaves the
+  # order a pickup order.
+  def self.make_digital(order)
+    order.digital_ticket = true
+    order.save!(validate: false)
     order.reload
   end
 end
