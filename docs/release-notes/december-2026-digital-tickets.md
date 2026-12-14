@@ -32,7 +32,7 @@ The location's email preview gains **Preview digital confirmation** and **Previe
 
 ## House management
 
-Ushers scan with **StagemgrScan**, an Android app I'll install on the phones we use at the door. Point it at the patron's code and the whole screen answers:
+Ushers scan with **Stagemgr Scan**, an Android app I'll install on the phones we use at the door. Point it at the patron's code and the whole screen answers:
 
 * **Green**, one beep: admitted. It shows the name and the seats, or the number of tickets for general admission.
 * **Yellow**, three beeps: look before you wave them in. Either the order was already admitted (it says when, and by which phone), or the ticket is for a different performance.
