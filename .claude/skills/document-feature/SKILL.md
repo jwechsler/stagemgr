@@ -100,13 +100,13 @@ After saving, **open every PNG with the Read tool and check it** for any real na
 ### 6. Build and Verify
 
 ```bash
-cd /Users/jeremyw/dev/wit/stagemgr/docs && source manual/.venv/bin/activate && mkdocs build
+cd docs && source manual/.venv/bin/activate && mkdocs build
 ```
 
 The mkdocs dev server may already be running at http://127.0.0.1:8001. If not:
 
 ```bash
-cd /Users/jeremyw/dev/wit/stagemgr/docs && source manual/.venv/bin/activate && mkdocs serve -a 127.0.0.1:8001
+cd docs && source manual/.venv/bin/activate && mkdocs serve -a 127.0.0.1:8001
 ```
 
 Tell the user the docs are ready for review at that URL.

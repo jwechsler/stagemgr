@@ -18,11 +18,9 @@ The script verifies `docs/manual/CNAME` exists, activates the project venv, and 
 
 - **Live URL: https://stagemgr.theaterwit.org/** — a GitHub Pages custom domain (DNS CNAME to `jwechsler.github.io`).
 - Also reachable at https://jwechsler.github.io/stagemgr/.
-- The old rsync-to-`theaterwit.org:/Users/jeremyw/site6/static/stagemgr/` flow was retired 2026-07-10.
-
 ## CNAME requirement (critical)
 
-`mkdocs gh-deploy --force` replaces the **entire** `gh-pages` branch. GitHub stores the custom-domain binding as a `CNAME` file on that branch — if a deploy omits it, GitHub **unsets the custom domain** and every `stagemgr.theaterwit.org` URL 404s (this happened 2026-07-12).
+`mkdocs gh-deploy --force` replaces the **entire** `gh-pages` branch. GitHub stores the custom-domain binding as a `CNAME` file on that branch — if a deploy omits it, GitHub **unsets the custom domain** and every `stagemgr.theaterwit.org` URL 404s.
 
 - `docs/manual/CNAME` (containing `stagemgr.theaterwit.org`) is copied by mkdocs into the site root, so every deploy preserves the domain. Never delete this file.
 - If the domain gets unset anyway, restore it with:
@@ -61,4 +59,4 @@ Substitute `python3.13` or `python3.14` if available — the pinned package vers
 
 - Source: `docs/manual/` (markdown) + `docs/mkdocs.yml` (config and nav; `site_url` is `https://stagemgr.theaterwit.org/`)
 - Build output: `docs/site/` (local working copy; the deployed copy lives on `gh-pages`)
-- `docs/_site/` is a stale legacy build path from before April 2026; ignore it.
+- `docs/_site/` is a stale legacy build path; ignore it.
