@@ -2,6 +2,8 @@ class Venue < ApplicationRecord
   validates :name, :ordinal_sort, presence: true
   has_many :productions, inverse_of: :venue
   has_many :seat_maps, inverse_of: :venue
+  # A device left pointing at a deleted venue would refuse every ticket.
+  has_many :scanner_devices, dependent: :nullify
   belongs_to :location
   has_and_belongs_to_many :visit_blocks, join_table: 'visit_blocks_venues' # rubocop:disable Rails/HasAndBelongsToMany
 

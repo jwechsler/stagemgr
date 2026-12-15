@@ -82,10 +82,15 @@ Request:
 ```json
 {
   "device_token": "EXAMPLE-device-token-not-a-real-one-000000",
-  "device": { "id": 7, "name": "Lobby phone 1" },
+  "device": { "id": 7, "name": "Lobby phone 1", "venue": null },
   "server_time": "2026-12-12T18:02:11-06:00"
 }
 ```
+
+`device.venue` is the name of the one venue the device is assigned to, or
+`null` when it admits tickets for every venue. A device with a venue admits
+only tickets for productions at that venue, and its door list holds only that
+venue's performances.
 
 A code that is unknown, already used, expired, or belongs to a revoked device
 gets `422`:
@@ -100,7 +105,7 @@ gets `422`:
 
 ```json
 {
-  "device": { "id": 7, "name": "Lobby phone 1" },
+  "device": { "id": 7, "name": "Lobby phone 1", "venue": null },
   "server_time": "2026-12-12T18:02:40-06:00",
   "api_version": 1,
   "pretend_time": null
@@ -140,7 +145,7 @@ usher needs the body. Only a malformed request is an error.
 |---|---|---|
 | `admitted` | Admitted | A digital order, Processed, with `scanned_at` within 90 minutes of the performance's start, before or after (exactly 90 minutes counts). The order becomes Fulfilled, stamped `fulfilled_via = "digital"` and `fulfilled_at = scanned_at`. |
 | `already_admitted` | Already admitted | The order is already Fulfilled (scanned or printed). |
-| `wrong_performance` | Ticket is for another performance | A digital, Processed order with `scanned_at` more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time. |
+| `wrong_performance` | Ticket is for another performance | A valid order whose production is at a venue the device is not assigned to (see `device.venue`), checked before every outcome below except `not_valid`; or a digital, Processed order with `scanned_at` more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time; when the device has a venue and the ticket's venue is a different one, the message is `Ticket is for another venue:` followed by that venue's name, date and time. |
 | `see_box_office` | Send to box office | The order was switched to pickup, is Hold or Unclaimed, is mid-change, or fails validation when admitted. |
 | `not_valid` | Not a valid ticket | No order has the token, or the order is Refunded, Canceled, Exchanged or Split. |
 
@@ -182,6 +187,23 @@ seat-holding tickets:
   "ticket_count": 2,
   "production": "Sample Production",
   "performance_at": "2026-12-13T19:30:00-06:00"
+}
+```
+
+A device assigned to one venue scanning a ticket for another venue gets
+`wrong_performance` with the ticket's venue named. The order is left
+unchanged:
+
+```json
+{
+  "result": "wrong_performance",
+  "message": "Ticket is for another venue: Studio Two, 12/12/2026 at 8:00PM",
+  "order_id": 4823,
+  "holder_name": "Pat Example",
+  "seating": "general",
+  "ticket_count": 1,
+  "production": "Another Sample Production",
+  "performance_at": "2026-12-12T20:00:00-06:00"
 }
 ```
 
@@ -313,7 +335,10 @@ the phone apply the same 90-minute rule as a live scan. `200`:
 }
 ```
 
-- `performances` lists today's active performances.
+- `performances` lists today's active performances. For a device assigned to
+  a venue, the top level carries `"venue": "<venue name>"` and `performances`
+  and `tickets` hold only that venue's performances and their orders; for a
+  device with no venue the `venue` key is absent and every venue is listed.
 - `tickets` lists every order on those performances that has ever been issued
   a ticket token, including orders since switched to pickup. A general
   admission entry has `ticket_count` in place of `seats`. A ticket's
