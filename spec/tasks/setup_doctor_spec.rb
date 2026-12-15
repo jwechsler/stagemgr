@@ -472,6 +472,27 @@ RSpec.describe Setup::Doctor do
       expect(output.string).not_to include("'second_counter'")
       expect(doctor).to be_healthy
     end
+
+    it 'warns once when a shared service still has the example password' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://stagemgr:CHANGE_ME@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string.scan('still contains CHANGE_ME').size).to eq(1)
+      expect(output.string).to include('warn', 'ticket printer service for Default printer')
+      expect(doctor).to be_healthy
+    end
+
+    it 'warns about a printers entry that is not a hash' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => 'Main Box Office' } }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', "printer 'main_box_office' in config/ticket_print.yml is not a hash")
+      expect(doctor).to be_healthy
+    end
   end
 
   describe 'the site theme' do

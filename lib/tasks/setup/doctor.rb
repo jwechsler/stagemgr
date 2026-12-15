@@ -26,6 +26,9 @@ module Setup
     # Anything that looks like credentials in a URL's userinfo section.
     DSN_USERINFO = %r{(?<scheme>[a-z][a-z0-9+.-]*://)(?<userinfo>[^/@\s]+)@}i
 
+    # The password the tracked config/ticket_print.yml.example ships with.
+    PRINT_SERVICE_PLACEHOLDER = 'CHANGE_ME'
+
     def initialize(out: $stdout)
       @out = out
       @results = []
@@ -277,11 +280,26 @@ module Setup
     # printer. Never prints a service URL, which carries the tktprint password.
     def check_ticket_printers
       printers = TicketPrinters.all
-      warnings = undefined_printer_warnings + unconfigured_printer_warnings(printers)
+      warnings = malformed_printer_warnings + placeholder_printer_warnings(printers) +
+                 undefined_printer_warnings + unconfigured_printer_warnings(printers)
       warnings.each { |message| record WARN, message }
       record OK, ticket_printers_summary(printers) if warnings.empty?
     rescue StandardError => e
       record WARN, "ticket printers not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    def malformed_printer_warnings
+      TicketPrinters.config_problems.map { |problem| "#{problem} — it is ignored" }
+    end
+
+    # A service copied from the example file and never given its password.
+    # Printers that share one service are reported once, by the first label.
+    def placeholder_printer_warnings(printers)
+      unset = ([TicketPrinters.default] + printers).select { |p| p.service.to_s.include?(PRINT_SERVICE_PLACEHOLDER) }
+      unset.uniq(&:service).map do |printer|
+        "ticket printer service for #{printer.label} still contains #{PRINT_SERVICE_PLACEHOLDER} in " \
+          'config/ticket_print.yml — set the tktprint user and password'
+      end
     end
 
     def undefined_printer_warnings

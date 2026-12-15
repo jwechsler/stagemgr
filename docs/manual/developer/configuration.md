@@ -60,9 +60,18 @@ production:
   share the one local tktprint so such a copy still prints to the virtual printer.
 - Malformed entries are ignored with a logged warning and fall back to the default.
 
-`setup:doctor` warns for each handle stored on a location that this environment
-does not define (naming the locations), and for each named printer with no
-service of its own and no default. It never prints a service URL, which carries
+Keep a handle the same in every environment and do not rename one a location
+already stores; the location would fall back to the default printer.
+
+`setup:doctor` warns for:
+
+- each handle stored on a location that this environment does not define
+  (naming the locations);
+- each named printer with no service of its own and no default;
+- a service that still contains the example file's `CHANGE_ME` password;
+- a `printers:` block or entry that is not a mapping, which is ignored.
+
+It does not contact tktprint, and it never prints a service URL, which carries
 the tktprint password.
 
 ### The rest of the `setup:` namespace

@@ -10,6 +10,10 @@
 #   - service: optional; defaults to the top-level service: of the same environment.
 #   - A location with no handle, or a handle this file does not define, prints on
 #     the default printer (the top-level service:).
+#   - Keep a handle the same in every environment, and never rename one a location
+#     already stores: the location would fall back to the default printer.
+#   - After editing, run `rake setup:doctor`: it lists stored handles this file does
+#     not define, printers with no service, and services still set to CHANGE_ME.
 development:
   # tktprint's web container on the site_default Docker network (./bin/start-all.sh).
   # Running stagemgr outside Docker: http://stagemgr:CHANGE_ME@localhost:3000

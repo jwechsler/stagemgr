@@ -70,30 +70,35 @@ module TicketPrinters
     default.configured? || all.any?(&:configured?)
   end
 
-  def config
+  # What is malformed in the file's shape, one message each; empty when it is
+  # well formed. setup:doctor reports these; `all` logs them.
+  def config_problems
     raw = Rails.configuration.x.tktprint
-    return {} if raw.nil?
-    return raw if raw.is_a?(Hash)
+    return [] if raw.nil?
+    return ["ticket_print config is a #{raw.class}, not a hash"] unless raw.is_a?(Hash)
 
-    Rails.logger.warn("TicketPrinters: ticket_print config is a #{raw.class}, not a hash; ignoring it")
-    {}
+    printers = raw['printers']
+    return [] if printers.nil?
+    return ["'printers' in config/ticket_print.yml is not a hash"] unless printers.is_a?(Hash)
+
+    printers.reject { |_handle, entry| entry.is_a?(Hash) }.keys.map do |handle|
+      "printer '#{handle}' in config/ticket_print.yml is not a hash"
+    end
   end
 
+  def config
+    raw = Rails.configuration.x.tktprint
+    raw.is_a?(Hash) ? raw : {}
+  end
+
+  # The well-formed entries under printers:. Anything malformed is skipped
+  # and logged (see config_problems).
   def printer_entries
+    config_problems.each { |problem| Rails.logger.warn("TicketPrinters: #{problem}; ignoring it") }
     printers = config['printers']
-    return [] if printers.nil?
+    return [] unless printers.is_a?(Hash)
 
-    unless printers.is_a?(Hash)
-      Rails.logger.warn("TicketPrinters: 'printers' in config/ticket_print.yml is not a hash; ignoring it")
-      return []
-    end
-
-    printers.select do |handle, entry|
-      next true if entry.is_a?(Hash)
-
-      Rails.logger.warn("TicketPrinters: printer '#{handle}' in config/ticket_print.yml is not a hash; ignoring it")
-      false
-    end
+    printers.select { |_handle, entry| entry.is_a?(Hash) }
   end
 
   def build_printer(handle, entry, default_service)

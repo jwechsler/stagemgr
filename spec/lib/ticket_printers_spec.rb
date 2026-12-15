@@ -312,4 +312,33 @@ RSpec.describe TicketPrinters do
       expect(described_class.named('removed_counter')).to be_nil
     end
   end
+
+  describe '.config_problems' do
+    it 'is empty for a well-formed config and for no config at all' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
+      expect(described_class.config_problems).to be_empty
+
+      Rails.configuration.x.tktprint = nil
+      expect(described_class.config_problems).to be_empty
+    end
+
+    it 'names a config that is not a hash' do
+      Rails.configuration.x.tktprint = 'http://user:secret@tktprint.test:3000'
+
+      expect(described_class.config_problems).to eq(['ticket_print config is a String, not a hash'])
+    end
+
+    it 'names a printers block that is not a hash' do
+      Rails.configuration.x.tktprint = { 'printers' => %w[main_box_office] }
+
+      expect(described_class.config_problems).to eq(["'printers' in config/ticket_print.yml is not a hash"])
+    end
+
+    it 'names each printer entry that is not a hash' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'main_box_office' => 'Main', 'second_counter' => {} } }
+
+      expect(described_class.config_problems).to eq(["printer 'main_box_office' in config/ticket_print.yml is not a hash"])
+    end
+  end
 end
