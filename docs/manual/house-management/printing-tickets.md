@@ -19,17 +19,26 @@ The batch printing system generates physical tickets for orders that have been p
 
 The batch printing workflow follows these steps:
 
-1. **Select a date** using the print date selector.
-2. **Queue the print job** -- Stagemgr identifies all unfulfilled orders for performances through that date.
+1. **Select a location** and **a date** using the print selectors.
+2. **Queue the print job** -- Stagemgr identifies all unfulfilled orders for performances at that location through that date.
 3. **Tickets are generated** and sent to the ticket printer.
 4. **Orders are marked** as having been printed.
 
 | Step | What Happens |
 |------|-------------|
+| Location selection | Choose the building; only orders for shows playing at its venues are included |
 | Date selection | Choose the cutoff date; all performances on or before this date are included |
 | Job queuing | The system identifies eligible orders (Processed status, not yet printed) |
 | Print generation | Ticket data is formatted and sent to the printer service |
 | Completion | Print job status is tracked; tickets are produced at the physical printer |
+
+---
+
+## Which Printer Prints
+
+Tickets always print at the building where the show plays: each order goes to the **Ticket printer** set on its venue's [location](../setup/locations.md), or to the default printer when the location has none. This holds for the batch print, for **Fulfill selected**, and for orders printed one at a time, so a show at another building never prints at the default theater's box office.
+
+Because a batch only includes the chosen location's orders, run one batch per building when shows are playing at more than one.
 
 ---
 

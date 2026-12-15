@@ -2,10 +2,25 @@
 # decides whether jobs go to the real Boca or to its virtual printer (PDFs), see
 # tktprint's start-printer.sh. Username and password must match an entry in tktprint's
 # config/authorization.yml.
+#
+# printers: (optional, per environment) names the printers at each building.
+#   - Each key is a handle, stored on a location (Admin → Locations → Ticket printer).
+#     Tickets print on the printer of the location where the show plays.
+#   - label: what the admin shows for the printer.
+#   - service: optional; defaults to the top-level service: of the same environment.
+#   - A location with no handle, or a handle this file does not define, prints on
+#     the default printer (the top-level service:).
 development:
   # tktprint's web container on the site_default Docker network (./bin/start-all.sh).
   # Running stagemgr outside Docker: http://stagemgr:CHANGE_ME@localhost:3000
   service: "http://stagemgr:CHANGE_ME@tktprint_web:3000"
+  # Every named printer can share the one local tktprint, so a copy of production
+  # data (whose locations store production handles) still prints to the virtual printer.
+  # printers:
+  #   main_box_office:
+  #     label: "Main Box Office"
+  #   second_counter:
+  #     label: "Second Counter"
 
 test:
   # Specs stub printing; nothing is sent
@@ -14,3 +29,9 @@ test:
 production:
   # e.g. "https://stagemgr:CHANGE_ME@ticket.example.org"
   service: ""
+  # printers:
+  #   main_box_office:
+  #     label: "Main Box Office"
+  #   second_counter:
+  #     label: "Second Counter"
+  #     service: "https://stagemgr:CHANGE_ME@second-counter.example.org"

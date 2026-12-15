@@ -27,11 +27,43 @@ produces. `bin/docker-entrypoint` runs it on every container start.
 |---|---|---|
 | `config/database.yml` | Active Record | Every value is environment-driven; the same file works native, in Docker and in CI |
 | `config/server.yml` | `config/environments/{development,production}.rb` | The main deployment file, documented below |
-| `config/ticket_print.yml` | `config.x.tktprint` | Ticket-printing service URL, per environment |
+| `config/ticket_print.yml` | `TicketPrinters` (via `config.x.tktprint`) | Ticket-printing service URL and optional named printers, per environment ([named printers](#named-ticket-printers)) |
 | `config/schedule.yml` | resque-scheduler | Already tracked, so `setup:config` leaves it alone |
 | `config/membership_card_spec.yml` | `MembershipCards::Spec` | Member ID card geometry ([spec](membership-card-spec.md)); edit the copy to tune placement without touching the tracked example |
 | `config/my_emma_credentials.yml` | **nothing** | A dead legacy file. MyEmma credentials come from `MY_EMMA_*` or credentials |
 | `.env` | dotenv (development, test) and `docker compose` | |
+
+### Named ticket printers
+
+`config/ticket_print.yml` sets one `service:` per environment, the default
+printer. An optional `printers:` map names more:
+
+```yaml
+production:
+  service: "https://stagemgr:CHANGE_ME@ticket.example.org"
+  printers:
+    main_box_office:
+      label: "Main Box Office"          # uses the service: above
+    second_counter:
+      label: "Second Counter"
+      service: "https://stagemgr:CHANGE_ME@second-counter.example.org"
+```
+
+- Each key is a **handle**, stored on a location as its **Ticket printer**
+  (Admin → Locations). An order prints on the printer of the location where its
+  show plays.
+- `label` is what the admin shows; `service` is optional and defaults to the
+  top-level `service:`.
+- A blank handle, or one this environment's file does not define, prints on the
+  default printer (logged as a warning). The handle stays stored, so a copy of
+  production data keeps its settings; in development every named printer can
+  share the one local tktprint so such a copy still prints to the virtual printer.
+- Malformed entries are ignored with a logged warning and fall back to the default.
+
+`setup:doctor` warns for each handle stored on a location that this environment
+does not define (naming the locations), and for each named printer with no
+service of its own and no default. It never prints a service URL, which carries
+the tktprint password.
 
 ### The rest of the `setup:` namespace
 

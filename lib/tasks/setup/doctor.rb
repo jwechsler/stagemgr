@@ -47,6 +47,7 @@ module Setup
       check_lgl_donor_levels
       check_membership_card_spec
       check_membership_card_renderer
+      check_ticket_printers
       summarize
       self
     end
@@ -268,6 +269,43 @@ module Setup
       record OK, "LGL donor levels import is on — nightly from the saved report, results to #{email}"
     rescue StandardError => e
       record WARN, "LGL donor levels import not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    # Named printers from config/ticket_print.yml against the handles stored on
+    # locations. Only ever a WARN: a handle this environment does not define,
+    # or a printer with no service, still prints (or fails) on the default
+    # printer. Never prints a service URL, which carries the tktprint password.
+    def check_ticket_printers
+      printers = TicketPrinters.all
+      warnings = undefined_printer_warnings + unconfigured_printer_warnings(printers)
+      warnings.each { |message| record WARN, message }
+      record OK, ticket_printers_summary(printers) if warnings.empty?
+    rescue StandardError => e
+      record WARN, "ticket printers not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    def undefined_printer_warnings
+      by_handle = Location.where.not(ticket_printer: nil).order(:name).pluck(:ticket_printer, :name)
+                          .group_by(&:first)
+      by_handle.reject { |handle, _| TicketPrinters.named(handle) }.map do |handle, rows|
+        "ticket printer '#{handle}' is not defined in config/ticket_print.yml — " \
+          "#{rows.map(&:last).join(', ')} will print on the default printer"
+      end
+    end
+
+    def unconfigured_printer_warnings(printers)
+      printers.reject(&:configured?).map do |printer|
+        "ticket printer '#{printer.handle}' (#{printer.label}) has no service and there is no default " \
+          'service in config/ticket_print.yml — its tickets cannot print'
+      end
+    end
+
+    def ticket_printers_summary(printers)
+      default_set = TicketPrinters.default.configured?
+      return 'no ticket printing service configured (labels CSV only)' if printers.empty? && !default_set
+
+      default_text = default_set ? 'default service set' : 'no default service'
+      "ticket printers: #{printers.size} named, #{default_text}"
     end
 
     def lgl_unknown_sync_message(word)

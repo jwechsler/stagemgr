@@ -7,6 +7,10 @@
       = f.input :pickup_point, hint: "Where tickets wait, as it reads in \"Your tickets will be waiting at the ___\""
       = f.input :pickup_window_text, label: "Pickup window", hint: "e.g. ninety minutes before curtain"
       = f.input :doors_open_minutes_before, label: "Doors open (minutes before curtain)"
+      - if show_ticket_printer_setting?(location)
+        - printer_hint = "Printers are defined in config/ticket_print.yml."
+        = f.input :ticket_printer, label: "Ticket printer", collection: ticket_printer_options(location),
+                                   include_blank: false, selected: location.ticket_printer.to_s, hint: printer_hint
       - home_hint = "Exactly one location is the home building. Ticking this on another location moves home to it."
       - home_hint += " Venues at any other location count as external."
       = f.input :home, label: "This is our own building", hint: home_hint
