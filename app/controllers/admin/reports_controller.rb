@@ -215,11 +215,11 @@ class Admin::ReportsController < Admin::ApplicationController
   def fulfill_tickets
     @through_day = params[:through_day].to_date
     @headers, @report_data = build_fulfill_labels(@through_day)
-    if Rails.configuration.x.tktprint['service'].blank?
-      send_report_as_csv('ticket_labels', @headers, @report_data)
-    else
+    if TicketPrinters.configured?
       flash[:notice] = "Tickets printed for #{@through_day}"
       redirect_to admin_reports_path
+    else
+      send_report_as_csv('ticket_labels', @headers, @report_data)
     end
   end
 

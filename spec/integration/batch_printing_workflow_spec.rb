@@ -124,15 +124,13 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
     let(:mock_response) { double('response', success?: true, body: '{"status": "complete", "printed_count": 5}') }
 
     before do
-      allow(PrintBatchJob).to receive(:send).with(:tktprint_request, :get,
-                                                  "print_batches/#{batch_id}").and_return(mock_response)
+      allow_any_instance_of(TicketPrintClient).to receive(:get).with("print_batches/#{batch_id}").and_return(mock_response)
     end
 
     it 'successfully retrieves batch status from tktprint' do
       result = BatchPrintingService.check_batch_status(batch_id)
 
       expect(result).to eq({ 'status' => 'complete', 'printed_count' => 5 })
-      expect(PrintBatchJob).to have_received(:send).with(:tktprint_request, :get, "print_batches/#{batch_id}")
     end
 
     context 'when tktprint service is unavailable' do

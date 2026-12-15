@@ -90,10 +90,16 @@ class PrintBatchJob
     end
   end
 
-  def self.create_print_batch(batch_id)
+  # The client for the printer this job prints on. Always the default printer
+  # until a job carries a printer handle.
+  def self.default_client
+    TicketPrintClient.new(TicketPrinters.default)
+  end
+
+  def self.create_print_batch(batch_id, client = default_client)
     Rails.logger.info("Creating print batch: #{batch_id}")
 
-    response = tktprint_request(:post, 'print_batches', { batch_id: batch_id })
+    response = client.post('print_batches', { batch_id: batch_id })
 
     if response.success?
       Rails.logger.info("Successfully created print batch: #{batch_id}")
@@ -104,10 +110,10 @@ class PrintBatchJob
     end
   end
 
-  def self.close_print_batch(batch_id)
+  def self.close_print_batch(batch_id, client = default_client)
     Rails.logger.info("Closing print batch: #{batch_id}")
 
-    response = tktprint_request(:put, "print_batches/#{batch_id}/close")
+    response = client.put("print_batches/#{batch_id}/close")
 
     if response.success?
       Rails.logger.info("Successfully closed print batch: #{batch_id}")
@@ -116,59 +122,5 @@ class PrintBatchJob
       Rails.logger.error(error_msg)
       raise error_msg
     end
-  end
-
-  def self.tktprint_request(method, path, params = {})
-    require 'net/http'
-    require 'uri'
-    require 'json'
-
-    tktprint_url = Rails.configuration.x.tktprint['service']
-    return OpenStruct.new(success?: false, body: 'Tktprint service not configured') if tktprint_url.blank?
-
-    # Parse base URI to extract credentials
-    base_uri = URI(tktprint_url)
-    request_path = "/#{path}.json"
-
-    http = Net::HTTP.new(base_uri.host, base_uri.port)
-    http.use_ssl = base_uri.scheme == 'https'
-
-    # Create request with path only (not full URI)
-    case method
-    when :post
-      request = Net::HTTP::Post.new(request_path)
-      request.body = params.to_json
-    when :put
-      request = Net::HTTP::Put.new(request_path)
-      request.body = params.to_json
-    when :get
-      request = Net::HTTP::Get.new(request_path)
-    end
-
-    request['Content-Type'] = 'application/json'
-    request['Accept'] = 'application/json'
-
-    # Add basic auth if configured
-    if base_uri.user && base_uri.password
-      request.basic_auth(base_uri.user, base_uri.password)
-      Rails.logger.debug { "TktPrint: Adding Basic Auth for user: #{base_uri.user}" }
-    else
-      Rails.logger.warn('TktPrint: No credentials found in service URL')
-    end
-
-    response = http.request(request)
-
-    Rails.logger.debug do
-      "Tktprint API #{method.upcase} #{base_uri.host}:#{base_uri.port}#{request_path}: #{response.code} #{response.body}"
-    end
-
-    OpenStruct.new(
-      success?: response.code.to_i.between?(200, 299),
-      code: response.code.to_i,
-      body: response.body
-    )
-  rescue StandardError => e
-    Rails.logger.error("Error making tktprint request: #{e.message}")
-    OpenStruct.new(success?: false, body: e.message)
   end
 end

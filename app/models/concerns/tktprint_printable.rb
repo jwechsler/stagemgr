@@ -1,5 +1,3 @@
-require 'net/http'
-require 'uri'
 require 'json'
 require 'cgi'
 
@@ -18,24 +16,27 @@ module TktprintPrintable
 
   # New API-based method for sending orders directly to tktprint service
   # If print_order_id exists, it will reprint the existing order
-  # Otherwise, it will create a new order in tktprint
-  def send_to_printer_api(batch_id, batch_sequence = nil)
+  # Otherwise, it will create a new order in tktprint.
+  # Returns nil without sending when the printer has no service configured.
+  def send_to_printer_api(batch_id, batch_sequence = nil, printer = TicketPrinters.default)
     raise ArgumentError, "batch_id is required" if batch_id.blank?
 
     batch_sequence ||= 1
 
-    return if Rails.configuration.x.tktprint['service'].blank?
+    return unless printer.configured?
+
+    client = TicketPrintClient.new(printer)
 
     # If we already have a print_order_id, reprint the existing order
     if print_order_id.present?
-      return reprint_existing_order(batch_id, batch_sequence)
+      return reprint_existing_order(batch_id, batch_sequence, client)
     end
 
     # Otherwise, create a new order in tktprint
     order_payload = build_tktprint_payload(batch_id, batch_sequence)
 
     # Send to tktprint API and return the tktprint order ID
-    send_order_to_tktprint_api(order_payload)
+    send_order_to_tktprint_api(order_payload, client)
   end
 
   private
@@ -153,36 +154,15 @@ module TktprintPrintable
     PrinterTextSanitizer.sanitize_payload(order_payload)
   end
 
-  def reprint_existing_order(batch_id, batch_sequence)
-    tktprint_url = Rails.configuration.x.tktprint['service']
-    base_uri = URI(tktprint_url)
-
-    # Build the HTTP connection
-    http = Net::HTTP.new(base_uri.host, base_uri.port)
-    http.use_ssl = base_uri.scheme == 'https'
-
+  def reprint_existing_order(batch_id, batch_sequence, client)
     # Send full updated order payload with the reprint request
     payload = build_tktprint_payload(batch_id, batch_sequence)
 
-    # Create PUT request to reprint endpoint
-    request = Net::HTTP::Put.new("/orders/#{print_order_id}/reprint.json")
-    request.body = payload.to_json
-    request['Content-Type'] = 'application/json'
-    request['Accept'] = 'application/json'
-
-    # Add basic auth if configured
-    if base_uri.user && base_uri.password
-      request.basic_auth(base_uri.user, base_uri.password)
-      Rails.logger.debug { "TktPrint: Adding Basic Auth for user: #{base_uri.user}" }
-    else
-      Rails.logger.warn("TktPrint: No credentials found in service URL")
-    end
-
     Rails.logger.info("TktPrint: Reprinting existing order #{id} (tktprint ID: #{print_order_id})")
 
-    response = http.request(request)
+    response = client.put("orders/#{print_order_id}/reprint", payload)
 
-    if response.code.to_i.between?(200, 299)
+    if response.success?
       Rails.logger.info("Successfully marked order #{id} for reprint in tktprint")
       print_order_id # Return the existing print_order_id
     else
@@ -195,49 +175,14 @@ module TktprintPrintable
     raise e
   end
 
-  def send_order_to_tktprint_api(payload)
-    tktprint_url = Rails.configuration.x.tktprint['service']
+  def send_order_to_tktprint_api(payload, client)
+    Rails.logger.debug { "TktPrint: Sending POST /orders.json to #{client.printer.label}" }
 
-    # Parse the base URL to extract credentials and host
-    base_uri = URI(tktprint_url)
+    response = client.post('orders', payload)
 
-    # Build the HTTP connection (without credentials in URL)
-    http = Net::HTTP.new(base_uri.host, base_uri.port)
-    http.use_ssl = base_uri.scheme == 'https'
-
-    # Create the request with just the path (no host/credentials)
-    request = Net::HTTP::Post.new('/orders.json')
-    request.body = payload.to_json
-    request['Content-Type'] = 'application/json'
-    request['Accept'] = 'application/json'
-
-    # Add basic auth if configured (this will add the Authorization header)
-    if base_uri.user && base_uri.password
-      request.basic_auth(base_uri.user, base_uri.password)
-      Rails.logger.debug { "TktPrint: Adding Basic Auth for user: #{base_uri.user}" }
-    else
-      Rails.logger.warn("TktPrint: No credentials found in service URL")
-    end
-
-    # Log the request for debugging
-    Rails.logger.debug { "TktPrint: Sending POST to #{base_uri.host}:#{base_uri.port}/orders.json" }
-    Rails.logger.debug { "TktPrint: Authorization header present: #{!request['Authorization'].nil?}" }
-
-    response = http.request(request)
-
-    if response.code.to_i.between?(200, 299)
+    if response.success?
       Rails.logger.info("Successfully sent order #{id} to tktprint API")
-
-      # Parse response to extract tktprint order ID
-      begin
-        response_data = JSON.parse(response.body)
-        tktprint_order_id = response_data['id']
-        Rails.logger.info("Tktprint order ID: #{tktprint_order_id}")
-        tktprint_order_id
-      rescue JSON::ParserError => e
-        Rails.logger.warn("Failed to parse tktprint response: #{e.message}")
-        nil
-      end
+      parse_tktprint_order_id(response.body)
     else
       error_msg = "Failed to send order #{id} to tktprint: #{response.code} #{response.body}"
       Rails.logger.error(error_msg)
@@ -246,5 +191,14 @@ module TktprintPrintable
   rescue StandardError => e
     Rails.logger.error("Error sending order #{id} to tktprint API: #{e.message}")
     raise e
+  end
+
+  def parse_tktprint_order_id(body)
+    tktprint_order_id = JSON.parse(body)['id']
+    Rails.logger.info("Tktprint order ID: #{tktprint_order_id}")
+    tktprint_order_id
+  rescue JSON::ParserError => e
+    Rails.logger.warn("Failed to parse tktprint response: #{e.message}")
+    nil
   end
 end

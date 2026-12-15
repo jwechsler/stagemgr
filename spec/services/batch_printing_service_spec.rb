@@ -54,8 +54,7 @@ RSpec.describe BatchPrintingService, type: :service do
     let(:mock_response) { double('response', success?: true, body: '{"status": "complete", "printed_count": 5}') }
 
     before do
-      allow(PrintBatchJob).to receive(:send).with(:tktprint_request, :get,
-                                                  "print_batches/#{batch_id}").and_return(mock_response)
+      allow_any_instance_of(TicketPrintClient).to receive(:get).with("print_batches/#{batch_id}").and_return(mock_response)
     end
 
     context 'with successful response' do
@@ -78,7 +77,7 @@ RSpec.describe BatchPrintingService, type: :service do
 
     context 'with exception' do
       before do
-        allow(PrintBatchJob).to receive(:send).and_raise(StandardError.new('Network error'))
+        allow_any_instance_of(TicketPrintClient).to receive(:get).and_raise(StandardError.new('Network error'))
       end
 
       it 'returns error message' do

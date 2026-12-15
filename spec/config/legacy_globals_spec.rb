@@ -52,10 +52,6 @@ RSpec.describe 'legacy global configuration shim' do
       expect($SERVER_CONFIG).to equal(Rails.configuration.x.server_config)
     end
 
-    it '$TKTPRINT' do
-      expect($TKTPRINT).to equal(Rails.configuration.x.tktprint)
-    end
-
     it '$EMAIL_ADDRESS' do
       expect($EMAIL_ADDRESS).to equal(Rails.configuration.x.email_address)
     end
