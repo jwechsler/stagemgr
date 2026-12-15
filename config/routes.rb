@@ -370,7 +370,7 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :scanner_devices, only: %i[index show new create] do
+    resources :scanner_devices, only: %i[index show new create edit update] do
       member do
         post :pair
         post :revoke

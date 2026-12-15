@@ -1,4 +1,6 @@
 - unless device.revoked?
+  - if can? :update, device
+    = ui_button("Edit", edit_admin_scanner_device_path(device), size: "tiny", variant: "secondary")
   - if can? :pair, device
     :ruby
       pair_message = "Pair #{device.name} again? The phone paired now stops scanning at once."

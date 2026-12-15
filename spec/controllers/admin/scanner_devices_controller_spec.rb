@@ -8,6 +8,8 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
   let(:theater_user)    { FactoryBot.create(:user) }
 
   let(:device) { FactoryBot.create(:scanner_device, name: 'North door') }
+  let(:studio_one) { FactoryBot.create(:venue, name: 'Studio One') }
+  let(:studio_two) { FactoryBot.create(:venue, name: 'Studio Two') }
 
   # A device whose phone holds a working token. Returns [device, raw_token].
   def paired_device(name: 'Paired phone')
@@ -55,6 +57,19 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
       expect(response).to redirect_to(root_path)
       expect(device.reload).not_to be_revoked
     end
+
+    it 'denies the edit page' do
+      get :edit, params: { id: device.id }
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies updating a device' do
+      patch :update, params: { id: device.id, scanner_device: { name: 'Sneaky', venue_id: studio_one.id } }
+      expect(response).to redirect_to(root_path)
+      device.reload
+      expect(device.name).to eq('North door')
+      expect(device.venue_id).to be_nil
+    end
   end
 
   describe 'as a box office user' do
@@ -81,6 +96,12 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
       expect { post :create, params: { scanner_device: { name: 'Sneaky' } } }.not_to change(ScannerDevice, :count)
       expect(response).to redirect_to(login_path)
     end
+
+    it 'sends update to the login page without changing the device' do
+      patch :update, params: { id: device.id, scanner_device: { name: 'Sneaky' } }
+      expect(response).to redirect_to(login_path)
+      expect(device.reload.name).to eq('North door')
+    end
   end
 
   describe 'as an admin' do
@@ -102,13 +123,177 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
 
           expect(response).to have_http_status(:ok)
           rows = Nokogiri::HTML(response.body).css('table.scanner-devices tbody tr')
-          cells = rows.map { |row| row.css('td').first(4).map { |cell| cell.text.squish } }
+          cells = rows.map { |row| row.css('td').first(5).map { |cell| cell.text.squish } }
           expect(cells.map(&:first)).to eq(['Box office phone', 'Lobby phone', 'Aardvark phone'])
-          expect(cells[0][1]).to start_with('Awaiting pairing')
-          expect(cells[1][1]).to eq('Paired')
-          expect(cells[2][1]).to eq('Revoked')
-          expect(cells.pluck(3)).to eq(%w[0 2 0])
+          expect(cells.pluck(1)).to all(eq('All venues'))
+          expect(cells[0][2]).to start_with('Awaiting pairing')
+          expect(cells[1][2]).to eq('Paired')
+          expect(cells[2][2]).to eq('Revoked')
+          expect(cells.pluck(4)).to eq(%w[0 2 0])
         end
+      end
+
+      it "shows each device's venue, or All venues for a device without one" do
+        FactoryBot.create(:scanner_device, name: 'A phone', venue: studio_one)
+        FactoryBot.create(:scanner_device, name: 'B phone')
+
+        get :index
+
+        rows = Nokogiri::HTML(response.body).css('table.scanner-devices tbody tr')
+        venues = rows.to_h { |row| row.css('td').first(2).map { |cell| cell.text.squish } }
+        expect(venues).to eq('A phone' => 'Studio One', 'B phone' => 'All venues')
+      end
+
+      it 'offers an Edit link for a live device and none for a revoked one' do
+        live = FactoryBot.create(:scanner_device, name: 'Live phone')
+        revoked = FactoryBot.create(:scanner_device, name: 'Revoked phone')
+        revoked.revoke!
+
+        get :index
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("a[href='#{edit_admin_scanner_device_path(live)}']").text.squish).to eq('Edit')
+        expect(html.at_css("a[href='#{edit_admin_scanner_device_path(revoked)}']")).to be_nil
+      end
+    end
+
+    describe 'GET #show venue' do
+      def venue_line
+        Nokogiri::HTML(response.body).css('p').map { |p| p.text.squish }.find { |t| t.start_with?('Venue:') }
+      end
+
+      it "shows the device's venue" do
+        device.update!(venue: studio_one)
+
+        get :show, params: { id: device.id }
+
+        expect(venue_line).to start_with('Venue: Studio One State:')
+      end
+
+      it 'shows All venues for a device without one' do
+        get :show, params: { id: device.id }
+
+        expect(venue_line).to start_with('Venue: All venues State:')
+      end
+    end
+
+    describe 'GET #new' do
+      it 'offers a venue select defaulting to All venues' do
+        studio_one
+        studio_two
+
+        get :new
+
+        select = Nokogiri::HTML(response.body).at_css('select[name="scanner_device[venue_id]"]')
+        expect(select).to be_present
+        options = select.css('option')
+        expect(options.first.text).to eq('All venues')
+        expect(options.first['value']).to eq('')
+        expect(options.map(&:text)).to include('Studio One', 'Studio Two')
+        expect(select.at_css('option[selected]')).to be_nil
+      end
+    end
+
+    describe 'POST #create with a venue' do
+      it 'saves the chosen venue' do
+        post :create, params: { scanner_device: { name: 'Lobby phone', venue_id: studio_one.id } }
+
+        expect(ScannerDevice.find_by!(name: 'Lobby phone').venue).to eq(studio_one)
+      end
+
+      it 'leaves the venue empty when All venues is chosen' do
+        post :create, params: { scanner_device: { name: 'Lobby phone', venue_id: '' } }
+
+        expect(ScannerDevice.find_by!(name: 'Lobby phone').venue_id).to be_nil
+      end
+    end
+
+    describe 'GET #edit' do
+      it 'renders the name and venue with the current venue selected and no pairing QR' do
+        device.update!(venue: studio_one)
+        studio_two
+
+        get :edit, params: { id: device.id }
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css('input[name="scanner_device[name]"]')['value']).to eq('North door')
+        expect(html.at_css('select[name="scanner_device[venue_id]"] option[selected]').text).to eq('Studio One')
+        expect(html.at_css('img.scanner-pairing__qr')).to be_nil
+      end
+
+      it 'refuses a revoked device with an alert' do
+        device.revoke!
+
+        get :edit, params: { id: device.id }
+
+        expect(response).to redirect_to(admin_scanner_device_path(device))
+        expect(flash[:alert]).to eq('A revoked device cannot be edited.')
+      end
+    end
+
+    describe 'PATCH #update' do
+      let(:paired) { paired_device(name: 'Lobby phone').first }
+
+      def pairing_fields(record)
+        record.reload.attributes.slice('token_digest', 'pairing_code_digest', 'pairing_expires_at')
+      end
+
+      it 'renames and moves the device, keeping its pairing, and shows the device page' do
+        before = pairing_fields(paired)
+        expect(before['token_digest']).to be_present
+
+        patch :update, params: { id: paired.id, scanner_device: { name: 'Studio phone', venue_id: studio_two.id } }
+
+        expect(response).to redirect_to(admin_scanner_device_path(paired))
+        expect(flash[:notice]).to eq('Studio phone was saved.')
+        paired.reload
+        expect(paired.name).to eq('Studio phone')
+        expect(paired.venue).to eq(studio_two)
+        expect(pairing_fields(paired)).to eq(before)
+      end
+
+      it 'keeps a pending pairing code and its expiry' do
+        device.issue_pairing_code!
+        before = pairing_fields(device)
+        expect(before['pairing_code_digest']).to be_present
+
+        patch :update, params: { id: device.id, scanner_device: { name: 'North door', venue_id: studio_one.id } }
+
+        expect(pairing_fields(device)).to eq(before)
+        expect(device.reload).to be_awaiting_pairing
+      end
+
+      it 'clears the venue when moved back to All venues' do
+        paired.update!(venue: studio_one)
+
+        patch :update, params: { id: paired.id, scanner_device: { name: 'Lobby phone', venue_id: '' } }
+
+        expect(response).to redirect_to(admin_scanner_device_path(paired))
+        expect(paired.reload.venue_id).to be_nil
+      end
+
+      it 're-renders the edit form with 422 and changes nothing when the name is blank' do
+        paired.update!(venue: studio_one)
+
+        patch :update, params: { id: paired.id, scanner_device: { name: '', venue_id: studio_two.id } }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(Nokogiri::HTML(response.body).at_css('input[name="scanner_device[name]"]')).to be_present
+        paired.reload
+        expect(paired.name).to eq('Lobby phone')
+        expect(paired.venue).to eq(studio_one)
+      end
+
+      it 'refuses a revoked device with an alert and changes nothing' do
+        device.revoke!
+        before = device.reload.attributes
+
+        patch :update, params: { id: device.id, scanner_device: { name: 'Back again', venue_id: studio_one.id } }
+
+        expect(response).to redirect_to(admin_scanner_device_path(device))
+        expect(flash[:alert]).to eq('A revoked device cannot be edited.')
+        expect(device.reload.attributes).to eq(before)
       end
     end
 
@@ -292,11 +477,6 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
     describe 'routes' do
       it 'has no destroy route' do
         expect { delete :destroy, params: { id: device.id } }.to raise_error(ActionController::UrlGenerationError)
-      end
-
-      it 'has no update route' do
-        expect { patch :update, params: { id: device.id, scanner_device: { name: 'x' } } }
-          .to raise_error(ActionController::UrlGenerationError)
       end
     end
   end

@@ -146,21 +146,32 @@ Without a scanner device, admit a digital-ticket patron from the order page. In 
 ## Scanner Devices
 
 !!! info "Administrators only"
-    Only administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
+    Only administrators can see the scanner devices page and add, edit, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
 
 **Navigation:** Options > Scanner devices
 
-A scanner device is one usher's phone. The list shows each device's **Name**, **State** (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was **Last seen**, and its **Scans today**.
+A scanner device is one usher's phone. The list shows each device's **Name**, its **Venue** (or All venues), **State** (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was **Last seen**, and its **Scans today**.
 
 ![Scanner devices list with Name, State, Last seen and Scans today columns, Pair again and Revoke buttons on each row, and the Add device button](../assets/images/screenshots/digital-tickets-scanner-devices.png)
 
 ### Adding and Pairing a Device
 
 1. Click **Add device**.
-2. Enter a **Name** that tells the phones apart, for example "Lobby phone 1", and click **Add device**.
-3. The pairing page shows a QR code. Open Stagemgr Scan on the phone and scan it.
+2. Enter a **Name** that tells the phones apart, for example "Lobby phone 1".
+3. Choose a **Venue** for a phone that works one room's door, for example "Studio Two". Leave it on **All venues** for a phone that covers every room. Click **Add device**.
+4. The pairing page shows a QR code. Open Stagemgr Scan on the phone and scan it.
 
 The pairing code works once and expires 15 minutes after it is shown; the page gives the expiry time. It is shown only once: reloading the page does not show it again. If it expires or the page is closed first, use **Pair again**.
+
+### Choosing a Venue
+
+A device assigned to a venue admits tickets for that venue only. A ticket for another venue gets **Wrong performance**, and the phone names the ticket's venue, date and time, so the usher can send the patron to the right door. A device on **All venues** admits tickets for every venue.
+
+For offline scanning, a phone keeps a list of the day's tickets. A device assigned to a venue holds only that venue's tickets; a device on All venues holds every venue's.
+
+### Editing a Device
+
+Click **Edit** on a device's row or its page to change its **Name** or **Venue**, then click **Save device**. The phone stays paired: there is no new pairing code to scan. It picks up a changed venue the next time it refreshes its list. A revoked device cannot be edited.
 
 ### Pair Again
 
@@ -172,7 +183,7 @@ The pairing code works once and expires 15 minutes after it is shown; the page g
 
 ### A Device's Page
 
-Click a device's name to see when it was added and by whom, when it was last seen, and its 50 most recent scans with the time, result, whether the scan was made offline, and the order.
+Click a device's name to see its venue, when it was added and by whom, when it was last seen, and its 50 most recent scans with the time, result, whether the scan was made offline, and the order.
 
 ---
 
@@ -183,6 +194,7 @@ Each scan is judged by Stagemgr against the order as it stands at that moment:
 | Result | When | What happens to the order |
 |--------|------|---------------------------|
 | **Admitted** | A digital order, Processed, scanned within 90 minutes of its performance's start time, before or after | Marked **Fulfilled**, recorded as fulfilled digitally at the scan time. Nothing prints. |
+| **Wrong performance** (another venue) | The device is assigned to a venue and the ticket is for a different one. This check comes before Already admitted and See box office. The warning names the ticket's venue, date and time, for example "Ticket is for another venue: Studio Two, 12/18/2026 at 7:30PM" | Nothing |
 | **Already admitted** | The order is already Fulfilled, by an earlier scan or by printing | Nothing. The usher is told when it was first admitted, and by which device or with paper tickets. |
 | **Wrong performance** | A digital order, Processed, scanned more than 90 minutes from its performance's start time: a ticket for another day, or for another performance the same day. The warning shows the ticket's own date and time | Nothing |
 | **See box office** | The order was switched to pickup, is on Hold or Unclaimed, or cannot be admitted as it stands | Nothing. The patron is sent to the box office. |
