@@ -9,6 +9,7 @@ class Location < ApplicationRecord
   LEADING_ARTICLES = %w[a an the].freeze
 
   before_validation :scrub_string_attributes
+  before_validation :normalize_ticket_printer
 
   has_many :venues, dependent: :restrict_with_error
   has_many :visit_blocks, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :location
@@ -59,6 +60,13 @@ class Location < ApplicationRecord
   end
 
   private
+
+  # A blank handle means the default printer, stored as nil. Any other handle
+  # is kept as given, even one this environment's config/ticket_print.yml does
+  # not define: a production data pull must stay saveable here.
+  def normalize_ticket_printer
+    self.ticket_printer = ticket_printer.to_s.strip.presence
+  end
 
   # Name for comparison: stripped, down-cased, without a leading article.
   def comparable_name(text)

@@ -45,11 +45,25 @@ module TicketPrinters
   def find(handle)
     return default if handle.blank?
 
-    printer = all.find { |p| p.handle == handle.to_s }
+    printer = named(handle)
     return printer if printer
 
     Rails.logger.warn("TicketPrinters: no printer '#{handle}' in config/ticket_print.yml; using the default printer")
     default
+  end
+
+  # The named printer for handle, or nil when this environment does not define
+  # it. No fallback: for callers that must know the handle really resolved.
+  def named(handle)
+    all.find { |p| p.handle == handle.to_s }
+  end
+
+  # The printer at the building where the order's show plays: its
+  # performance's production's venue's location. Any missing link along the
+  # way gives the default printer.
+  def for(order)
+    location = %i[performance production venue location].reduce(order) { |record, link| record&.public_send(link) }
+    find(location&.ticket_printer)
   end
 
   def configured?

@@ -1,5 +1,8 @@
 class BatchPrintingService
   class << self
+    # Queues the orders for printing. Returns false when there are none, else
+    # the batch ids PrintingService created (one per printer the orders'
+    # locations name).
     def create_and_process_batch(orders)
       return false if orders.empty?
 

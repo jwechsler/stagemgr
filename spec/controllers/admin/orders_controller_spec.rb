@@ -66,7 +66,7 @@ RSpec.describe Admin::OrdersController, type: :controller do
   # A digital ticket order is fulfilled by a door scan: bulk printing skips
   # it, and a single Fulfill refuses it (Issue Paper Ticket comes first).
   describe 'fulfilling digital ticket orders' do
-    before { allow(PrintingService).to receive(:print_orders).and_return('BATCH-D') }
+    before { allow(PrintingService).to receive(:print_orders).and_return(['BATCH-D']) }
 
     def processed_order(digital: false)
       order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)

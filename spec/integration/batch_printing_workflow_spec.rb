@@ -34,7 +34,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
       batch_id = nil
 
       expect do
-        batch_id = BatchPrintingService.create_and_process_batch(orders)
+        batch_id = BatchPrintingService.create_and_process_batch(orders).first
       end.to change { Resque.size(:batch_printing) }.by(1)
 
       expect(batch_id).to be_present
@@ -44,7 +44,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
       job = Resque::Job.reserve(:batch_printing)
       expect(job).to be_present
       expect(job.payload['class']).to eq('PrintBatchJob')
-      expect(job.payload['args']).to eq([batch_id, orders.map(&:id)])
+      expect(job.payload['args']).to eq([batch_id, orders.map(&:id), nil])
 
       # Step 3: Execute the print batch job
       expect do
@@ -67,7 +67,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
         'test_id'
       end
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
       # Execute the batch job
       expect do
@@ -79,7 +79,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
     end
 
     it 'logs the complete workflow' do
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
       # Verify service logging
       expect(Rails.logger).to have_received(:info).with(/Creating bulk batch with orders:/)
@@ -109,7 +109,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
         'test_tktprint_id'
       end
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
       PrintBatchJob.perform(batch_id, orders.map(&:id))
 
       # Verify each order was processed with correct sequence
@@ -157,7 +157,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
         double('response', code: '500', body: 'Internal Server Error')
       )
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
       expect do
         PrintBatchJob.perform(batch_id, orders.map(&:id))
@@ -177,7 +177,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
         end
       end
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
       expect do
         PrintBatchJob.perform(batch_id, orders.map(&:id))
@@ -202,7 +202,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
         "test_#{order.id}"
       end
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
       # Should not raise error overall
       expect do
@@ -224,7 +224,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
 
       allow_any_instance_of(TicketOrder).to receive(:send_to_printer_api).and_return('test_id')
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
       expect do
         PrintBatchJob.perform(batch_id, orders.map(&:id))
       end.not_to raise_error
@@ -236,7 +236,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
 
       allow_any_instance_of(TicketOrder).to receive(:send_to_printer_api).and_return('test_id')
 
-      batch_id = BatchPrintingService.create_and_process_batch(orders)
+      batch_id = BatchPrintingService.create_and_process_batch(orders).first
       PrintBatchJob.perform(batch_id, orders.map(&:id))
 
       # Authentication would be verified through the mocked HTTP requests
@@ -252,7 +252,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
       end
 
       it 'handles missing service configuration gracefully' do
-        batch_id = BatchPrintingService.create_and_process_batch(orders)
+        batch_id = BatchPrintingService.create_and_process_batch(orders).first
 
         expect do
           PrintBatchJob.perform(batch_id, orders.map(&:id))
@@ -285,7 +285,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
 
       start_time = Time.current
 
-      batch_id = BatchPrintingService.create_and_process_batch(large_order_set)
+      batch_id = BatchPrintingService.create_and_process_batch(large_order_set).first
       PrintBatchJob.perform(batch_id, large_order_set.map(&:id))
 
       execution_time = Time.current - start_time
@@ -300,7 +300,7 @@ RSpec.describe 'Batch Printing Workflow', type: :feature do
     end
 
     it 'manages memory efficiently during large batch processing' do
-      batch_id = BatchPrintingService.create_and_process_batch(large_order_set)
+      batch_id = BatchPrintingService.create_and_process_batch(large_order_set).first
 
       expect do
         PrintBatchJob.perform(batch_id, large_order_set.map(&:id))

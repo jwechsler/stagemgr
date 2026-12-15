@@ -77,13 +77,13 @@ RSpec.describe Admin::ReportsController, type: :controller do
 
     before do
       order.update!(status: Order::PROCESSED, hold_under: 'Kathleen (Kate) Early')
-      allow(PrintingService).to receive(:print_orders).and_return('BATCH-X')
+      allow(PrintingService).to receive(:print_orders).and_return(['BATCH-X'])
     end
 
     it 'includes the hold-under last name in reserved_under' do
       # Regression: the old 4-element destructure of Address.parse_name left
       # l_name nil, so hold-under rows printed as "K" instead of "Early, K".
-      _headers, report = controller.send(:build_fulfill_labels, through_date)
+      _headers, report = controller.send(:build_fulfill_labels, through_date, order.performance.production.venue.location)
 
       row = report.find { |r| r[:order_id] == order.id }
       expect(row).to be_present
@@ -105,7 +105,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
     let(:through_day) { pickup.performance.performance_date }
 
     before do
-      allow(PrintingService).to receive(:print_orders).and_return('BATCH-P')
+      allow(PrintingService).to receive(:print_orders).and_return(['BATCH-P'])
       expect(digital.reload).to be_digital_ticket
       expect([pickup.reload.status, digital.status]).to all(eq(Order::PROCESSED))
     end
@@ -125,6 +125,83 @@ RSpec.describe Admin::ReportsController, type: :controller do
 
       order_ids = CSV.parse(response.body, headers: true).map { |row| row['order_id'].to_i }
       expect(order_ids).to eq([pickup.id])
+    end
+  end
+
+  # The print run covers one building at a time.
+  describe 'POST #fulfill_tickets by location' do
+    let!(:home) { FactoryBot.create(:location, home: true, name: 'Main Building', ticket_printer: 'main_box_office') }
+    let!(:annex) { FactoryBot.create(:location, name: 'Annex', ticket_printer: 'second_counter') }
+    let!(:home_order) { processed_order_at(home) }
+    let!(:annex_order) { processed_order_at(annex) }
+    let(:through_day) { home_order.performance.performance_date }
+
+    def processed_order_at(location)
+      venue = FactoryBot.create(:venue, location: location)
+      production = FactoryBot.create(:production, venue: venue)
+      performance = FactoryBot.create(:general_admission, production: production)
+      FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, performance: performance)
+    end
+
+    before do
+      Rails.configuration.x.tktprint = {
+        'service' => 'http://tktprint.test:3000',
+        'printers' => {
+          'main_box_office' => { 'label' => 'Main Box Office' },
+          'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://counter:pw@second.test' }
+        }
+      }
+      allow(PrintingService).to receive(:print_orders).and_return(['BATCH-L'])
+      expect([home_order.reload.status, annex_order.reload.status]).to all(eq(Order::PROCESSED))
+    end
+
+    it "passes only the chosen location's orders to the printer" do
+      post :fulfill_tickets, params: { through_day: through_day.to_s, location_id: annex.id }
+
+      expect(PrintingService).to have_received(:print_orders).with([annex_order.id], batch_type: :bulk).once
+      expect(home_order.reload.status).to eq(Order::PROCESSED)
+      expect(response).to redirect_to(admin_reports_path)
+    end
+
+    it 'uses the home location when no location is chosen' do
+      post :fulfill_tickets, params: { through_day: through_day.to_s }
+
+      expect(PrintingService).to have_received(:print_orders).with([home_order.id], batch_type: :bulk).once
+      expect(annex_order.reload.status).to eq(Order::PROCESSED)
+    end
+
+    it 'names the location, the date and the printer in the notice' do
+      post :fulfill_tickets, params: { through_day: through_day.to_s, location_id: annex.id }
+
+      expect(flash[:notice]).to eq(
+        "Tickets for Annex through #{through_day.strftime('%m/%d/%Y')} sent to Second Counter"
+      )
+    end
+
+    it 'names the default printer for a location with no printer' do
+      annex.update!(ticket_printer: nil)
+
+      post :fulfill_tickets, params: { through_day: through_day.to_s, location_id: annex.id }
+
+      expect(flash[:notice]).to end_with('sent to Default printer')
+    end
+
+    it 'flashes an error and queues nothing for an unknown location' do
+      post :fulfill_tickets, params: { through_day: through_day.to_s, location_id: Location.maximum(:id) + 1 }
+
+      expect(flash[:error]).to eq('Choose a location to print tickets for.')
+      expect(response).to redirect_to(admin_reports_path)
+      expect(PrintingService).not_to have_received(:print_orders)
+    end
+
+    it 'flashes an error and queues nothing with no location chosen and no home location' do
+      home.update_column(:home, false)
+
+      post :fulfill_tickets, params: { through_day: through_day.to_s }
+
+      expect(flash[:error]).to eq('Choose a location to print tickets for.')
+      expect(response).to redirect_to(admin_reports_path)
+      expect(PrintingService).not_to have_received(:print_orders)
     end
   end
 

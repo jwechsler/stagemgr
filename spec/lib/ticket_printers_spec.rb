@@ -154,6 +154,48 @@ RSpec.describe TicketPrinters do
     end
   end
 
+  describe '.for' do
+    before do
+      configure(
+        'service' => default_service,
+        'printers' => {
+          'main_box_office' => { 'label' => 'Main Box Office' },
+          'second_counter' => { 'label' => 'Second Counter', 'service' => second_service }
+        }
+      )
+    end
+
+    def order_at(location)
+      venue = FactoryBot.create(:venue, location: location)
+      production = FactoryBot.create(:production, venue: venue)
+      performance = FactoryBot.create(:general_admission, production: production)
+      FactoryBot.create(:ticket_order, performance: performance)
+    end
+
+    it "returns the printer named by the order's location" do
+      location = FactoryBot.create(:location, ticket_printer: 'second_counter')
+
+      printer = described_class.for(order_at(location))
+
+      expect(printer.handle).to eq('second_counter')
+      expect(printer.service).to eq(second_service)
+    end
+
+    it 'returns the default printer when the location names no printer' do
+      location = FactoryBot.create(:location, ticket_printer: nil)
+
+      expect(described_class.for(order_at(location))).to eq(described_class.default)
+    end
+
+    it 'returns the default printer for an order with no performance' do
+      expect(described_class.for(TicketOrder.new)).to eq(described_class.default)
+    end
+
+    it 'returns the default printer for a nil order' do
+      expect(described_class.for(nil)).to eq(described_class.default)
+    end
+  end
+
   describe '.configured?' do
     it 'is true with only a default service' do
       configure('service' => default_service)
@@ -253,6 +295,21 @@ RSpec.describe TicketPrinters do
 
     it 'does not reveal the service in an inspected collection' do
       expect([printer].inspect).not_to include('s3cr3tpw')
+    end
+  end
+
+  describe '.named' do
+    before do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
+    end
+
+    it 'returns the named printer' do
+      expect(described_class.named('main_box_office').label).to eq('Main Box Office')
+    end
+
+    it 'returns nil, not the default, for a handle the config does not define' do
+      expect(described_class.named('removed_counter')).to be_nil
     end
   end
 end

@@ -336,13 +336,24 @@
       %span.report_title
         Print Tickets
       %span.help_text
-        Print all unfulfilled tickets through specified date.
+        Print all unfulfilled tickets for one location through the specified date.
         Digital ticket orders are not printed; they are fulfilled by scanning at the door.
     .small-8.cell
-      = form_tag(fulfill_tickets_admin_reports_path, :method=>"post") do
+      - print_locations = Location.order(:name).to_a
+      = form_tag(fulfill_tickets_admin_reports_path, method: 'post') do
         .grid-x.grid-padding-x.collapse
-          .small-8.cell
-            = text_field_tag(:through_day, Date.current, :default=>Time.now, :class=>'date_picker')
+          - if print_locations.size > 1
+            .small-4.cell
+              = label_tag :location_id, 'Location'
+              = select_tag :location_id, options_from_collection_for_select(print_locations, :id, :name, Location.home&.id)
+            .small-4.cell
+              = label_tag :through_day, 'Through'
+              = text_field_tag(:through_day, Date.current, class: 'date_picker')
+          - else
+            - if print_locations.first
+              = hidden_field_tag :location_id, print_locations.first.id
+            .small-8.cell
+              = text_field_tag(:through_day, Date.current, class: 'date_picker')
           .small-4.cell
             = submit_tag "Print", data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
 

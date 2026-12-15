@@ -212,11 +212,21 @@ class Admin::ReportsController < Admin::ApplicationController
     redirect_to admin_reports_path
   end
 
+  # Prints one location's unfulfilled tickets at a time, never every building
+  # at once: someone has to stand at that location's printer to watch the job.
   def fulfill_tickets
     @through_day = params[:through_day].to_date
-    @headers, @report_data = build_fulfill_labels(@through_day)
+    location = fulfill_location
+    if location.nil?
+      flash[:error] = 'Choose a location to print tickets for.'
+      return redirect_to admin_reports_path
+    end
+
+    @headers, @report_data = build_fulfill_labels(@through_day, location)
     if TicketPrinters.configured?
-      flash[:notice] = "Tickets printed for #{@through_day}"
+      printer = TicketPrinters.find(location.ticket_printer)
+      flash[:notice] = "Tickets for #{location.name} through #{@through_day.to_formatted_s(:numeric_date)} " \
+                       "sent to #{printer.label}"
       redirect_to admin_reports_path
     else
       send_report_as_csv('ticket_labels', @headers, @report_data)
@@ -413,11 +423,21 @@ class Admin::ReportsController < Admin::ApplicationController
     send_data csv_string, type: 'text/csv', filename: "#{title}.csv", disposition: 'attachment'
   end
 
-  def build_fulfill_labels(through_date)
+  # The location the Print Tickets report prints for: the one chosen, else the
+  # home location. nil when neither exists.
+  def fulfill_location
+    return Location.find_by(id: params[:location_id]) if params[:location_id].present?
+
+    Location.home
+  end
+
+  def build_fulfill_labels(through_date, location)
     orders = TicketOrder.joins(:performance).joins(performance: :production).joins(:address).includes(:ticket_line_items).where(
       "orders.status = ? and performances.status = 'Active' and performances.performance_date <= ? and performances.performance_date > ? and productions.status in (?)",
       Order::PROCESSED, through_date, through_date - 1.day, Production.visible_statuses
-    ).where(digital_ticket: false).order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
+    ).where(digital_ticket: false)
+                        .where(productions: { venue_id: location.venues.select(:id) })
+                        .order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
 
     orders = orders.sort_by do |o|
       [o.performance.performance_code,
@@ -470,8 +490,8 @@ class Admin::ReportsController < Admin::ApplicationController
 
     # Queue all orders for batch printing instead of synchronous transition
     unless order_ids_to_fulfill.empty?
-      batch_id = PrintingService.print_orders(order_ids_to_fulfill, batch_type: :bulk)
-      logger.info("Queued #{order_ids_to_fulfill.length} orders for printing in batch #{batch_id}")
+      batch_ids = PrintingService.print_orders(order_ids_to_fulfill, batch_type: :bulk)
+      logger.info("Queued #{order_ids_to_fulfill.length} orders for printing in batch #{batch_ids.join(', ')}")
     end
 
     [headers, report]

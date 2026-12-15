@@ -12,7 +12,7 @@ RSpec.describe PrintingService, type: :service do
 
   describe '.print_order' do
     it 'creates a batch with single order' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
       batch_id = PrintingService.print_order(order.id)
 
@@ -20,7 +20,7 @@ RSpec.describe PrintingService, type: :service do
     end
 
     it 'accepts batch_type parameter' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
       batch_id = PrintingService.print_order(order.id, batch_type: :reprint)
 
@@ -47,35 +47,35 @@ RSpec.describe PrintingService, type: :service do
 
   describe '.print_orders' do
     it 'creates a batch with multiple orders' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), order_ids)
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), order_ids, nil)
 
-      batch_id = PrintingService.print_orders(order_ids)
+      batch_ids = PrintingService.print_orders(order_ids)
 
-      expect(batch_id).to match(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/)
+      expect(batch_ids).to contain_exactly(a_string_matching(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/))
     end
 
     it 'accepts batch_type parameter' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), order_ids)
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), order_ids, nil)
 
-      batch_id = PrintingService.print_orders(order_ids, batch_type: :bulk)
+      batch_ids = PrintingService.print_orders(order_ids, batch_type: :bulk)
 
-      expect(batch_id).to match(/^BULK_\d{8}_\d{6}_[a-f0-9]{8}$/)
+      expect(batch_ids).to contain_exactly(a_string_matching(/^BULK_\d{8}_\d{6}_[a-f0-9]{8}$/))
     end
 
     it 'handles single order in array' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
-      batch_id = PrintingService.print_orders([order.id])
+      batch_ids = PrintingService.print_orders([order.id])
 
-      expect(batch_id).to match(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/)
+      expect(batch_ids).to contain_exactly(a_string_matching(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/))
     end
 
     it 'handles integer order_id by converting to array' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
-      batch_id = PrintingService.print_orders(order.id)
+      batch_ids = PrintingService.print_orders(order.id)
 
-      expect(batch_id).to match(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/)
+      expect(batch_ids).to contain_exactly(a_string_matching(/^INDIVIDUAL_\d{8}_\d{6}_[a-f0-9]{8}$/))
     end
 
     it 'logs the batch creation with correct count' do
@@ -87,9 +87,109 @@ RSpec.describe PrintingService, type: :service do
     end
   end
 
+  describe 'routing by location printer' do
+    let(:main_building) { FactoryBot.create(:location, ticket_printer: 'main_box_office') }
+    let(:second_building) { FactoryBot.create(:location, ticket_printer: 'second_counter') }
+    let(:enqueued) { [] }
+
+    before do
+      Rails.configuration.x.tktprint = {
+        'service' => 'http://tktprint.test:3000',
+        'printers' => {
+          'main_box_office' => { 'label' => 'Main Box Office' },
+          'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://counter:pw@second.test' }
+        }
+      }
+      # Creating orders enqueues other jobs; record only the print batches.
+      allow(Resque).to receive(:enqueue) { |job, *args| enqueued << [job, *args] if job == PrintBatchJob }
+    end
+
+    def order_at(location)
+      venue = FactoryBot.create(:venue, location: location)
+      production = FactoryBot.create(:production, venue: venue)
+      performance = FactoryBot.create(:general_admission, production: production)
+      FactoryBot.create(:ticket_order, performance: performance)
+    end
+
+    def jobs_by_handle
+      enqueued.to_h { |(_job, _batch_id, ids, handle)| [handle, ids] }
+    end
+
+    it 'enqueues one job per printer, each with only its own orders in their given sequence and its handle' do
+      main_first = order_at(main_building)
+      second_first = order_at(second_building)
+      main_second = order_at(main_building)
+      second_second = order_at(second_building)
+
+      PrintingService.print_orders([main_first.id, second_first.id, main_second.id, second_second.id])
+
+      expect(jobs_by_handle).to eq(
+        'main_box_office' => [main_first.id, main_second.id],
+        'second_counter' => [second_first.id, second_second.id]
+      )
+    end
+
+    it 'gives each job its own batch id and returns the batch ids' do
+      main = order_at(main_building)
+      second = order_at(second_building)
+
+      batch_ids = PrintingService.print_orders([main.id, second.id], batch_type: :bulk)
+
+      expect(batch_ids.size).to eq(2)
+      expect(batch_ids).to all(match(/^BULK_\d{8}_\d{6}_[a-f0-9]{8}$/))
+      expect(batch_ids.uniq.size).to eq(2)
+      expect(enqueued.map { |(_job, batch_id, *)| batch_id }).to eq(batch_ids)
+    end
+
+    it 'passes a nil handle for orders at a location with no printer' do
+      unassigned = FactoryBot.create(:location, ticket_printer: nil)
+      order = order_at(unassigned)
+
+      PrintingService.print_orders([order.id])
+
+      expect(enqueued).to match([[PrintBatchJob, kind_of(String), [order.id], nil]])
+    end
+
+    it 'puts orders at two locations sharing a handle in one job' do
+      other_main = FactoryBot.create(:location, ticket_printer: 'main_box_office')
+      first = order_at(main_building)
+      second = order_at(other_main)
+
+      batch_ids = PrintingService.print_orders([first.id, second.id])
+
+      expect(batch_ids.size).to eq(1)
+      expect(jobs_by_handle).to eq('main_box_office' => [first.id, second.id])
+    end
+
+    it 'puts an order id that matches no order in the nil group' do
+      main = order_at(main_building)
+      missing_id = TicketOrder.maximum(:id).to_i + 1000
+
+      PrintingService.print_orders([main.id, missing_id])
+
+      expect(jobs_by_handle).to eq('main_box_office' => [main.id], nil => [missing_id])
+    end
+
+    it 'returns one batch id String from print_order' do
+      batch_id = PrintingService.print_order(order_at(second_building).id)
+
+      expect(batch_id).to be_a(String)
+      expect(enqueued.size).to eq(1)
+      expect(enqueued[0][3]).to eq('second_counter')
+    end
+
+    it 'returns one batch id String from reprint_order' do
+      batch_id = PrintingService.reprint_order(order_at(second_building).id)
+
+      expect(batch_id).to be_a(String)
+      expect(batch_id).to start_with('REPRINT_')
+      expect(enqueued[0][3]).to eq('second_counter')
+    end
+  end
+
   describe '.reprint_order' do
     it 'creates a reprint batch' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
       batch_id = PrintingService.reprint_order(order.id)
 
@@ -166,21 +266,21 @@ RSpec.describe PrintingService, type: :service do
 
   describe 'error handling' do
     it 'handles empty order array' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [])
+      expect(Resque).not_to receive(:enqueue)
 
-      PrintingService.print_orders([])
+      expect(PrintingService.print_orders([])).to eq([])
     end
 
     it 'handles nil order_ids' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [])
+      expect(Resque).not_to receive(:enqueue)
 
-      PrintingService.print_orders(nil)
+      expect(PrintingService.print_orders(nil)).to eq([])
     end
   end
 
   describe 'integration with existing job system' do
     it 'enqueues PrintBatchJob with correct parameters' do
-      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id])
+      expect(Resque).to receive(:enqueue).with(PrintBatchJob, kind_of(String), [order.id], nil)
 
       PrintingService.print_order(order.id)
     end

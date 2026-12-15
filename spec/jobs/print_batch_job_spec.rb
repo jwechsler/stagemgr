@@ -22,6 +22,7 @@ RSpec.describe PrintBatchJob, type: :job do
       allow(mock_order).to receive(:contains_printable_tickets?).and_return(true)
       allow(mock_order).to receive(:send_to_printer_api).and_return(123)
       allow(mock_order).to receive(:print_order_id=)
+      allow(mock_order).to receive(:print_service=)
       allow(mock_order).to receive(:save!)
       allow(mock_order).to receive(:status).and_return(Order::PROCESSED)
       allow(mock_order).to receive(:status=)
@@ -32,13 +33,13 @@ RSpec.describe PrintBatchJob, type: :job do
     it 'creates a print batch' do
       PrintBatchJob.perform(batch_id, order_ids)
 
-      expect(PrintBatchJob).to have_received(:create_print_batch).with(batch_id)
+      expect(PrintBatchJob).to have_received(:create_print_batch).with(batch_id, kind_of(TicketPrintClient))
     end
 
     it 'closes the print batch' do
       PrintBatchJob.perform(batch_id, order_ids)
 
-      expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id)
+      expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id, kind_of(TicketPrintClient))
     end
 
     it 'calls send_to_printer_api on each order with required batch information' do
@@ -47,6 +48,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:contains_printable_tickets?).and_return(true)
         allow(mock).to receive(:send_to_printer_api).and_return(123 + id)
         allow(mock).to receive(:print_order_id=)
+        allow(mock).to receive(:print_service=)
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
@@ -61,7 +63,7 @@ RSpec.describe PrintBatchJob, type: :job do
       PrintBatchJob.perform(batch_id, order_ids)
 
       order_ids.each_with_index do |_order_id, index|
-        expect(mock_orders[index]).to have_received(:send_to_printer_api).with(batch_id, index + 1)
+        expect(mock_orders[index]).to have_received(:send_to_printer_api).with(batch_id, index + 1, TicketPrinters.default)
       end
     end
 
@@ -71,6 +73,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:contains_printable_tickets?).and_return(true)
         allow(mock).to receive(:send_to_printer_api).and_return(100 + id)
         allow(mock).to receive(:print_order_id=)
+        allow(mock).to receive(:print_service=)
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
@@ -126,7 +129,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'still closes the batch' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id)
+        expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id, kind_of(TicketPrintClient))
       end
     end
 
@@ -136,6 +139,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(order_without_id).to receive(:contains_printable_tickets?).and_return(true)
         allow(order_without_id).to receive(:send_to_printer_api).and_return(nil)
         allow(order_without_id).to receive(:print_order_id=)
+        allow(order_without_id).to receive(:print_service=)
         allow(order_without_id).to receive(:save!)
         allow(order_without_id).to receive(:status).and_return(Order::PROCESSED)
         allow(order_without_id).to receive(:status=)
@@ -163,6 +167,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:send_to_printer_api).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id=)
+          allow(mock).to receive(:print_service=)
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
@@ -189,6 +194,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:send_to_printer_api).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id=)
+          allow(mock).to receive(:print_service=)
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
@@ -239,6 +245,7 @@ RSpec.describe PrintBatchJob, type: :job do
         mixed_order = double('mixed_order', contains_printable_tickets?: true, status: Order::PROCESSED)
         allow(mixed_order).to receive(:send_to_printer_api).and_return(777)
         allow(mixed_order).to receive(:print_order_id=)
+        allow(mixed_order).to receive(:print_service=)
         allow(mixed_order).to receive(:status=)
         allow(mixed_order).to receive(:stamp_fulfillment)
         allow(mixed_order).to receive(:save!)
@@ -247,7 +254,7 @@ RSpec.describe PrintBatchJob, type: :job do
         PrintBatchJob.perform(batch_id, order_ids)
 
         # Sequence numbers count printable orders only; the streaming order took no slot.
-        expect(mixed_order).to have_received(:send_to_printer_api).with(batch_id, order_ids.length - 1)
+        expect(mixed_order).to have_received(:send_to_printer_api).with(batch_id, order_ids.length - 1, TicketPrinters.default)
         expect(mixed_order).to have_received(:print_order_id=).with(777)
         expect(mixed_order).to have_received(:status=).with(Order::FULFILLED)
       end
@@ -286,6 +293,7 @@ RSpec.describe PrintBatchJob, type: :job do
       before do
         allow(fulfilled_order).to receive(:send_to_printer_api).and_return(600)
         allow(fulfilled_order).to receive(:print_order_id=)
+        allow(fulfilled_order).to receive(:print_service=)
         allow(fulfilled_order).to receive(:status=)
         allow(fulfilled_order).to receive(:stamp_fulfillment)
         allow(fulfilled_order).to receive(:save!)
@@ -363,6 +371,100 @@ RSpec.describe PrintBatchJob, type: :job do
         order.reload
         expect(order.fulfilled_via).to eq('digital')
         expect(order.fulfilled_at).to eq(stamped_at)
+      end
+    end
+
+    context 'with a printer handle' do
+      let(:second_service) { 'https://counter:pw@second.test' }
+      let(:routed_order) { double('routed_order', contains_printable_tickets?: true, status: Order::PROCESSED) }
+
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => 'http://tktprint.test:3000',
+          'printers' => {
+            'main_box_office' => { 'label' => 'Main Box Office' },
+            'second_counter' => { 'label' => 'Second Counter', 'service' => second_service }
+          }
+        }
+        allow(routed_order).to receive(:send_to_printer_api).and_return(808)
+        allow(routed_order).to receive(:print_order_id=)
+        allow(routed_order).to receive(:print_service=)
+        allow(routed_order).to receive(:status=)
+        allow(routed_order).to receive(:stamp_fulfillment)
+        allow(routed_order).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(routed_order)
+      end
+
+      def printer_of_client
+        satisfy('a client for the expected printer') { |client| yield client.printer }
+      end
+
+      it "creates and closes the batch on that printer's service" do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p.handle == 'second_counter' && p.service == second_service })
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+          .with(batch_id, printer_of_client { |p| p.handle == 'second_counter' && p.service == second_service })
+      end
+
+      it 'sends each order to that printer' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        order_ids.each_index do |index|
+          expect(routed_order).to have_received(:send_to_printer_api)
+            .with(batch_id, index + 1, TicketPrinters.find('second_counter'))
+        end
+      end
+
+      it 'saves the handle as print_service together with the print_order_id' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(routed_order).to have_received(:print_order_id=).with(808).exactly(order_ids.length).times
+        expect(routed_order).to have_received(:print_service=).with('second_counter').exactly(order_ids.length).times
+        expect(routed_order).to have_received(:save!).exactly(order_ids.length).times
+      end
+
+      it 'does not set print_service when tktprint returns no id' do
+        allow(routed_order).to receive(:send_to_printer_api).and_return(nil)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(routed_order).not_to have_received(:print_service=)
+      end
+
+      it 'runs a job queued with two arguments on the default printer' do
+        PrintBatchJob.perform(batch_id, order_ids)
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(routed_order).to have_received(:send_to_printer_api)
+          .with(batch_id, 1, TicketPrinters.default)
+        expect(routed_order).to have_received(:print_service=).with(nil).at_least(:once)
+      end
+
+      it 'falls back to the default printer for a handle the config does not define' do
+        PrintBatchJob.perform(batch_id, order_ids, 'basement')
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(routed_order).to have_received(:send_to_printer_api)
+          .with(batch_id, 1, TicketPrinters.default)
+        expect(routed_order).to have_received(:print_service=).with(nil).at_least(:once)
+      end
+
+      it 'saves print_service on a real persisted order' do
+        order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+        allow(TicketOrder).to receive(:find).with(order.id).and_return(order)
+        allow(order).to receive(:send_to_printer_api).and_return(9191)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'second_counter')
+
+        order.reload
+        expect(order.print_order_id).to eq(9191)
+        expect(order.print_service).to eq('second_counter')
       end
     end
 

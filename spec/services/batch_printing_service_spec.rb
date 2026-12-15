@@ -11,18 +11,19 @@ RSpec.describe BatchPrintingService, type: :service do
 
     context 'with valid orders' do
       it 'creates a batch with generated ID' do
-        batch_id = BatchPrintingService.create_and_process_batch(orders)
+        batch_ids = BatchPrintingService.create_and_process_batch(orders)
 
-        expect(batch_id).to match(/\d{8}_\d{6}_[a-f0-9]{8}/)
+        expect(batch_ids).to contain_exactly(a_string_matching(/\d{8}_\d{6}_[a-f0-9]{8}/))
       end
 
       it 'enqueues a PrintBatchJob with batch_id and order_ids' do
-        batch_id = BatchPrintingService.create_and_process_batch(orders)
+        batch_ids = BatchPrintingService.create_and_process_batch(orders)
 
         expect(Resque).to have_received(:enqueue).with(
           PrintBatchJob,
-          batch_id,
-          orders.map(&:id)
+          batch_ids.first,
+          orders.map(&:id),
+          nil
         )
       end
 
