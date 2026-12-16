@@ -106,7 +106,7 @@ If a performance shows as sold out when it should not be:
 
 If the capacity does not match what you expect for a reserved seating production:
 
-1. Check the seat map in **Options > Venues > [Venue] > [Seat Map]**
+1. Check the seat map in **Options > Building > Venues > [Venue] > [Seat Map]**
 2. Count the seats -- the capacity equals the total seat count in the map
 3. Verify that all expected seats exist and none were accidentally deleted
 4. Remember that wheelchair, removable and overflow seats all count as seats for capacity purposes, including seats while they are held for a wheelchair

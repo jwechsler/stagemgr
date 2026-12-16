@@ -3,7 +3,7 @@
 !!! info "Required Role"
     **Administrator** or **Box Office** can create and edit venues.
 
-**Navigation:** Options > Venues
+**Navigation:** Options > Building > Venues
 
 ## What Is a Venue?
 
@@ -21,14 +21,14 @@ Every venue belongs to one [location](locations.md) -- the building it is in. Se
 
 ![The venues list showing all available performance spaces](../assets/images/screenshots/setup-venues-list.png)
 
-1. Go to **Options > Venues**
+1. Go to **Options > Building > Venues**
 2. Click **New Venue**
 3. Fill in the fields:
 
 | Field | Required | Description |
 |-------|----------|-------------|
 | **Name** | Yes | The venue name as it will appear in production setup and on the public website |
-| **Location** | Yes | The building the venue is in. Create the location first under **Options > Locations** if it is not listed. |
+| **Location** | Yes | The building the venue is in. Create the location first under **Options > Building > Locations** if it is not listed. |
 | **Ordinal Sort** | Yes | A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first. |
 | **Ticket printer** | No | The box office whose printer prints this venue's tickets. See [Ticket Printer](#ticket-printer). |
 
@@ -58,7 +58,7 @@ See [Seat Maps](seat-maps.md) for instructions on creating seat maps.
 
 ## Editing and Deleting Venues
 
-From the **Options > Venues** list, use the **Edit** link to modify a venue's name, location, sort order or ticket printer. Use **Destroy** to remove a venue.
+From the **Options > Building > Venues** list, use the **Edit** link to modify a venue's name, location, sort order or ticket printer. Use **Destroy** to remove a venue.
 
 !!! warning
     Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.

@@ -16,6 +16,14 @@ The Options menu provides access to all system-wide configuration. It is organiz
 | **Special Offers** | Create and manage promotional discount codes | Administrator, Box Office |
 | **Import data** | Bulk import tools for orders, contacts, and mailing lists | Administrator, Box Office |
 
+### Building Section
+
+| Menu Item | Description | Who Can Access |
+|-----------|-------------|---------------|
+| **Locations** | Buildings, their addresses and the visit information patrons receive | Administrator only |
+| **Venues** | Create and manage physical performance spaces and their ticket printers | Administrator only |
+| **Scanner devices** | Pair and revoke the phones ushers scan digital tickets with | Administrator, Box Office |
+
 ### System Config Section
 
 | Menu Item | Description | Who Can Access |
@@ -24,7 +32,6 @@ The Options menu provides access to all system-wide configuration. It is organiz
 | **Performance Features** | Define special performance tags (e.g., "Opening Night", "ASL Interpreted") | Administrator, Box Office |
 | **Default Ticket Classes** | Template ticket classes auto-applied to new productions | Administrator only |
 | **Manage Payment Types** | Configure payment methods and their permissions | Administrator only |
-| **Venues** | Create and manage physical performance spaces | Administrator, Box Office |
 | **Service Items** | Define fee templates for orders and exchanges | Administrator, Box Office |
 | **Job Queue** | Monitor background job processing (Resque) | Administrator only |
 

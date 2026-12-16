@@ -3,7 +3,7 @@
 !!! info "Required Role"
     **Administrator** or **Box Office** can use the seat map editor.
 
-**Navigation:** Options > Venues > [select a venue] > [select a seat map] > **Open Seat Map Editor**
+**Navigation:** Options > Building > Venues > [select a venue] > [select a seat map] > **Open Seat Map Editor**
 
 ## What Is the Seat Map Editor?
 

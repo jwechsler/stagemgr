@@ -124,8 +124,12 @@ class Ability
     can :review, Order # fixes on an order flagged for review: same staff who may exchange
     can %i[split finalize_split], TicketOrder
     can :convert_to_donation, TicketOrder
-    can :cru, Venue
-    can :cru, Location
+    # Box office staff read venues and locations (seat maps, email previews,
+    # links from other pages); only admins configure them (granted below).
+    can :read, [Venue, Location]
+    # Options > Building > Scanner devices: pair and revoke usher phones. No
+    # update or destroy: devices are kept for the scan log.
+    can %i[read create pair revoke], ScannerDevice
     can :manage, VisitBlock
     can :cru, ServiceItemTemplate
     can :cru, SeatMap
@@ -154,8 +158,6 @@ class Ability
     can :manage, DefaultTicketClass
     can :manage, ResourcedTicketClass
     can :bulk_update, FlexPassOffer
-    # Admin > Scanner devices: pair and revoke usher phones. No update or
-    # destroy: devices are kept for the scan log.
-    can %i[read create pair revoke], ScannerDevice
+    can :cru, [Venue, Location]
   end
 end

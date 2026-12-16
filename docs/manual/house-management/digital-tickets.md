@@ -1,7 +1,7 @@
 # Digital Tickets
 
 !!! info "Role: Box Office Staff, House Managers, Administrators"
-    Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.
+    Box office staff choose how an order's tickets are delivered, handle digital orders at the window and manage the scanner devices ushers use at the door. Administrators turn digital tickets on for a venue.
 
 A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone running the Stagemgr Scan app, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
 
@@ -16,7 +16,7 @@ Digital tickets are per order: one code admits the whole order.
 
 A venue offers digital tickets when a **Digital ticket** visit block applies to it. There is no separate switch.
 
-1. Go to **Options > Locations** and open the location the venue belongs to.
+1. Go to **Options > Building > Locations** and open the location the venue belongs to.
 2. Click **Add block**.
 3. Choose the kind **Digital ticket**, give it a title (for example "Your digital ticket") and write the text patrons see above their code, such as "Show this code on your phone at the door."
 4. Under **Applies to**, choose **All venues at** the location, or **Only** the venues that should offer digital tickets.
@@ -145,10 +145,10 @@ Without a scanner device, admit a digital-ticket patron from the order page. In 
 
 ## Scanner Devices
 
-!!! info "Administrators only"
-    Only administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
+!!! info "Box office staff and administrators"
+    Box office staff and administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
 
-**Navigation:** Options > Scanner devices
+**Navigation:** Options > Building > Scanner devices
 
 A scanner device is one usher's phone. The list shows each device's **Name**, **State** (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was **Last seen**, and its **Scans today**.
 

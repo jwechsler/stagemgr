@@ -4,6 +4,7 @@ require Rails.root.join('spec/support/shared_examples/datatable_row_id')
 RSpec.describe Admin::VenuesController, type: :controller do
   render_views
 
+  let(:admin_user)      { FactoryBot.create(:admin_user) }
   let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
 
   let!(:location) { FactoryBot.create(:location, name: 'Main Building', home: true, pickup_point: 'box office') }
@@ -127,7 +128,66 @@ RSpec.describe Admin::VenuesController, type: :controller do
     end
   end
 
+  # Box office staff read venues; only admins configure them.
+  describe 'as a box office user' do
+    include DatatableRowIdParams
+
+    it 'denies the new form' do
+      get :new
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies creating a venue' do
+      expect { post :create, params: { venue: { name: 'Sneaky Stage', location_id: location.id } } }
+        .not_to change(Venue, :count)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies the edit form' do
+      get :edit, params: { id: stage.id }
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies updating a venue' do
+      patch :update, params: { id: stage.id, venue: { name: 'Hijacked', ticket_printer: 'lobby_kiosk' } }
+
+      expect(response).to redirect_to(root_path)
+      expect(stage.reload.name).to eq('Stage Two')
+      expect(stage.ticket_printer).to be_nil
+    end
+
+    it 'offers no Edit button in the datatable' do
+      get :index, format: :json, params: datatable_row_id_params(%w[name location actions])
+
+      row = response.parsed_body['data'].find { |data| data['name'].include?('Stage Two') }
+      expect(row['actions']).not_to include(edit_admin_venue_path(stage))
+    end
+  end
+
+  describe 'as an admin' do
+    include DatatableRowIdParams
+
+    before { allow(controller).to receive(:current_user).and_return(admin_user) }
+
+    it 'offers an Edit button in the datatable' do
+      get :index, format: :json, params: datatable_row_id_params(%w[name location actions])
+
+      row = response.parsed_body['data'].find { |data| data['name'].include?('Stage Two') }
+      expect(row['actions']).to include(edit_admin_venue_path(stage))
+    end
+
+    it 'renders the edit form' do
+      get :edit, params: { id: stage.id }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Stage Two')
+    end
+  end
+
   describe 'PATCH #update' do
+    # Configuring a venue is for admins only.
+    before { allow(controller).to receive(:current_user).and_return(admin_user) }
+
     it 're-renders the form and keeps the location of a venue named by a visit block' do
       FactoryBot.create(:visit_block, location: location, title: 'Stage elevator', venues: [stage])
       annex = FactoryBot.create(:location, name: 'Annex')

@@ -150,7 +150,8 @@ Then(/^the digital order should be switched to pickup and queued for printing$/)
   expect(@order.status).to eq(Order::PROCESSED)
   queued = Resque.peek(:batch_printing, 0, 100)
   queued = [queued].compact unless queued.is_a?(Array)
-  print_jobs = queued.select { |job| job['class'] == 'PrintBatchJob' && job['args'].last.include?(@order.id) }
+  # PrintBatchJob args: batch id, order ids, printer handle (nil for the default printer).
+  print_jobs = queued.select { |job| job['class'] == 'PrintBatchJob' && job['args'][1].include?(@order.id) }
   expect(print_jobs.size).to eq(1), "Expected one PrintBatchJob for order #{@order.id}, queued: #{queued.inspect}"
 end
 

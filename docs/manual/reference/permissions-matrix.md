@@ -24,7 +24,9 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | Create/edit theaters | Yes | Yes | -- |
 | Mark a theater's sales as recorded externally | Yes | Yes | -- |
 | Delete theaters | Yes | -- | -- |
-| Create/edit venues | Yes | Yes | -- |
+| View venues and locations | Yes | Yes | -- |
+| Create/edit venues and locations | Yes | -- | -- |
+| Pair and revoke scanner devices | Yes | Yes | -- |
 | Create/edit seat maps | Yes | Yes | -- |
 | Delete seat maps | Yes | -- | -- |
 

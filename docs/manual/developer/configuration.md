@@ -420,7 +420,7 @@ The four building facts -- `street_address`, `city_state_zip`,
 **home location** in the database when it has a value, and from this block
 otherwise, key by key. `setup:theater` (and so the wizard) creates the home
 location, named after the default theater, when the first venue is set up;
-fill in its address and pickup details under **Options > Locations**
+fill in its address and pickup details under **Options > Building > Locations**
 ([Locations](../setup/locations.md)).
 
 !!! warning "The house's name is not a key here"
