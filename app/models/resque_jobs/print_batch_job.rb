@@ -1,7 +1,7 @@
 class PrintBatchJob
   @queue = :batch_printing
 
-  # printer_handle names the printer at the orders' location (see
+  # printer_handle names the printer of the orders' venue (see
   # PrintingService.print_orders); nil is the default printer. It defaults so
   # that jobs queued with two arguments before the handle existed still run.
   def self.perform(batch_id, order_ids, printer_handle = nil)

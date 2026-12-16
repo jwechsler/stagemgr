@@ -5,6 +5,8 @@ class Venue < ApplicationRecord
   belongs_to :location
   has_and_belongs_to_many :visit_blocks, join_table: 'visit_blocks_venues' # rubocop:disable Rails/HasAndBelongsToMany
 
+  before_validation :normalize_ticket_printer
+
   # A visit block limited to this venue would otherwise be left invalid or,
   # with its last venue gone, silently widened to every venue at the location.
   before_destroy :keep_while_named_by_visit_blocks
@@ -59,6 +61,13 @@ class Venue < ApplicationRecord
   end
 
   private
+
+  # A blank handle means the default printer, stored as nil. Any other handle
+  # is kept as given, even one this environment's config/ticket_print.yml does
+  # not define: a production data pull must stay saveable here.
+  def normalize_ticket_printer
+    self.ticket_printer = ticket_printer.to_s.strip.presence
+  end
 
   def keep_while_named_by_visit_blocks
     return unless visit_blocks.exists?

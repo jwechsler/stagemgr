@@ -165,26 +165,40 @@ RSpec.describe TicketPrinters do
       )
     end
 
-    def order_at(location)
-      venue = FactoryBot.create(:venue, location: location)
+    def order_at(venue)
       production = FactoryBot.create(:production, venue: venue)
       performance = FactoryBot.create(:general_admission, production: production)
       FactoryBot.create(:ticket_order, performance: performance)
     end
 
-    it "returns the printer named by the order's location" do
-      location = FactoryBot.create(:location, ticket_printer: 'second_counter')
+    it "returns the printer named by the order's venue" do
+      venue = FactoryBot.create(:venue, ticket_printer: 'second_counter')
 
-      printer = described_class.for(order_at(location))
+      printer = described_class.for(order_at(venue))
 
       expect(printer.handle).to eq('second_counter')
       expect(printer.service).to eq(second_service)
     end
 
-    it 'returns the default printer when the location names no printer' do
-      location = FactoryBot.create(:location, ticket_printer: nil)
+    it 'returns the default printer when the venue names no printer' do
+      venue = FactoryBot.create(:venue, ticket_printer: nil)
 
-      expect(described_class.for(order_at(location))).to eq(described_class.default)
+      expect(described_class.for(order_at(venue))).to eq(described_class.default)
+    end
+
+    it 'returns the default printer when the venue names a printer this environment does not define' do
+      venue = FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk')
+
+      expect(described_class.for(order_at(venue))).to eq(described_class.default)
+    end
+
+    it 'routes two venues in one location to their own printers' do
+      location = FactoryBot.create(:location)
+      main_stage = FactoryBot.create(:venue, location: location, ticket_printer: 'main_box_office')
+      studio = FactoryBot.create(:venue, location: location, ticket_printer: 'second_counter')
+
+      expect(described_class.for(order_at(main_stage)).handle).to eq('main_box_office')
+      expect(described_class.for(order_at(studio)).handle).to eq('second_counter')
     end
 
     it 'returns the default printer for an order with no performance' do
@@ -193,6 +207,54 @@ RSpec.describe TicketPrinters do
 
     it 'returns the default printer for a nil order' do
       expect(described_class.for(nil)).to eq(described_class.default)
+    end
+  end
+
+  describe '.venues_for' do
+    let!(:main_stage) { FactoryBot.create(:venue, ticket_printer: 'main_box_office') }
+    let!(:second_stage) { FactoryBot.create(:venue, ticket_printer: 'second_counter') }
+    let!(:unassigned) { FactoryBot.create(:venue, ticket_printer: nil) }
+    let!(:undefined) { FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk') }
+
+    context 'with named printers' do
+      before do
+        configure(
+          'service' => default_service,
+          'printers' => {
+            'main_box_office' => { 'label' => 'Main Box Office' },
+            'second_counter' => { 'label' => 'Second Counter', 'service' => second_service }
+          }
+        )
+      end
+
+      it 'returns only the venues storing a named printer handle' do
+        expect(described_class.venues_for(described_class.find('second_counter'))).to contain_exactly(second_stage)
+      end
+
+      it 'returns a Venue relation' do
+        expect(described_class.venues_for(described_class.default)).to be_a(ActiveRecord::Relation)
+      end
+
+      it 'gives the default printer the venues with no handle and those with an undefined handle' do
+        expect(described_class.venues_for(described_class.default)).to contain_exactly(unassigned, undefined)
+      end
+
+      it 'puts every venue on exactly one printer' do
+        printers = described_class.all + [described_class.default]
+        routed = printers.flat_map { |printer| described_class.venues_for(printer).to_a }
+
+        expect(routed).to match_array(Venue.all.to_a)
+      end
+    end
+
+    context 'with no named printers' do
+      before { configure('service' => default_service) }
+
+      it 'gives the default printer every venue' do
+        expect(described_class.venues_for(described_class.default)).to match_array(Venue.all.to_a)
+        expect(described_class.venues_for(described_class.default))
+          .to include(main_stage, second_stage, unassigned, undefined)
+      end
     end
   end
 

@@ -4,6 +4,16 @@ module Admin::ReportsHelper
   TRG_IMPORT_HEADERS = %i[FirstName LastName FullName CompanyName Email Address1 Address2
                           Address3 City State Zip HomePhone BusinessPhone ClientPatronID]
 
+  # [label, handle] options for the Print Tickets printer picker: every named
+  # printer in file order, then the default printer (handle '') only when some
+  # venue prints on it.
+  def ticket_printer_options
+    options = TicketPrinters.all.map { |printer| [printer.label, printer.handle] }
+    default = TicketPrinters.default
+    options << [default.label, ''] if TicketPrinters.venues_for(default).exists?
+    options
+  end
+
   def select_week_of
     c_week = 16.weeks.ago.to_date
     s = []

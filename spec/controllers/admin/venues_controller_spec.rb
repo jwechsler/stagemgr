@@ -139,6 +139,82 @@ RSpec.describe Admin::VenuesController, type: :controller do
       expect(response.body).to include('Stage elevator')
       expect(stage.reload.location).to eq(location)
     end
+
+    describe 'the ticket printer' do
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => 'http://user:secret@tktprint.test:3000',
+          'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' },
+                          'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+        }
+      end
+
+      it 'saves a named printer' do
+        patch :update, params: { id: stage.id, venue: { ticket_printer: 'second_counter' } }
+
+        expect(response).to redirect_to(admin_venue_path(stage))
+        expect(stage.reload.ticket_printer).to eq('second_counter')
+      end
+
+      it 'stores nil when the default printer (blank) is chosen' do
+        stage.update!(ticket_printer: 'main_box_office')
+
+        patch :update, params: { id: stage.id, venue: { ticket_printer: '' } }
+
+        expect(response).to redirect_to(admin_venue_path(stage))
+        expect(stage.reload.ticket_printer).to be_nil
+      end
+
+      it 'accepts and keeps a handle this environment does not define' do
+        patch :update, params: { id: stage.id, venue: { ticket_printer: 'lobby_kiosk' } }
+
+        expect(response).to redirect_to(admin_venue_path(stage))
+        expect(stage.reload.ticket_printer).to eq('lobby_kiosk')
+      end
+
+      it 'changes only the venue updated, not the other venue in its location' do
+        patch :update, params: { id: stage.id, venue: { ticket_printer: 'second_counter' } }
+
+        expect(studio.reload.ticket_printer).to be_nil
+      end
+
+      it 'offers the default and each named printer on the edit page, with the stored one selected' do
+        stage.update!(ticket_printer: 'second_counter')
+
+        get :edit, params: { id: stage.id }
+
+        options = Nokogiri::HTML(response.body).css('select#venue_ticket_printer option')
+        expect(options.map(&:text)).to eq(['Default printer', 'Main Box Office', 'Second Counter'])
+        expect(options.find { |option| option['selected'] }['value']).to eq('second_counter')
+      end
+
+      it 'keeps an undefined stored handle as an option on the edit page' do
+        stage.update!(ticket_printer: 'lobby_kiosk')
+
+        get :edit, params: { id: stage.id }
+
+        selected = Nokogiri::HTML(response.body).at_css('select#venue_ticket_printer option[selected]')
+        expect(selected['value']).to eq('lobby_kiosk')
+        expect(selected.text).to include('not configured here')
+      end
+
+      it 'names the printer on the show page' do
+        stage.update!(ticket_printer: 'main_box_office')
+
+        get :show, params: { id: stage.id }
+
+        expect(Nokogiri::HTML(response.body).at_css('#venue-ticket-printer').text.squish)
+          .to eq('Ticket printer: Main Box Office')
+      end
+
+      it 'hides the setting when no printer is named and the venue stores none' do
+        Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
+
+        get :edit, params: { id: stage.id }
+
+        expect(Nokogiri::HTML(response.body).at_css('select#venue_ticket_printer')).to be_nil
+      end
+    end
   end
 
   describe 'GET #index as datatable JSON' do

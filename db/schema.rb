@@ -290,7 +290,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_14_130000) do
     t.boolean "home", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "ticket_printer"
     t.index ["name"], name: "index_locations_on_name", unique: true
   end
 
@@ -890,6 +889,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_14_130000) do
     t.datetime "updated_at", precision: nil
     t.string "ordinal_sort"
     t.bigint "location_id", null: false
+    t.string "ticket_printer"
     t.index ["location_id"], name: "index_venues_on_location_id"
   end
 

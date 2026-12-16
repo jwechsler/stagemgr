@@ -275,7 +275,7 @@ module Setup
     end
 
     # Named printers from config/ticket_print.yml against the handles stored on
-    # locations. Only ever a WARN: a handle this environment does not define,
+    # venues. Only ever a WARN: a handle this environment does not define,
     # or a printer with no service, still prints (or fails) on the default
     # printer. Never prints a service URL, which carries the tktprint password.
     def check_ticket_printers
@@ -303,11 +303,11 @@ module Setup
     end
 
     def undefined_printer_warnings
-      by_handle = Location.where.not(ticket_printer: nil).order(:name).pluck(:ticket_printer, :name)
-                          .group_by(&:first)
+      by_handle = Venue.where.not(ticket_printer: nil).order(:name).pluck(:ticket_printer, :name)
+                       .group_by(&:first)
       by_handle.reject { |handle, _| TicketPrinters.named(handle) }.map do |handle, rows|
         "ticket printer '#{handle}' is not defined in config/ticket_print.yml — " \
-          "#{rows.map(&:last).join(', ')} will print on the default printer"
+          "#{'venue'.pluralize(rows.size)} #{rows.map(&:last).join(', ')} will print on the default printer"
       end
     end
 

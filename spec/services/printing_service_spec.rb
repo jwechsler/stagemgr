@@ -87,9 +87,9 @@ RSpec.describe PrintingService, type: :service do
     end
   end
 
-  describe 'routing by location printer' do
-    let(:main_building) { FactoryBot.create(:location, ticket_printer: 'main_box_office') }
-    let(:second_building) { FactoryBot.create(:location, ticket_printer: 'second_counter') }
+  describe 'routing by venue printer' do
+    let(:main_stage) { FactoryBot.create(:venue, ticket_printer: 'main_box_office') }
+    let(:second_stage) { FactoryBot.create(:venue, ticket_printer: 'second_counter') }
     let(:enqueued) { [] }
 
     before do
@@ -104,8 +104,7 @@ RSpec.describe PrintingService, type: :service do
       allow(Resque).to receive(:enqueue) { |job, *args| enqueued << [job, *args] if job == PrintBatchJob }
     end
 
-    def order_at(location)
-      venue = FactoryBot.create(:venue, location: location)
+    def order_at(venue)
       production = FactoryBot.create(:production, venue: venue)
       performance = FactoryBot.create(:general_admission, production: production)
       FactoryBot.create(:ticket_order, performance: performance)
@@ -116,10 +115,10 @@ RSpec.describe PrintingService, type: :service do
     end
 
     it 'enqueues one job per printer, each with only its own orders in their given sequence and its handle' do
-      main_first = order_at(main_building)
-      second_first = order_at(second_building)
-      main_second = order_at(main_building)
-      second_second = order_at(second_building)
+      main_first = order_at(main_stage)
+      second_first = order_at(second_stage)
+      main_second = order_at(main_stage)
+      second_second = order_at(second_stage)
 
       PrintingService.print_orders([main_first.id, second_first.id, main_second.id, second_second.id])
 
@@ -130,8 +129,8 @@ RSpec.describe PrintingService, type: :service do
     end
 
     it 'gives each job its own batch id and returns the batch ids' do
-      main = order_at(main_building)
-      second = order_at(second_building)
+      main = order_at(main_stage)
+      second = order_at(second_stage)
 
       batch_ids = PrintingService.print_orders([main.id, second.id], batch_type: :bulk)
 
@@ -141,8 +140,8 @@ RSpec.describe PrintingService, type: :service do
       expect(enqueued.map { |(_job, batch_id, *)| batch_id }).to eq(batch_ids)
     end
 
-    it 'passes a nil handle for orders at a location with no printer' do
-      unassigned = FactoryBot.create(:location, ticket_printer: nil)
+    it 'passes a nil handle for orders at a venue with no printer' do
+      unassigned = FactoryBot.create(:venue, ticket_printer: nil)
       order = order_at(unassigned)
 
       PrintingService.print_orders([order.id])
@@ -150,9 +149,9 @@ RSpec.describe PrintingService, type: :service do
       expect(enqueued).to match([[PrintBatchJob, kind_of(String), [order.id], nil]])
     end
 
-    it 'puts orders at two locations sharing a handle in one job' do
-      other_main = FactoryBot.create(:location, ticket_printer: 'main_box_office')
-      first = order_at(main_building)
+    it 'puts orders at two venues sharing a handle in one job' do
+      other_main = FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+      first = order_at(main_stage)
       second = order_at(other_main)
 
       batch_ids = PrintingService.print_orders([first.id, second.id])
@@ -161,8 +160,29 @@ RSpec.describe PrintingService, type: :service do
       expect(jobs_by_handle).to eq('main_box_office' => [first.id, second.id])
     end
 
+    it 'splits two venues in the same location on different printers into two jobs' do
+      building = FactoryBot.create(:location)
+      stage = FactoryBot.create(:venue, location: building, ticket_printer: 'main_box_office')
+      studio = FactoryBot.create(:venue, location: building, ticket_printer: 'second_counter')
+      stage_order = order_at(stage)
+      studio_order = order_at(studio)
+
+      batch_ids = PrintingService.print_orders([stage_order.id, studio_order.id])
+
+      expect(batch_ids.size).to eq(2)
+      expect(jobs_by_handle).to eq('main_box_office' => [stage_order.id], 'second_counter' => [studio_order.id])
+    end
+
+    it 'passes the stored handle of a venue whose printer this environment does not define' do
+      order = order_at(FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk'))
+
+      PrintingService.print_orders([order.id])
+
+      expect(jobs_by_handle).to eq('lobby_kiosk' => [order.id])
+    end
+
     it 'puts an order id that matches no order in the nil group' do
-      main = order_at(main_building)
+      main = order_at(main_stage)
       missing_id = TicketOrder.maximum(:id).to_i + 1000
 
       PrintingService.print_orders([main.id, missing_id])
@@ -171,7 +191,7 @@ RSpec.describe PrintingService, type: :service do
     end
 
     it 'returns one batch id String from print_order' do
-      batch_id = PrintingService.print_order(order_at(second_building).id)
+      batch_id = PrintingService.print_order(order_at(second_stage).id)
 
       expect(batch_id).to be_a(String)
       expect(enqueued.size).to eq(1)
@@ -179,7 +199,7 @@ RSpec.describe PrintingService, type: :service do
     end
 
     it 'returns one batch id String from reprint_order' do
-      batch_id = PrintingService.reprint_order(order_at(second_building).id)
+      batch_id = PrintingService.reprint_order(order_at(second_stage).id)
 
       expect(batch_id).to be_a(String)
       expect(batch_id).to start_with('REPRINT_')

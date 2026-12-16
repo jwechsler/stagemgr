@@ -30,8 +30,17 @@ Every venue belongs to one [location](locations.md) -- the building it is in. Se
 | **Name** | Yes | The venue name as it will appear in production setup and on the public website |
 | **Location** | Yes | The building the venue is in. Create the location first under **Options > Locations** if it is not listed. |
 | **Ordinal Sort** | Yes | A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first. |
+| **Ticket printer** | No | The box office whose printer prints this venue's tickets. See [Ticket Printer](#ticket-printer). |
 
 4. Click **Create Venue**
+
+## Ticket Printer
+
+A venue's **Ticket printer** chooses the box office its tickets print at: a place with a machine running the ticket printing service. Orders for shows in the venue print there, whether from the batch print, **Fulfill selected** or one order at a time. **Default printer** (the setting when none is chosen) uses the main ticket printer.
+
+The setting belongs to the venue, not its location, so two venues in one building can print at different box offices.
+
+The field appears only when printers are named in the ticket printing setup, or when the venue already has one. A printer the setup does not name here is listed as "(not configured here — prints to the default)": its tickets print on the default printer, and the setting is kept when you save. The venue page shows the ticket printer under the location.
 
 ## Visit Information Patrons Receive
 
@@ -49,7 +58,7 @@ See [Seat Maps](seat-maps.md) for instructions on creating seat maps.
 
 ## Editing and Deleting Venues
 
-From the **Options > Venues** list, use the **Edit** link to modify a venue's name, location or sort order. Use **Destroy** to remove a venue.
+From the **Options > Venues** list, use the **Edit** link to modify a venue's name, location, sort order or ticket printer. Use **Destroy** to remove a venue.
 
 !!! warning
     Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.

@@ -1,7 +1,7 @@
 class PrintingService
   class << self
     # Unified printing method that wraps all printing operations in batches.
-    # The orders are split by the printer at their show's location (see
+    # The orders are split by the printer of their show's venue (see
     # TicketPrinters.for), one batch and one PrintBatchJob per printer, so no
     # batch ever mixes two printers. The job gets the printer's handle, never
     # its URL: Resque arguments are stored in Redis and the URL carries the
@@ -40,16 +40,16 @@ class PrintingService
     private
 
     # { handle => [order_id, ...] } in first-seen order, from one query. The
-    # handle is the location's raw ticket_printer (nil when unassigned or when
-    # any link from order to location is missing), not the resolved printer.
+    # handle is the venue's raw ticket_printer (nil when unassigned or when
+    # any link from order to venue is missing), not the resolved printer.
     # An id that matches no TicketOrder lands in the nil group, where the job
     # logs it as failed.
     def group_by_printer_handle(order_ids)
       return {} if order_ids.empty?
 
       handles = TicketOrder.where(id: order_ids)
-                           .left_joins(performance: { production: { venue: :location } })
-                           .pluck('orders.id', 'locations.ticket_printer')
+                           .left_joins(performance: { production: :venue })
+                           .pluck('orders.id', 'venues.ticket_printer')
                            .to_h
       order_ids.group_by { |order_id| handles[order_id.to_i] }
     end

@@ -427,7 +427,7 @@ RSpec.describe Setup::Doctor do
 
     it 'is happy with named printers whose handles all resolve' do
       Rails.configuration.x.tktprint = named_printers_config
-      FactoryBot.create(:location, name: 'Main Building', ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'main_box_office')
 
       doctor.send(:check_ticket_printers)
 
@@ -445,18 +445,33 @@ RSpec.describe Setup::Doctor do
       expect(doctor).to be_healthy
     end
 
-    it 'warns, naming the handle and the locations that store it, when a handle is not defined' do
+    it 'warns, naming the handle and the venues that store it, when a handle is not defined' do
       Rails.configuration.x.tktprint = named_printers_config
-      FactoryBot.create(:location, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
-      FactoryBot.create(:location, name: 'Main Building', ticket_printer: 'lobby_kiosk')
-      FactoryBot.create(:location, name: 'Side Hall', ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'lobby_kiosk')
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'main_box_office')
 
       doctor.send(:check_ticket_printers)
 
-      expect(output.string).to include('warn', "ticket printer 'lobby_kiosk' is not defined",
-                                       'Main Building, Studio Annex will print on the default printer')
+      expect(output.string).to include(
+        'warn',
+        "ticket printer 'lobby_kiosk' is not defined in config/ticket_print.yml — " \
+        'venues Main Stage, Studio Annex will print on the default printer'
+      )
       expect(output.string).not_to include('Side Hall', 'ticket printers: 2 named')
       expect(doctor).to be_healthy
+    end
+
+    it 'says venue, singular, when one venue stores an undefined handle' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        "ticket printer 'lobby_kiosk' is not defined in config/ticket_print.yml — " \
+        'venue Studio Annex will print on the default printer'
+      )
     end
 
     it 'warns about a named printer with no service when there is no default service' do

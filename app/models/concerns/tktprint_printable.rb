@@ -41,8 +41,8 @@ module TktprintPrintable
   # sends to, so it can be reprinted by id. Services are compared by resolved
   # URL, not handle: the default printer and a named printer that shares its
   # service are the same tktprint. An id from any other service means nothing
-  # there (the location's printer changed, or the order was exchanged to
-  # another building), so the order is sent fresh instead.
+  # there (the venue's printer changed, or the order was exchanged to
+  # another venue), so the order is sent fresh instead.
   def reprint_on?(printer)
     return false if print_order_id.blank?
 

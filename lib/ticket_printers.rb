@@ -58,12 +58,23 @@ module TicketPrinters
     all.find { |p| p.handle == handle.to_s }
   end
 
-  # The printer at the building where the order's show plays: its
-  # performance's production's venue's location. Any missing link along the
-  # way gives the default printer.
+  # The printer of the venue where the order's show plays: its performance's
+  # production's venue. Any missing link along the way gives the default
+  # printer.
   def for(order)
-    location = %i[performance production venue location].reduce(order) { |record, link| record&.public_send(link) }
-    find(location&.ticket_printer)
+    venue = %i[performance production venue].reduce(order) { |record, link| record&.public_send(link) }
+    find(venue&.ticket_printer)
+  end
+
+  # The venues whose tickets print on printer (a Printer from `all` or
+  # `default`), as a Venue relation. A named printer has the venues storing
+  # its handle. The default printer has the venues with no handle and those
+  # whose handle this environment does not define, since `find` sends those
+  # to the default printer too.
+  def venues_for(printer)
+    return Venue.where(ticket_printer: printer.handle) if printer.handle.present?
+
+    Venue.where(ticket_printer: nil).or(Venue.where.not(ticket_printer: all.map(&:handle)))
   end
 
   def configured?

@@ -80,6 +80,6 @@ class Admin::LocationsController < Admin::ApplicationController
 
   def location_params
     params.require(:location).permit(:name, :street_address, :city_state_zip, :pickup_point,
-                                     :pickup_window_text, :doors_open_minutes_before, :home, :ticket_printer)
+                                     :pickup_window_text, :doors_open_minutes_before, :home)
   end
 end

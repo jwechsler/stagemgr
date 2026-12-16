@@ -52,33 +52,6 @@ RSpec.describe Location, type: :model do
       expect(location.errors[:doors_open_minutes_before]).to be_present
     end
 
-    it 'saves a blank ticket printer as nil' do
-      location = FactoryBot.create(:location, ticket_printer: '')
-
-      expect(location.reload.ticket_printer).to be_nil
-    end
-
-    it 'saves a whitespace-only ticket printer as nil' do
-      location = FactoryBot.create(:location, ticket_printer: "  \t ")
-
-      expect(location.reload.ticket_printer).to be_nil
-    end
-
-    it 'keeps a ticket printer handle stripped of surrounding whitespace' do
-      location = FactoryBot.create(:location, ticket_printer: ' second_counter ')
-
-      expect(location.reload.ticket_printer).to eq('second_counter')
-    end
-
-    it 'accepts and saves a ticket printer handle the config does not define' do
-      Rails.configuration.x.tktprint = { 'service' => 'http://tktprint.test:3000', 'printers' => {} }
-      location = FactoryBot.build(:location, ticket_printer: 'not_in_this_config')
-
-      expect(location).to be_valid
-      location.save!
-      expect(location.reload.ticket_printer).to eq('not_in_this_config')
-    end
-
     it 'lets the home location itself be saved again' do
       home = FactoryBot.create(:location, home: true)
       home.name = 'Renamed'

@@ -16,10 +16,6 @@
         %br
       %b Tickets wait at:
       = @location.pickup_point
-      - if show_ticket_printer_setting?(@location)
-        %br
-        %b Ticket printer:
-        = ticket_printer_label(@location)
       - if @location.doors_open_minutes_before.present?
         %br
         %b Doors open:

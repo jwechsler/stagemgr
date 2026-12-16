@@ -49,9 +49,11 @@ production:
       service: "https://stagemgr:CHANGE_ME@second-counter.example.org"
 ```
 
-- Each key is a **handle**, stored on a location as its **Ticket printer**
-  (Admin → Locations). An order prints on the printer of the location where its
-  show plays.
+- Each key is a **handle**, stored on a venue as its **Ticket printer**
+  (`venues.ticket_printer`, set under Admin → Venues). An order prints on the
+  printer of the venue where its show plays. A printer stands for a box office:
+  a place with a machine running tktprint. Two venues in one building can name
+  different printers.
 - `label` is what the admin shows; `service` is optional and defaults to the
   top-level `service:`.
 - A blank handle, or one this environment's file does not define, prints on the
@@ -60,13 +62,14 @@ production:
   share the one local tktprint so such a copy still prints to the virtual printer.
 - Malformed entries are ignored with a logged warning and fall back to the default.
 
-Keep a handle the same in every environment and do not rename one a location
-already stores; the location would fall back to the default printer.
+Keep a handle the same in every environment and do not rename one a venue
+already stores; the venue would fall back to the default printer.
 
 `setup:doctor` warns for:
 
-- each handle stored on a location that this environment does not define
-  (naming the locations);
+- each handle stored on a venue that this environment does not define, naming
+  the venues, e.g. `ticket printer 'x' is not defined in config/ticket_print.yml
+  — venue A will print on the default printer`;
 - each named printer with no service of its own and no default;
 - a service that still contains the example file's `CHANGE_ME` password;
 - a `printers:` block or entry that is not a mapping, which is ignored.

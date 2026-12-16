@@ -28,4 +28,56 @@ RSpec.describe Admin::ReportsHelper do
       FileUtils.rm_f(path)
     end
   end
+
+  describe '#ticket_printer_options' do
+    let(:service) { 'http://user:secret@tktprint.test:3000' }
+
+    context 'with named printers' do
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => service,
+          'printers' => { 'second_counter' => { 'label' => 'Second Counter' },
+                          'main_box_office' => { 'label' => 'Main Box Office' } }
+        }
+      end
+
+      it 'lists the named printers in file order and no default when every venue has a named printer' do
+        FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+        FactoryBot.create(:venue, ticket_printer: 'second_counter')
+
+        expect(helper.ticket_printer_options).to eq(
+          [['Second Counter', 'second_counter'], ['Main Box Office', 'main_box_office']]
+        )
+      end
+
+      it 'appends the default printer with a blank handle when a venue has no handle' do
+        FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+        FactoryBot.create(:venue, ticket_printer: nil)
+
+        expect(helper.ticket_printer_options).to eq(
+          [['Second Counter', 'second_counter'], ['Main Box Office', 'main_box_office'], ['Default printer', '']]
+        )
+      end
+
+      it 'appends the default printer when a venue stores a handle this environment does not define' do
+        FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk')
+
+        expect(helper.ticket_printer_options.last).to eq(['Default printer', ''])
+      end
+
+      it 'lists only the named printers when there are no venues' do
+        expect(helper.ticket_printer_options.map(&:last)).to eq(%w[second_counter main_box_office])
+      end
+    end
+
+    context 'with no named printers' do
+      before { Rails.configuration.x.tktprint = { 'service' => service } }
+
+      it 'offers only the default printer when a venue exists' do
+        FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk')
+
+        expect(helper.ticket_printer_options).to eq([['Default printer', '']])
+      end
+    end
+  end
 end

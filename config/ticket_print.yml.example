@@ -3,15 +3,15 @@
 # tktprint's start-printer.sh. Username and password must match an entry in tktprint's
 # config/authorization.yml.
 #
-# printers: (optional, per environment) names the printers at each building.
-#   - Each key is a handle, stored on a location (Admin → Locations → Ticket printer).
-#     Tickets print on the printer of the location where the show plays.
+# printers: (optional, per environment) names the printers, one per box office.
+#   - Each key is a handle; a venue stores a handle (Admin → Venues → Ticket printer).
+#     Tickets print on the printer of the venue where the show plays.
 #   - label: what the admin shows for the printer.
 #   - service: optional; defaults to the top-level service: of the same environment.
-#   - A location with no handle, or a handle this file does not define, prints on
+#   - A venue with no handle, or a handle this file does not define, prints on
 #     the default printer (the top-level service:).
-#   - Keep a handle the same in every environment, and never rename one a location
-#     already stores: the location would fall back to the default printer.
+#   - Keep a handle the same in every environment, and never rename one a venue
+#     already stores: the venue would fall back to the default printer.
 #   - After editing, run `rake setup:doctor`: it lists stored handles this file does
 #     not define, printers with no service, and services still set to CHANGE_ME.
 development:
@@ -19,7 +19,7 @@ development:
   # Running stagemgr outside Docker: http://stagemgr:CHANGE_ME@localhost:3000
   service: "http://stagemgr:CHANGE_ME@tktprint_web:3000"
   # Every named printer can share the one local tktprint, so a copy of production
-  # data (whose locations store production handles) still prints to the virtual printer.
+  # data (whose venues store production handles) still prints to the virtual printer.
   # printers:
   #   main_box_office:
   #     label: "Main Box Office"

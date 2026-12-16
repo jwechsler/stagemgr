@@ -12,7 +12,6 @@ A **location** is a physical building. Each [venue](venues.md) -- a room or stag
 - The street address
 - Where tickets wait for pickup
 - When the pickup window opens and when doors open
-- Which ticket printer its tickets print on
 - The **visit information blocks** sent to patrons with their tickets
 
 ### The Home Location
@@ -35,14 +34,13 @@ A venue at any other location counts as **external**. On the public now-playing 
 | **Pickup point** | Yes | Where tickets wait, as it reads in "Your tickets will be waiting at the ___". Defaults to "box office". |
 | **Pickup window** | No | When tickets can be collected, e.g. "ninety minutes before curtain". Left blank, the sentence is omitted. |
 | **Doors open (minutes before curtain)** | No | A whole number of minutes. Used by the built-in seating and admission block. |
-| **Ticket printer** | No | The printer this building's tickets print on. **Default printer** uses the main ticket printer. Shown only when printers are named in the ticket printing setup, or when the location already has one. A printer the setup does not name here is listed as "(not configured here — prints to the default)" and is kept when you save. |
 | **This is our own building** | No | Marks the home location. Exactly one location has it. Ticking it on another location and saving moves home there; it cannot simply be cleared on the current home location. |
 
 4. Click **Create Location**
 
 Locations cannot be deleted. To stop using one, move its venues to another location.
 
-The location page shows the address, pickup details, ticket printer, the venues at the location, and its visit information blocks. Click **Edit location** to change the fields.
+The location page shows the address, pickup details, the venues at the location, and its visit information blocks. Click **Edit location** to change the fields.
 
 ## Visit Information Blocks
 
