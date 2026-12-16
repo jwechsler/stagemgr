@@ -229,6 +229,20 @@ RSpec.describe Admin::VenuesController, type: :controller do
       expect(row['location']).to include(admin_location_path(location))
     end
 
+    it 'names each venue box office: its printer label, or the default printer' do
+      Rails.configuration.x.tktprint = {
+        'service' => 'http://user:secret@tktprint.test:3000',
+        'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } }
+      }
+      stage.update!(ticket_printer: 'main_box_office')
+
+      get :index, format: :json, params: datatable_row_id_params(%w[name location box_office actions])
+
+      rows = response.parsed_body['data'].to_h { |data| [data['name'], data['box_office']] }
+      expect(rows.find { |name, _| name.include?('Stage Two') }.last).to eq('Main Box Office')
+      expect(rows.find { |name, _| name.include?('Studio One') }.last).to eq('Default printer')
+    end
+
     it 'finds venues by their location name in the search box' do
       annex = FactoryBot.create(:location, name: 'Annex')
       FactoryBot.create(:venue, name: 'Annex Room', location: annex)
