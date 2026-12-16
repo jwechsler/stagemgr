@@ -51,7 +51,17 @@
               %li= link_to('Festivals', admin_festivals_path)
             -if can? :read, FileStore 
               %li= link_to "Import data", admin_imports_path
-            - if (can? :edit, User) || (can? :edit, SpecialFeature) || (can? :edit, DefaultTicketClass) || (can? :edit, ResourcedTicketClass) || (can? :edit, PaymentType) || (can? :read, FileStore) || (can? :edit, Venue) || (can? :manage, :lgl_sync)
+            - if can?(:edit, Location) || can?(:edit, Venue) || can?(:read, ScannerDevice)
+              %li
+                %li.menu-text Building
+                %ul.nested.vertical.menu
+                  - if can? :edit, Location
+                    %li= link_to('Locations', admin_locations_path)
+                  - if can? :edit, Venue
+                    %li= link_to('Venues', admin_venues_path)
+                  - if can? :read, ScannerDevice
+                    %li= link_to('Scanner devices', admin_scanner_devices_path)
+            - if (can? :edit, User) || (can? :edit, SpecialFeature) || (can? :edit, DefaultTicketClass) || (can? :edit, ResourcedTicketClass) || (can? :edit, PaymentType) || (can? :read, FileStore) || (can? :manage, :lgl_sync) || (can? :edit, ServiceItemTemplate)
               %li
                 %li.menu-text System Config
                 %ul.nested.vertical.menu
@@ -72,12 +82,6 @@
                       =link_to "Manage Payment Types", admin_payment_types_path
                   - if Lgl.enabled? && can?(:manage, :lgl_sync)
                     %li= link_to('LGL Sync', admin_lgl_sync_path)
-                  - if can? :edit, Location
-                    %li= link_to('Locations', admin_locations_path)
-                  - if can? :read, ScannerDevice
-                    %li= link_to('Scanner devices', admin_scanner_devices_path)
-                  - if (can? :edit, Venue) then
-                    %li= link_to('Venues', admin_venues_path)
                   - if (can? :edit, ServiceItemTemplate) then
                     %li= link_to('Service Items', admin_service_item_templates_path)
                   - if can? :read, FileStore

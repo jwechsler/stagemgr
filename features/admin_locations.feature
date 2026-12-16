@@ -11,12 +11,14 @@ Feature: Administer locations and their visit information
       And I am logged in
       And I go to the home page
      Then "Locations" should link to "the admin locations page"
+      And I should see "Building"
 
   Scenario: Theater users get no 'Locations' menu link
     Given I am a theater user
       And I am logged in
       And I go to the home page
      Then I should not see a "Locations" link
+      And I should not see "Building"
 
   Scenario: Box office users can create a location
     Given I am a box office user
