@@ -61,6 +61,12 @@ production:
   production data keeps its settings; in development every named printer can
   share the one local tktprint so such a copy still prints to the virtual printer.
 - Malformed entries are ignored with a logged warning and fall back to the default.
+- A printer whose service resolves to blank prints nothing. The Print Tickets
+  report queues a labels CSV for its venues on the report queue
+  (`TicketLabelsExport`) in place of a print job, and sends `PrintBatchJob`
+  only the orders with nothing to print, to fulfill them; the rest stay
+  Processed. Leave the top-level `service:` blank and give services
+  only to named printers to run some venues from the list alone.
 
 Keep a handle the same in every environment and do not rename one a venue
 already stores; the venue would fall back to the default printer.
@@ -70,7 +76,9 @@ already stores; the venue would fall back to the default printer.
 - each handle stored on a venue that this environment does not define, naming
   the venues, e.g. `ticket printer 'x' is not defined in config/ticket_print.yml
   — venue A will print on the default printer`;
-- each named printer with no service of its own and no default;
+- each named printer with no service of its own and no default, and the
+  default printer when it has no service and venues use it: Print Tickets
+  queues a labels CSV report for those venues instead of printing;
 - a service that still contains the example file's `CHANGE_ME` password;
 - a `printers:` block or entry that is not a mapping, which is ignored.
 

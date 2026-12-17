@@ -28,6 +28,7 @@ module Setup
 
     # The password the tracked config/ticket_print.yml.example ships with.
     PRINT_SERVICE_PLACEHOLDER = 'CHANGE_ME'
+    CSV_INSTEAD_OF_PRINTING = 'Print Tickets queues a labels CSV report for its venues instead of printing'
 
     def initialize(out: $stdout)
       @out = out
@@ -281,7 +282,8 @@ module Setup
     def check_ticket_printers
       printers = TicketPrinters.all
       warnings = malformed_printer_warnings + placeholder_printer_warnings(printers) +
-                 undefined_printer_warnings + unconfigured_printer_warnings(printers)
+                 undefined_printer_warnings + unconfigured_printer_warnings(printers) +
+                 unconfigured_default_warnings
       warnings.each { |message| record WARN, message }
       record OK, ticket_printers_summary(printers) if warnings.empty?
     rescue StandardError => e
@@ -314,8 +316,21 @@ module Setup
     def unconfigured_printer_warnings(printers)
       printers.reject(&:configured?).map do |printer|
         "ticket printer '#{printer.handle}' (#{printer.label}) has no service and there is no default " \
-          'service in config/ticket_print.yml — its tickets cannot print'
+          "service in config/ticket_print.yml — #{CSV_INSTEAD_OF_PRINTING}"
       end
+    end
+
+    # Venues on the default printer when it has no service. Working from the
+    # labels CSV is a legitimate setup, so this is a reminder, not an error.
+    def unconfigured_default_warnings
+      default = TicketPrinters.default
+      return [] if default.configured?
+
+      count = TicketPrinters.venues_for(default).count
+      return [] if count.zero?
+
+      ["#{count} #{'venue'.pluralize(count)} #{count == 1 ? 'uses' : 'use'} the default ticket printer, which has no service in " \
+       "config/ticket_print.yml — #{CSV_INSTEAD_OF_PRINTING}"]
     end
 
     def ticket_printers_summary(printers)

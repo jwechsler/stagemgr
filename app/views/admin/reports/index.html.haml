@@ -328,7 +328,7 @@
             = submit_tag "Show", :class=>'tiny button postfix'
             = submit_tag "Download", :name=>'download_csv', :class=>'tiny button postfix'
 
-- if can?(:fulfill, TicketOrder) && TicketPrinters.configured?
+- if can?(:fulfill, TicketOrder)
   .grid-x.grid-padding-x
     .small-12.cell
       &nbsp;  
@@ -338,6 +338,8 @@
       %span.help_text
         Print all unfulfilled tickets for one ticket printer through the specified date.
         Digital ticket orders are not printed; they are fulfilled by scanning at the door.
+        A printer with no print service produces the list as a CSV report instead;
+        Download produces that report for any printer without printing.
     .small-8.cell
       - printer_options = ticket_printer_options
       = form_tag(fulfill_tickets_admin_reports_path, method: 'post') do
@@ -356,6 +358,7 @@
               = text_field_tag(:through_day, Date.current, class: 'date_picker')
           .small-4.cell
             = submit_tag "Print", data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
+            = submit_tag "Download", name: 'download_csv', class: 'tiny button postfix'
 
 - if can? :reconciliation_reports, Report then
   .grid-x.grid-padding-x

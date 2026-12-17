@@ -42,6 +42,15 @@ The Print Tickets report's **Ticket printer** pick list holds the printers defin
 
 ---
 
+## Getting the List as a File
+
+The same list of orders is available as a spreadsheet file, `ticket_labels.csv`, with one row per order: the name the tickets are held under, the performance, the tickets, the order number and the patron's profile.
+
+- **Download** queues the file for the chosen printer and date without printing anything. Like other queued reports, it is generated in the background and you are notified when it is ready to download. The orders stay in Processed status, so the list can be requested again. Use it when a printer is down, or to check the list before printing.
+- **Print** on a printer that has no print service queues the same file in place of a print job. Such a printer is marked **(CSV download)** in the pick list. A venue that works from a check-in list and prints no tickets runs this way all the time.
+
+---
+
 ## Using the Print Date Selector
 
 The print date selector determines which performances are included in the batch print job:
@@ -135,7 +144,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
     If the printer is offline or disconnected, print jobs will queue but not produce physical tickets. Check the printer connection if tickets are not appearing. The tktprint service status can be verified at its service URL.
 
 !!! note "Venues without a printer"
-    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets still need the printer.
+    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets are not printed and stay in Processed status; they appear in the [downloaded list](#getting-the-list-as-a-file).
 
 ---
 
@@ -143,7 +152,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
 
 | Issue | Solution |
 |-------|----------|
-| No tickets printing | Verify the printer is powered on and connected to the tktprint service |
+| No tickets printing | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of orders |
 | Missing orders in print batch | Check that orders are in Processed status and have not already been printed |
 | Wrong performance's tickets printed | Verify the print date selector was set to the correct date |
 | Partial print job | Check the tktprint service logs for errors; requeue the failed tickets |

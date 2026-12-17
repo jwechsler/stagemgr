@@ -10,6 +10,9 @@
 #   - service: optional; defaults to the top-level service: of the same environment.
 #   - A venue with no handle, or a handle this file does not define, prints on
 #     the default printer (the top-level service:).
+#   - A printer with no service prints nothing: the Print Tickets report queues
+#     a labels CSV for its venues instead. Leave the top-level service: blank and
+#     give services only to named printers to run some venues from that list.
 #   - Keep a handle the same in every environment, and never rename one a venue
 #     already stores: the venue would fall back to the default printer.
 #   - After editing, run `rake setup:doctor`: it lists stored handles this file does

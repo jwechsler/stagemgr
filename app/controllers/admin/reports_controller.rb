@@ -214,7 +214,12 @@ class Admin::ReportsController < Admin::ApplicationController
 
   # Prints one ticket printer's unfulfilled tickets at a time, never every
   # printer at once: a printer is a box office, and someone has to stand at it
-  # to watch the job.
+  # to watch the job. The Download button queues the ticket list as a report
+  # (TicketLabelsExport) for any printer without printing. A printer with no
+  # print service queues that report instead of printing, and only the orders
+  # with nothing to print go to PrintBatchJob to be fulfilled, so the attendee
+  # list is always obtainable (a printer that is down, a venue that works from
+  # a check-in list).
   def fulfill_tickets
     @through_day = params[:through_day].to_date
     printer = fulfill_printer
@@ -223,13 +228,23 @@ class Admin::ReportsController < Admin::ApplicationController
       return redirect_to admin_reports_path
     end
 
-    @headers, @report_data = build_fulfill_labels(@through_day, printer)
-    if TicketPrinters.configured?
-      flash[:notice] = "Tickets through #{@through_day.to_formatted_s(:numeric_date)} sent to #{printer.label}"
-      redirect_to admin_reports_path
+    order_ids = TicketLabelsReport.order_ids(@through_day, printer)
+    through = @through_day.to_formatted_s(:numeric_date)
+    if order_ids.empty?
+      flash[:notice] = "No unfulfilled tickets for #{printer.label} through #{through}"
+    elsif params[:download_csv].present?
+      queue_ticket_labels(order_ids)
+      flash[:notice] = "Your ticket list for #{printer.label} through #{through} #{ticket_labels_queued_text}"
+    elsif printer.configured?
+      queue_bulk_printing(order_ids)
+      flash[:notice] = "Tickets through #{through} sent to #{printer.label}"
     else
-      send_report_as_csv('ticket_labels', @headers, @report_data)
+      queue_ticket_labels(order_ids)
+      queue_bulk_printing(ids_with_nothing_to_print(order_ids))
+      flash[:notice] = "#{printer.label} has no print service. " \
+                       "Your ticket list through #{through} #{ticket_labels_queued_text}"
     end
+    redirect_to admin_reports_path
   end
 
   def production_sales_by_performance
@@ -431,71 +446,28 @@ class Admin::ReportsController < Admin::ApplicationController
     TicketPrinters.named(params[:printer])
   end
 
-  # Only orders whose venue routes to printer (TicketPrinters.venues_for).
-  def build_fulfill_labels(through_date, printer)
-    orders = TicketOrder.joins(:performance).joins(performance: :production).joins(:address).includes(:ticket_line_items).where(
-      "orders.status = ? and performances.status = 'Active' and performances.performance_date <= ? and performances.performance_date > ? and productions.status in (?)",
-      Order::PROCESSED, through_date, through_date - 1.day, Production.visible_statuses
-    ).where(digital_ticket: false)
-                        .where(productions: { venue_id: TicketPrinters.venues_for(printer).select(:id) })
-                        .order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
+  # The Print Tickets report's list goes to the report queue like any other
+  # export. Ids and the user id only: never the printer or its service URL.
+  def queue_ticket_labels(order_ids)
+    Resque.enqueue(TicketLabelsExport, order_ids, current_user.id)
+  end
 
-    orders = orders.sort_by do |o|
-      [o.performance.performance_code,
-       (o.hold_under.blank? ? o.address.last_name : Address.parse_name(o.hold_under).last).downcase]
-    end
-    report = []
-    headers = %i[reserved_under performance_code tickets order_id profile member_id first_time
-                 last_24_months donor]
-    order_ids_to_fulfill = []
+  def ticket_labels_queued_text
+    "is queued for generation. You'll receive notification when the process is complete."
+  end
 
-    orders.each do |o|
-      next unless o.contains_tickets?
+  def queue_bulk_printing(order_ids)
+    return if order_ids.empty?
 
-      logger.info("Queueing order #{o.id} for fulfillment")
-      is_donor = o.address.is_donor?
+    batch_ids = PrintingService.print_orders(order_ids, batch_type: :bulk)
+    logger.info("Queued #{order_ids.length} orders for printing in batch #{batch_ids.join(', ')}")
+  end
 
-      last24 = o.address.performances_attended(2.years.ago)
-      member_id = if !o.membership_payments.empty?
-                    o.membership_payments.to_a.map do |mp|
-                      mp.membership.member_code
-                    end.join(',') + ' '
-                  else
-                    ''
-                  end
-      attendance_code = member_id
-      attendance_code += o.address.first_time_paying?(o) ? 'N' : 'R'
-      #          attendance_code += ("%03d" % last24).reverse
-      attendance_code += 'A' if is_donor
-      if o.hold_under.blank?
-        ticket_name = o.address.last_name.to_s + (o.address.last_name.blank? || o.address.first_name.blank? ? '' : ', ') + (o.address.first_name.blank? ? '' : o.address.first_name.first)
-      else
-        # parse_name returns [full_name, first, middle, last].
-        _, f_name, _, l_name = Address.parse_name(o.hold_under)
-        ticket_name = l_name.to_s + (l_name.blank? || f_name.blank? ? '' : ', ') + (f_name.blank? ? '' : f_name.first)
-      end
-
-      report << { reserved_under: ticket_name,
-                  performance_code: o.performance.performance_code,
-                  tickets: o.ticket_detail_description,
-                  profile: attendance_code,
-                  order_id: o.id,
-                  member_id: member_id,
-                  first_time: o.address.first_time_paying?(o),
-                  last_24_months: last24,
-                  donor: is_donor }
-
-      # Collect order IDs for batch printing
-      order_ids_to_fulfill << o.id
-    end
-
-    # Queue all orders for batch printing instead of synchronous transition
-    unless order_ids_to_fulfill.empty?
-      batch_ids = PrintingService.print_orders(order_ids_to_fulfill, batch_type: :bulk)
-      logger.info("Queued #{order_ids_to_fulfill.length} orders for printing in batch #{batch_ids.join(', ')}")
-    end
-
-    [headers, report]
+  # The orders, in the given order, that have no printable tickets: PrintBatchJob
+  # fulfills these without contacting a print service.
+  def ids_with_nothing_to_print(order_ids)
+    printable_ids = TicketOrder.where(id: order_ids).select(&:contains_printable_tickets?).map(&:id)
+    order_ids - printable_ids
   end
 
   def build_production_sales_by_performance(productions, include_classes = true, perfs = nil)

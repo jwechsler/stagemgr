@@ -79,5 +79,25 @@ RSpec.describe Admin::ReportsHelper do
         expect(helper.ticket_printer_options).to eq([['Default printer', '']])
       end
     end
+
+    # Choosing a printer with no service downloads the labels CSV.
+    context 'with printers that have no service' do
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => '',
+          'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' },
+                          'second_counter' => { 'label' => 'Second Counter', 'service' => service } }
+        }
+      end
+
+      it 'marks only the printers without a service as CSV download' do
+        FactoryBot.create(:venue, ticket_printer: nil)
+
+        expect(helper.ticket_printer_options).to eq(
+          [['Main Box Office (CSV download)', 'main_box_office'], ['Second Counter', 'second_counter'],
+           ['Default printer (CSV download)', '']]
+        )
+      end
+    end
   end
 end

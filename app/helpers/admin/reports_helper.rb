@@ -6,12 +6,17 @@ module Admin::ReportsHelper
 
   # [label, handle] options for the Print Tickets printer picker: every named
   # printer in file order, then the default printer (handle '') only when some
-  # venue prints on it.
+  # venue prints on it. A printer with no service says so, since choosing it
+  # downloads the labels CSV.
   def ticket_printer_options
-    options = TicketPrinters.all.map { |printer| [printer.label, printer.handle] }
+    options = TicketPrinters.all.map { |printer| [ticket_printer_option_label(printer), printer.handle] }
     default = TicketPrinters.default
-    options << [default.label, ''] if TicketPrinters.venues_for(default).exists?
+    options << [ticket_printer_option_label(default), ''] if TicketPrinters.venues_for(default).exists?
     options
+  end
+
+  def ticket_printer_option_label(printer)
+    printer.configured? ? printer.label : "#{printer.label} (CSV download)"
   end
 
   def select_week_of

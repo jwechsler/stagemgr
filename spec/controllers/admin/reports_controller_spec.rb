@@ -71,26 +71,6 @@ RSpec.describe Admin::ReportsController, type: :controller do
     end
   end
 
-  describe '#build_fulfill_labels' do
-    let!(:order) { FactoryBot.create(:ticket_order, :for_a_single_ticket) }
-    let(:through_date) { order.performance.performance_date }
-
-    before do
-      order.update!(status: Order::PROCESSED, hold_under: 'Kathleen (Kate) Early')
-      allow(PrintingService).to receive(:print_orders).and_return(['BATCH-X'])
-    end
-
-    it 'includes the hold-under last name in reserved_under' do
-      # Regression: the old 4-element destructure of Address.parse_name left
-      # l_name nil, so hold-under rows printed as "K" instead of "Early, K".
-      _headers, report = controller.send(:build_fulfill_labels, through_date, TicketPrinters.default)
-
-      row = report.find { |r| r[:order_id] == order.id }
-      expect(row).to be_present
-      expect(row[:reserved_under]).to eq('Early, K')
-    end
-  end
-
   # Digital ticket orders are fulfilled by a door scan, never by the print run.
   describe 'POST #fulfill_tickets with a digital ticket order' do
     let!(:pickup) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
@@ -106,12 +86,13 @@ RSpec.describe Admin::ReportsController, type: :controller do
 
     before do
       allow(PrintingService).to receive(:print_orders).and_return(['BATCH-P'])
+      allow(Resque).to receive(:enqueue)
       expect(digital.reload).to be_digital_ticket
       expect([pickup.reload.status, digital.status]).to all(eq(Order::PROCESSED))
     end
 
     it 'sends only the pickup order to the printer' do
-      allow(Rails.configuration.x).to receive(:tktprint).and_return('service' => 'http://tktprint.test')
+      Rails.configuration.x.tktprint = { 'service' => 'http://tktprint.test' }
 
       post :fulfill_tickets, params: { through_day: through_day.to_s }
 
@@ -119,12 +100,12 @@ RSpec.describe Admin::ReportsController, type: :controller do
       expect(response).to redirect_to(admin_reports_path)
     end
 
-    it 'lists only the pickup order in the labels CSV when tktprint is not configured' do
-      allow(Rails.configuration.x).to receive(:tktprint).and_return('service' => '')
+    it 'queues only the pickup order in the ticket list when the printer has no service' do
+      Rails.configuration.x.tktprint = { 'service' => '' }
+
       post :fulfill_tickets, params: { through_day: through_day.to_s }
 
-      order_ids = CSV.parse(response.body, headers: true).map { |row| row['order_id'].to_i }
-      expect(order_ids).to eq([pickup.id])
+      expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [pickup.id], admin_user.id).once
     end
   end
 
@@ -140,6 +121,8 @@ RSpec.describe Admin::ReportsController, type: :controller do
     let!(:annex_order) { processed_order_at(annex_room) }
     let!(:kiosk_order) { processed_order_at(kiosk_room) }
     let(:through_day) { main_order.performance.performance_date }
+    let(:through) { through_day.strftime('%m/%d/%Y') }
+    let(:queued_text) { "is queued for generation. You'll receive notification when the process is complete." }
 
     def processed_order_at(venue)
       production = FactoryBot.create(:production, venue: venue)
@@ -147,57 +130,159 @@ RSpec.describe Admin::ReportsController, type: :controller do
       FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, performance: performance)
     end
 
-    before do
+    def configure_printers(default_service:)
       Rails.configuration.x.tktprint = {
-        'service' => 'http://tktprint.test:3000',
+        'service' => default_service,
         'printers' => {
           'main_box_office' => { 'label' => 'Main Box Office' },
           'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://counter:pw@second.test' }
         }
       }
+    end
+
+    before do
+      configure_printers(default_service: 'http://tktprint.test:3000')
       allow(PrintingService).to receive(:print_orders).and_return(['BATCH-L'])
+      allow(Resque).to receive(:enqueue)
       orders = [main_order, studio_order, annex_order, kiosk_order].map(&:reload)
       expect(orders.map(&:status)).to all(eq(Order::PROCESSED))
       expect(orders.map { |order| order.performance.performance_date }.uniq).to eq([through_day])
     end
 
-    it "passes only the chosen named printer's venue orders to the printer" do
-      post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
+    context 'when Print is pressed for a printer with a print service' do
+      it "passes only the chosen named printer's venue orders to the printer" do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
 
-      expect(PrintingService).to have_received(:print_orders).with([studio_order.id], batch_type: :bulk).once
-      expect(response).to redirect_to(admin_reports_path)
+        expect(PrintingService).to have_received(:print_orders).with([studio_order.id], batch_type: :bulk).once
+        expect(response).to redirect_to(admin_reports_path)
+      end
+
+      it 'prints two venues in one location on different printers separately' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'main_box_office' }
+
+        expect(PrintingService).to have_received(:print_orders).with([main_order.id], batch_type: :bulk).once
+      end
+
+      it 'uses the default printer, with its no-handle and undefined-handle venues, when the printer is blank' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '' }
+
+        expect(PrintingService).to have_received(:print_orders)
+          .with(contain_exactly(annex_order.id, kiosk_order.id), batch_type: :bulk).once
+      end
+
+      it 'uses the default printer when no printer is given' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s }
+
+        expect(PrintingService).to have_received(:print_orders)
+          .with(contain_exactly(annex_order.id, kiosk_order.id), batch_type: :bulk).once
+      end
+
+      it 'does not queue the ticket list' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
+
+        expect(Resque).not_to have_received(:enqueue).with(TicketLabelsExport, any_args)
+      end
+
+      it 'names the date and the printer in the notice' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
+
+        expect(flash[:notice]).to eq("Tickets through #{through} sent to Second Counter")
+      end
+
+      it 'names the default printer in the notice for a blank printer' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '' }
+
+        expect(flash[:notice]).to eq("Tickets through #{through} sent to Default printer")
+      end
     end
 
-    it 'prints two venues in one location on different printers separately' do
-      post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'main_box_office' }
+    # A printer that is down, or a venue that works from a check-in list: the
+    # attendee list must still be obtainable.
+    context 'when Print is pressed for a printer with no print service' do
+      before { configure_printers(default_service: '') }
 
-      expect(PrintingService).to have_received(:print_orders).with([main_order.id], batch_type: :bulk).once
+      def post_default_printer
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '' }
+      end
+
+      it 'is the default printer while a named printer elsewhere has a service' do
+        expect(TicketPrinters.default).not_to be_configured
+        expect(TicketPrinters.named('second_counter')).to be_configured
+      end
+
+      it "queues the ticket list with the printer's order ids and the current user's id" do
+        post_default_printer
+
+        expect(Resque).to have_received(:enqueue)
+          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
+      end
+
+      it 'sends no order to the printer when every order has printable tickets' do
+        post_default_printer
+
+        expect(PrintingService).not_to have_received(:print_orders)
+      end
+
+      it 'sends only the orders with nothing to print to be fulfilled' do
+        streaming = processed_order_at(annex_room)
+        # A class of its own: factory classes are found by code (PASS is shared
+        # by every production), so updating the order's class would change the others too.
+        virtual_class = FactoryBot.create(:ticket_class, production: streaming.performance.production,
+                                                         class_code: 'STREAMTLR', admission: 'virtual')
+        streaming.ticket_line_items.update_all(ticket_class_id: virtual_class.id)
+        expect(streaming.reload.contains_tickets?).to be(true)
+        expect(streaming.contains_printable_tickets?).to be(false)
+        expect(annex_order.reload.contains_printable_tickets?).to be(true)
+
+        post_default_printer
+
+        expect(Resque).to have_received(:enqueue)
+          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id, streaming.id), admin_user.id)
+        expect(PrintingService).to have_received(:print_orders).with([streaming.id], batch_type: :bulk).once
+      end
+
+      it 'says the printer has no print service and redirects rather than sending a CSV' do
+        post_default_printer
+
+        expect(flash[:notice]).to eq("Default printer has no print service. Your ticket list through #{through} #{queued_text}")
+        expect(response).to redirect_to(admin_reports_path)
+        expect(response.media_type).not_to eq('text/csv')
+      end
     end
 
-    it 'uses the default printer, with its no-handle and undefined-handle venues, when the printer is blank' do
-      post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '' }
+    context 'when Download is pressed' do
+      def post_download
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter', download_csv: 'Download' }
+      end
 
-      expect(PrintingService).to have_received(:print_orders)
-        .with(contain_exactly(annex_order.id, kiosk_order.id), batch_type: :bulk).once
+      it 'queues the ticket list for a printer with a print service without printing' do
+        post_download
+
+        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [studio_order.id], admin_user.id).once
+        expect(PrintingService).not_to have_received(:print_orders)
+      end
+
+      it 'says the ticket list is queued and redirects' do
+        post_download
+
+        expect(flash[:notice]).to eq("Your ticket list for Second Counter through #{through} #{queued_text}")
+        expect(response).to redirect_to(admin_reports_path)
+      end
     end
 
-    it 'uses the default printer when no printer is given' do
-      post :fulfill_tickets, params: { through_day: through_day.to_s }
+    context 'when the printer has no unfulfilled tickets' do
+      before { studio_order.update_column(:status, Order::FULFILLED) }
 
-      expect(PrintingService).to have_received(:print_orders)
-        .with(contain_exactly(annex_order.id, kiosk_order.id), batch_type: :bulk).once
-    end
+      [{}, { download_csv: 'Download' }].each do |button|
+        it "queues nothing and says so (#{button.empty? ? 'Print' : 'Download'})" do
+          post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }.merge(button)
 
-    it 'names the date and the printer in the notice' do
-      post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
-
-      expect(flash[:notice]).to eq("Tickets through #{through_day.strftime('%m/%d/%Y')} sent to Second Counter")
-    end
-
-    it 'names the default printer in the notice for a blank printer' do
-      post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '' }
-
-      expect(flash[:notice]).to eq("Tickets through #{through_day.strftime('%m/%d/%Y')} sent to Default printer")
+          expect(Resque).not_to have_received(:enqueue)
+          expect(PrintingService).not_to have_received(:print_orders)
+          expect(flash[:notice]).to eq("No unfulfilled tickets for Second Counter through #{through}")
+          expect(response).to redirect_to(admin_reports_path)
+        end
+      end
     end
 
     it 'flashes an error and queues nothing for a printer this environment does not define' do
@@ -206,6 +291,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       expect(flash[:error]).to eq('Choose a ticket printer to print tickets for.')
       expect(response).to redirect_to(admin_reports_path)
       expect(PrintingService).not_to have_received(:print_orders)
+      expect(Resque).not_to have_received(:enqueue)
     end
   end
 
@@ -365,6 +451,17 @@ RSpec.describe Admin::ReportsController, type: :controller do
 
         expect(response.body).to include('House Management Seating Report')
         expect(response.body).to include('Resource Pull Sheet')
+      end
+
+      it 'shows the Print Tickets block and its Download button when no print service is configured' do
+        Rails.configuration.x.tktprint = { 'service' => '' }
+        expect(TicketPrinters).not_to be_configured
+
+        get :index
+
+        expect(response.body).to include('Print Tickets')
+        expect(response.body).to include(fulfill_tickets_admin_reports_path)
+        expect(response.body).to match(/<input[^>]*name="download_csv"[^>]*value="Download"|<input[^>]*value="Download"[^>]*name="download_csv"/)
       end
     end
   end

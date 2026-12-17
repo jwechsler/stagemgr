@@ -442,7 +442,50 @@ RSpec.describe Setup::Doctor do
       doctor.send(:check_ticket_printers)
 
       expect(output.string).to include('ok', 'no ticket printing service configured (labels CSV only)')
+      expect(output.string).not_to include('warn')
       expect(doctor).to be_healthy
+    end
+
+    let(:second_counter_only) { { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+
+    it 'warns instead, counting the venues, when no service is configured and a venue exists' do
+      Rails.configuration.x.tktprint = {}
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: nil)
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'warn',
+        '2 venues use the default ticket printer, which has no service in config/ticket_print.yml — ' \
+        'Print Tickets queues a labels CSV report for its venues instead of printing'
+      )
+      expect(output.string).not_to include('labels CSV only')
+      expect(doctor).to be_healthy
+    end
+
+    it 'says one venue uses the default printer when only one routes to it' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'second_counter' => second_counter_only } }
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: nil)
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'second_counter')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'warn',
+        '1 venue uses the default ticket printer, which has no service in config/ticket_print.yml — ' \
+        'Print Tickets queues a labels CSV report for its venues instead of printing'
+      )
+    end
+
+    it 'does not warn about the default printer when no venue routes to it' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'second_counter' => second_counter_only } }
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'second_counter')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).not_to include('default ticket printer', 'warn')
+      expect(output.string).to include('ok')
     end
 
     it 'warns, naming the handle and the venues that store it, when a handle is not defined' do
@@ -483,7 +526,9 @@ RSpec.describe Setup::Doctor do
       doctor.send(:check_ticket_printers)
 
       expect(output.string).to include('warn', "ticket printer 'main_box_office' (Main Box Office) has no service",
-                                       'its tickets cannot print')
+                                       'service in config/ticket_print.yml — Print Tickets queues a labels CSV ' \
+                                       'report for its venues instead of printing')
+      expect(output.string).not_to include('cannot print')
       expect(output.string).not_to include("'second_counter'")
       expect(doctor).to be_healthy
     end
