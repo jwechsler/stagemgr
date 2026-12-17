@@ -10,7 +10,7 @@ So the system now knows that there are buildings other than ours, and each build
 
 **Before:** the "About your visit" part of the confirmation and reminder emails (directions, dining, seating policy, the bar) was written once, for Belmont, and baked into the software. The only hack was something I rigged up in 2024 for a single show at the Cervantes Institute: if a production was marked "External", the whole section vanished. Dead Outlaw isn't marked External, so the hatch didn't even open.
 
-**Now:** there's a new **Locations** page on the admin menu, next to Venues. A location is a building. Each venue (a room) belongs to one, and each location has its own list of **visit information blocks**: a title and some text, in whatever order you like. Theater One, Two and Three all belong to Theater Wit, so they share one set of blocks and there's one place to edit them.
+**Now:** there's a new **Locations** page under Options > Building, next to Venues. A location is a building. Each venue (a room) belongs to one, and each location has its own list of **visit information blocks**: a title and some text, in whatever order you like. Theater One, Two and Three all belong to Theater Wit, so they share one set of blocks and there's one place to edit them.
 
 What a patron gets is decided by the room the show is in. Nothing else. The External production class no longer has anything to do with email.
 

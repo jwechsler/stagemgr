@@ -8,7 +8,7 @@ The one rule to remember: **a digital order is never printed. To print one, issu
 
 ## Nothing changes until we turn it on
 
-Digital tickets are on for a venue only when its location has a **Digital ticket** block (Options > Locations, Add block, kind Digital ticket). Its text prints at the top of digital-ticket emails, right above the code, and you choose which rooms it applies to like any other location block. Until one exists, checkout and the box office work exactly as before.  I’ve already set this up for the Biograph.
+Digital tickets are on for a venue only when its location has a **Digital ticket** block (Options > Building > Locations, Add block, kind Digital ticket). Its text prints at the top of digital-ticket emails, right above the code, and you choose which rooms it applies to like any other location block. Until one exists, checkout and the box office work exactly as before.  I’ve already set this up for the Biograph.
 
 There is also a **Non-digital ticket** block, the mirror image: it is sent only with box office pickup orders, in the same spot under the ticket summary. Use it for pickup instructions, such as where to queue. It doesn't turn digital tickets on or off.
 
@@ -48,7 +48,7 @@ Once a patron is admitted, opening their code on their own phone shows the perfo
 
 ## Scanning
 
-There's a new **Scanner devices** page under Options. Each usher phone is a device: add one, give it a name like "Lobby phone 1", and the page shows a QR code for the app to scan, once, within 15 minutes. **Pair again** issues a new code (the old phone stops at once), and **Revoke** shuts a lost phone out for good. Ushers don't need Stagemgr logins. Each device's page lists its recent scans, so we can see what happened at the door.
+There's a new **Scanner devices** page under Options > Building, for box office staff and administrators. Each usher phone is a device: add one, give it a name like "Lobby phone 1", and the page shows a QR code for the app to scan, once, within 15 minutes. **Pair again** issues a new code (the old phone stops at once), and **Revoke** shuts a lost phone out for good. Ushers don't need Stagemgr logins. Each device's page lists its recent scans, so we can see what happened at the door.
 
 If the device has no internet connection, it has a cached list of tickets on it to validate codes without the internet. When the device finally connects to the internet, the orders will be fulfilled in our master database.  Note that the devices don’t talk to each other in offline mode so a ticket can be validated on multiple different devices when offline.
 
