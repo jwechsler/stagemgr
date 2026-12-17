@@ -14,6 +14,7 @@ class TicketPrintClient
   Response = Data.define(:success?, :code, :body)
 
   NOT_CONFIGURED = 'Tktprint service not configured'.freeze
+  INVALID_SERVICE_URL = 'Tktprint service URL is not a valid URL'.freeze
 
   attr_reader :printer
 
@@ -44,6 +45,10 @@ class TicketPrintClient
     response = http_for(base_uri).request(request)
     log_response(request_class, base_uri, request_path, response)
     Response.new(success?: response.code.to_i.between?(200, 299), code: response.code.to_i, body: response.body)
+  rescue URI::InvalidURIError
+    # The error's own message quotes the whole URL, password included.
+    Rails.logger.error("Error making tktprint request for #{printer.label}: #{INVALID_SERVICE_URL}")
+    Response.new(success?: false, code: nil, body: INVALID_SERVICE_URL)
   rescue StandardError => e
     Rails.logger.error("Error making tktprint request: #{e.message}")
     Response.new(success?: false, code: nil, body: e.message)

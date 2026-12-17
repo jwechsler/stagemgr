@@ -51,13 +51,13 @@
               %li= link_to('Festivals', admin_festivals_path)
             -if can? :read, FileStore 
               %li= link_to "Import data", admin_imports_path
-            - if can?(:edit, Location) || can?(:edit, Venue) || can?(:read, ScannerDevice)
+            - if can?(:read, Location) || can?(:read, Venue) || can?(:read, ScannerDevice)
               %li
                 %li.menu-text Building
                 %ul.nested.vertical.menu
-                  - if can? :edit, Location
+                  - if can? :read, Location
                     %li= link_to('Locations', admin_locations_path)
-                  - if can? :edit, Venue
+                  - if can? :read, Venue
                     %li= link_to('Venues', admin_venues_path)
                   - if can? :read, ScannerDevice
                     %li= link_to('Scanner devices', admin_scanner_devices_path)

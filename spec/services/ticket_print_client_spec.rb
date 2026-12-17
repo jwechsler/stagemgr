@@ -182,6 +182,32 @@ RSpec.describe TicketPrintClient do
     end
   end
 
+  # URI::InvalidURIError quotes the whole URL, password included.
+  context 'when the service URL is malformed' do
+    let(:service) { 'https://user:pa ss@ticket.example.org' }
+
+    it 'returns failure with the invalid-URL body and no code' do
+      result = nil
+      expect { result = client.get('status') }.not_to raise_error
+
+      expect(result.success?).to be false
+      expect(result.code).to be_nil
+      expect(result.body).to eq(TicketPrintClient::INVALID_SERVICE_URL)
+    end
+
+    it 'keeps the password out of the body and the error log' do
+      logged = []
+      allow(Rails.logger).to receive(:error) { |message| logged << message }
+
+      result = client.post('print_batches', { batch_id: 'test' })
+
+      expect(result.body).not_to include('pa ss')
+      expect(logged).not_to be_empty
+      expect(logged.join("\n")).not_to include('pa ss', 'ticket.example.org')
+      expect(Net::HTTP).not_to have_received(:new)
+    end
+  end
+
   context 'when the printer is not configured' do
     let(:service) { nil }
 

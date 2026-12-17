@@ -20,8 +20,8 @@ The Options menu provides access to all system-wide configuration. It is organiz
 
 | Menu Item | Description | Who Can Access |
 |-----------|-------------|---------------|
-| **Locations** | Buildings, their addresses and the visit information patrons receive | Administrator only |
-| **Venues** | Create and manage physical performance spaces and their ticket printers | Administrator only |
+| **Locations** | Buildings, their addresses and the visit information patrons receive | Administrator; Box Office can view locations and edit their visit information |
+| **Venues** | Create and manage physical performance spaces and their ticket printers | Administrator; Box Office can view venues and edit their seat maps |
 | **Scanner devices** | Pair and revoke the phones ushers scan digital tickets with | Administrator, Box Office |
 
 ### System Config Section

@@ -358,6 +358,20 @@ RSpec.describe TicketPrinters do
     it 'does not reveal the service in an inspected collection' do
       expect([printer].inspect).not_to include('s3cr3tpw')
     end
+
+    it 'does not reveal the service URL or password in pretty_inspect' do
+      expect(printer.pretty_inspect).not_to include('lobby.test')
+      expect(printer.pretty_inspect).not_to include('s3cr3tpw')
+      expect(printer.pretty_inspect).not_to include('lobbyuser')
+    end
+
+    it 'pretty prints as its inspect' do
+      expect(printer.pretty_inspect.chomp).to eq(printer.inspect)
+    end
+
+    it 'does not reveal the service in a pretty printed collection' do
+      expect([printer].pretty_inspect).not_to include('s3cr3tpw')
+    end
   end
 
   describe '.named' do

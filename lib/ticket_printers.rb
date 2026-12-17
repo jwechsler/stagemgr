@@ -25,6 +25,12 @@ module TicketPrinters
       "#<TicketPrinters::Printer handle=#{handle.inspect} label=#{label.inspect} configured=#{configured?}>"
     end
     alias_method :to_s, :inspect
+
+    # IRB and pp print through pretty_print, which Data defines apart from
+    # inspect.
+    def pretty_print(printer)
+      printer.text(inspect)
+    end
   end
 
   module_function
