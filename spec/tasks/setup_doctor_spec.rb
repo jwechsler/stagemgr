@@ -416,7 +416,7 @@ RSpec.describe Setup::Doctor do
 
   describe 'the ticket printers' do
     let(:named_printers_config) do
-      { 'service' => 'http://user:secret@tktprint.test:3000',
+      { 'service' => 'http://user:secret@tktprint_web:3000',
         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' },
                         'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } } }
     end
@@ -534,7 +534,7 @@ RSpec.describe Setup::Doctor do
     end
 
     it 'warns once when a shared service still has the example password' do
-      Rails.configuration.x.tktprint = { 'service' => 'http://stagemgr:CHANGE_ME@tktprint.test:3000',
+      Rails.configuration.x.tktprint = { 'service' => 'http://stagemgr:CHANGE_ME@tktprint_web:3000',
                                          'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
 
       doctor.send(:check_ticket_printers)
@@ -545,13 +545,57 @@ RSpec.describe Setup::Doctor do
     end
 
     it 'warns about a printers entry that is not a hash' do
-      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000',
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint_web:3000',
                                          'printers' => { 'main_box_office' => 'Main Box Office' } }
 
       doctor.send(:check_ticket_printers)
 
       expect(output.string).to include('warn', "printer 'main_box_office' in config/ticket_print.yml is not a hash")
       expect(doctor).to be_healthy
+    end
+
+    it 'warns once, by label and never by URL, when a service on another machine uses http://' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@ticket.remote.test:3000',
+                                         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string.scan('uses http://').size).to eq(1)
+      expect(output.string).to include('warn', 'ticket printer service for Default printer uses http://',
+                                       'use an https:// service in config/ticket_print.yml')
+      expect(output.string).not_to include('remote.test')
+      expect(doctor).to be_healthy
+    end
+
+    it 'names the printer whose own service uses http://' do
+      Rails.configuration.x.tktprint = {
+        'service' => 'https://user:secret@ticket.remote.test',
+        'printers' => { 'second_counter' => { 'label' => 'Second Counter', 'service' => 'http://c:pw@10.0.0.7:3000' } }
+      }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', 'ticket printer service for Second Counter uses http://')
+      expect(output.string).not_to include('Default printer uses', '10.0.0.7')
+    end
+
+    it 'accepts http:// to this machine or a Docker network name, and https:// anywhere' do
+      ['http://u:secret@localhost:3000', 'http://u:secret@127.0.0.1:3000', 'http://u:secret@tktprint_web:3000',
+       'https://u:secret@ticket.remote.test'].each do |service|
+        Rails.configuration.x.tktprint = { 'service' => service }
+
+        doctor.send(:check_ticket_printers)
+      end
+
+      expect(output.string).not_to include('uses http://')
+    end
+
+    it 'leaves a service URL that does not parse to the print client' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://u:se cret@ticket.remote.test' }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).not_to include('uses http://', 'not checked', 'se cret')
     end
   end
 

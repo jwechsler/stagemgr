@@ -80,6 +80,9 @@ already stores; the venue would fall back to the default printer.
   default printer when it has no service and venues use it: Print Tickets
   queues a labels CSV report for those venues instead of printing;
 - a service that still contains the example file's `CHANGE_ME` password;
+- a service reached over plain `http://` on another machine, which sends the
+  tktprint password unencrypted (this machine and a Docker network's service
+  name, such as `tktprint_web`, are exempt);
 - a `printers:` block or entry that is not a mapping, which is ignored.
 
 It does not contact tktprint, and it never prints a service URL, which carries
