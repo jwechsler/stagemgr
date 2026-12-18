@@ -96,11 +96,7 @@ class PrintBatchJob
       order = TicketOrder.find(order_id)
       next [order_id, order] if printing && order.contains_printable_tickets?
 
-      if order.status == Order::PROCESSED
-        order.status = Order::FULFILLED
-        # Nothing printed and nothing scanned: the time only, no method.
-        order.stamp_fulfillment(nil)
-      end
+      order.mark_fulfilled_without_printing if order.status == Order::PROCESSED
       order.save!
       reason = printing ? 'has no printable tickets' : 'is at a CSV list venue'
       Rails.logger.info("Order #{order_id} #{reason}; fulfilled without printing")

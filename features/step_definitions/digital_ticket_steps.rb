@@ -209,6 +209,13 @@ Given(/^a processed pickup order without an email address for performance "([^"]
   @order = order
 end
 
+Then(/^the order should be fulfilled without a fulfillment method$/) do
+  @order.reload
+  expect(@order.status).to eq(Order::FULFILLED)
+  expect(@order.fulfilled_at).to be_present
+  expect(@order.fulfilled_via).to be_nil
+end
+
 When(/^I note the emails sent so far$/) do
   @noted_delivery_count = ActionMailer::Base.deliveries.size
 end

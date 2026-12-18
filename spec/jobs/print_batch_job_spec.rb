@@ -219,8 +219,7 @@ RSpec.describe PrintBatchJob, type: :job do
 
       before do
         allow(streaming_order).to receive(:send_to_printer_api)
-        allow(streaming_order).to receive(:status=)
-        allow(streaming_order).to receive(:stamp_fulfillment)
+        allow(streaming_order).to receive(:mark_fulfilled_without_printing)
         allow(streaming_order).to receive(:save!)
         allow(TicketOrder).to receive(:find).with(order_ids.first).and_return(streaming_order)
       end
@@ -229,16 +228,16 @@ RSpec.describe PrintBatchJob, type: :job do
         PrintBatchJob.perform(batch_id, order_ids)
 
         expect(streaming_order).not_to have_received(:send_to_printer_api)
-        expect(streaming_order).to have_received(:status=).with(Order::FULFILLED)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing)
         expect(streaming_order).to have_received(:save!).once
         expect(Rails.logger).to have_received(:info).with(/Order #{order_ids.first} has no printable tickets/)
       end
 
-      it 'stamps the fulfillment time without a method' do
+      it 'marks it fulfilled without printing once, before its single save' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(streaming_order).to have_received(:stamp_fulfillment).with(nil)
-        expect(streaming_order).not_to have_received(:stamp_fulfillment).with(DigitalTicketable::FULFILLED_VIA_PAPER)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing).once.ordered
+        expect(streaming_order).to have_received(:save!).once.ordered
       end
 
       it 'still sends and fulfills the printable orders in the batch' do
@@ -274,7 +273,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(PrintBatchJob).to receive(:create_print_batch).and_raise(StandardError.new('Tktprint service not configured'))
 
           expect { PrintBatchJob.perform(batch_id, order_ids) }.not_to raise_error
-          expect(streaming_order).to have_received(:status=).with(Order::FULFILLED).exactly(order_ids.length).times
+          expect(streaming_order).to have_received(:mark_fulfilled_without_printing).exactly(order_ids.length).times
         end
       end
 
@@ -282,7 +281,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(PrintBatchJob).to receive(:create_print_batch).and_raise(StandardError.new('Tktprint service not configured'))
 
         expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error('Tktprint service not configured')
-        expect(streaming_order).to have_received(:status=).with(Order::FULFILLED)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing)
         expect(streaming_order).to have_received(:save!).once
       end
     end
@@ -313,8 +312,7 @@ RSpec.describe PrintBatchJob, type: :job do
       let(:fulfilled_stream) { double('fulfilled_stream', contains_printable_tickets?: false, status: Order::FULFILLED) }
 
       before do
-        allow(fulfilled_stream).to receive(:status=)
-        allow(fulfilled_stream).to receive(:stamp_fulfillment)
+        allow(fulfilled_stream).to receive(:mark_fulfilled_without_printing)
         allow(fulfilled_stream).to receive(:save!)
         allow(TicketOrder).to receive(:find).and_return(fulfilled_stream)
       end
@@ -322,8 +320,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'does not stamp it' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(fulfilled_stream).not_to have_received(:status=)
-        expect(fulfilled_stream).not_to have_received(:stamp_fulfillment)
+        expect(fulfilled_stream).not_to have_received(:mark_fulfilled_without_printing)
       end
     end
 
@@ -549,8 +546,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'records and clears nothing when no order has anything to print' do
         TicketPrintFailures.record(second_counter)
         streaming = double('streaming', contains_printable_tickets?: false, status: Order::PROCESSED)
-        allow(streaming).to receive(:status=)
-        allow(streaming).to receive(:stamp_fulfillment)
+        allow(streaming).to receive(:mark_fulfilled_without_printing)
         allow(streaming).to receive(:save!)
         allow(TicketOrder).to receive(:find).and_return(streaming)
 

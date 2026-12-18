@@ -20,6 +20,9 @@
         = link_to 'Split Order', split_admin_ticket_order_path(@ticket_order), :class=>'small button' if @ticket_order.splittable?
       - if can?(:fulfill, TicketOrder) && @ticket_order.fulfillable? && !@ticket_order.digital_ticket?
         = link_to 'Fulfill Order', fulfill_admin_order_path(@ticket_order), class: 'small button'
+        = link_to 'Fulfill without printing', fulfill_without_printing_admin_order_path(@ticket_order),
+                  method: :post, class: 'small button', id: 'fulfill-without-printing',
+                  data: { confirm: 'Mark this order fulfilled without printing tickets?' }
       -if can? :resend_confirmation, TicketOrder
         -if @ticket_order.settled? && !@ticket_order.address.nil? && !@ticket_order.address.email.blank? && !@ticket_order.refunded?
           = link_to 'Resend Confirmation', resend_confirmation_admin_ticket_order_path(@ticket_order), data: { confirm: "Resend confirmation email?" }, :class=>'small button'

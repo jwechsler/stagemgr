@@ -16,6 +16,8 @@ class Ability
     alias_action :flexpass_sales, :weekly_box_office, to: :reconciliation_reports
     alias_action :membership_usage, to: :membership_reports
     alias_action :autocomplete_service_item_template_name, to: :modify_service_items
+    # The order page's Fulfill without printing: whoever may fulfill an order.
+    alias_action :fulfill_without_printing, to: :fulfill
 
     can :read, FlexPassOffer, ['on_sale_to_public = ?', true] do |offer|
       offer.on_sale_to_public?

@@ -131,6 +131,23 @@ module DigitalTicketable
     self.fulfilled_at = at
   end
 
+  # FULFILLED with nothing printed and nothing scanned: the time only, no
+  # method. The caller saves. Used by PrintBatchJob for orders it does not
+  # print and by fulfill_without_printing!.
+  def mark_fulfilled_without_printing
+    self.status = Order::FULFILLED
+    stamp_fulfillment(nil)
+  end
+
+  # The order page's Fulfill without printing: staff hand over tickets without
+  # the printer (working from the Print Tickets list), so no print job is
+  # queued. The save runs the usual
+  # FULFILLED callbacks (follow-up task, attendance, house count).
+  def fulfill_without_printing!
+    mark_fulfilled_without_printing
+    save!
+  end
+
   # :digital, :paper or nil, for the order page and reports. Kept on an
   # Unclaimed order, which was scanned or printed before it was unclaimed.
   def fulfillment_method
