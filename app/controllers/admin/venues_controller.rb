@@ -47,6 +47,6 @@ class Admin::VenuesController < Admin::ApplicationController
   private
 
   def venue_params
-    params.require(:venue).permit(:name, :ordinal_sort, :location_id)
+    params.require(:venue).permit(:name, :ordinal_sort, :location_id, :ticket_printer)
   end
 end

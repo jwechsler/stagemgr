@@ -22,6 +22,7 @@ RSpec.describe PrintBatchJob, type: :job do
       allow(mock_order).to receive(:contains_printable_tickets?).and_return(true)
       allow(mock_order).to receive(:send_to_printer_api).and_return(123)
       allow(mock_order).to receive(:print_order_id=)
+      allow(mock_order).to receive(:print_service=)
       allow(mock_order).to receive(:save!)
       allow(mock_order).to receive(:status).and_return(Order::PROCESSED)
       allow(mock_order).to receive(:status=)
@@ -32,13 +33,13 @@ RSpec.describe PrintBatchJob, type: :job do
     it 'creates a print batch' do
       PrintBatchJob.perform(batch_id, order_ids)
 
-      expect(PrintBatchJob).to have_received(:create_print_batch).with(batch_id)
+      expect(PrintBatchJob).to have_received(:create_print_batch).with(batch_id, kind_of(TicketPrintClient))
     end
 
     it 'closes the print batch' do
       PrintBatchJob.perform(batch_id, order_ids)
 
-      expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id)
+      expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id, kind_of(TicketPrintClient))
     end
 
     it 'calls send_to_printer_api on each order with required batch information' do
@@ -47,6 +48,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:contains_printable_tickets?).and_return(true)
         allow(mock).to receive(:send_to_printer_api).and_return(123 + id)
         allow(mock).to receive(:print_order_id=)
+        allow(mock).to receive(:print_service=)
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
@@ -61,7 +63,7 @@ RSpec.describe PrintBatchJob, type: :job do
       PrintBatchJob.perform(batch_id, order_ids)
 
       order_ids.each_with_index do |_order_id, index|
-        expect(mock_orders[index]).to have_received(:send_to_printer_api).with(batch_id, index + 1)
+        expect(mock_orders[index]).to have_received(:send_to_printer_api).with(batch_id, index + 1, TicketPrinters.default)
       end
     end
 
@@ -71,6 +73,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(mock).to receive(:contains_printable_tickets?).and_return(true)
         allow(mock).to receive(:send_to_printer_api).and_return(100 + id)
         allow(mock).to receive(:print_order_id=)
+        allow(mock).to receive(:print_service=)
         allow(mock).to receive(:save!)
         allow(mock).to receive(:status).and_return(Order::PROCESSED)
         allow(mock).to receive(:status=)
@@ -126,7 +129,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'still closes the batch' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id)
+        expect(PrintBatchJob).to have_received(:close_print_batch).with(batch_id, kind_of(TicketPrintClient))
       end
     end
 
@@ -136,6 +139,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(order_without_id).to receive(:contains_printable_tickets?).and_return(true)
         allow(order_without_id).to receive(:send_to_printer_api).and_return(nil)
         allow(order_without_id).to receive(:print_order_id=)
+        allow(order_without_id).to receive(:print_service=)
         allow(order_without_id).to receive(:save!)
         allow(order_without_id).to receive(:status).and_return(Order::PROCESSED)
         allow(order_without_id).to receive(:status=)
@@ -163,6 +167,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:send_to_printer_api).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id=)
+          allow(mock).to receive(:print_service=)
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
@@ -189,6 +194,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(mock).to receive(:send_to_printer_api).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id).and_return(existing_print_order_ids[index])
           allow(mock).to receive(:print_order_id=)
+          allow(mock).to receive(:print_service=)
           allow(mock).to receive(:save!)
           allow(mock).to receive(:status).and_return(Order::PROCESSED)
           allow(mock).to receive(:status=)
@@ -213,8 +219,7 @@ RSpec.describe PrintBatchJob, type: :job do
 
       before do
         allow(streaming_order).to receive(:send_to_printer_api)
-        allow(streaming_order).to receive(:status=)
-        allow(streaming_order).to receive(:stamp_fulfillment)
+        allow(streaming_order).to receive(:mark_fulfilled_without_printing)
         allow(streaming_order).to receive(:save!)
         allow(TicketOrder).to receive(:find).with(order_ids.first).and_return(streaming_order)
       end
@@ -223,22 +228,23 @@ RSpec.describe PrintBatchJob, type: :job do
         PrintBatchJob.perform(batch_id, order_ids)
 
         expect(streaming_order).not_to have_received(:send_to_printer_api)
-        expect(streaming_order).to have_received(:status=).with(Order::FULFILLED)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing)
         expect(streaming_order).to have_received(:save!).once
         expect(Rails.logger).to have_received(:info).with(/Order #{order_ids.first} has no printable tickets/)
       end
 
-      it 'stamps the fulfillment time without a method' do
+      it 'marks it fulfilled without printing once, before its single save' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(streaming_order).to have_received(:stamp_fulfillment).with(nil)
-        expect(streaming_order).not_to have_received(:stamp_fulfillment).with(DigitalTicketable::FULFILLED_VIA_PAPER)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing).once.ordered
+        expect(streaming_order).to have_received(:save!).once.ordered
       end
 
       it 'still sends and fulfills the printable orders in the batch' do
         mixed_order = double('mixed_order', contains_printable_tickets?: true, status: Order::PROCESSED)
         allow(mixed_order).to receive(:send_to_printer_api).and_return(777)
         allow(mixed_order).to receive(:print_order_id=)
+        allow(mixed_order).to receive(:print_service=)
         allow(mixed_order).to receive(:status=)
         allow(mixed_order).to receive(:stamp_fulfillment)
         allow(mixed_order).to receive(:save!)
@@ -247,7 +253,7 @@ RSpec.describe PrintBatchJob, type: :job do
         PrintBatchJob.perform(batch_id, order_ids)
 
         # Sequence numbers count printable orders only; the streaming order took no slot.
-        expect(mixed_order).to have_received(:send_to_printer_api).with(batch_id, order_ids.length - 1)
+        expect(mixed_order).to have_received(:send_to_printer_api).with(batch_id, order_ids.length - 1, TicketPrinters.default)
         expect(mixed_order).to have_received(:print_order_id=).with(777)
         expect(mixed_order).to have_received(:status=).with(Order::FULFILLED)
       end
@@ -267,7 +273,7 @@ RSpec.describe PrintBatchJob, type: :job do
           allow(PrintBatchJob).to receive(:create_print_batch).and_raise(StandardError.new('Tktprint service not configured'))
 
           expect { PrintBatchJob.perform(batch_id, order_ids) }.not_to raise_error
-          expect(streaming_order).to have_received(:status=).with(Order::FULFILLED).exactly(order_ids.length).times
+          expect(streaming_order).to have_received(:mark_fulfilled_without_printing).exactly(order_ids.length).times
         end
       end
 
@@ -275,7 +281,7 @@ RSpec.describe PrintBatchJob, type: :job do
         allow(PrintBatchJob).to receive(:create_print_batch).and_raise(StandardError.new('Tktprint service not configured'))
 
         expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error('Tktprint service not configured')
-        expect(streaming_order).to have_received(:status=).with(Order::FULFILLED)
+        expect(streaming_order).to have_received(:mark_fulfilled_without_printing)
         expect(streaming_order).to have_received(:save!).once
       end
     end
@@ -286,6 +292,7 @@ RSpec.describe PrintBatchJob, type: :job do
       before do
         allow(fulfilled_order).to receive(:send_to_printer_api).and_return(600)
         allow(fulfilled_order).to receive(:print_order_id=)
+        allow(fulfilled_order).to receive(:print_service=)
         allow(fulfilled_order).to receive(:status=)
         allow(fulfilled_order).to receive(:stamp_fulfillment)
         allow(fulfilled_order).to receive(:save!)
@@ -305,8 +312,7 @@ RSpec.describe PrintBatchJob, type: :job do
       let(:fulfilled_stream) { double('fulfilled_stream', contains_printable_tickets?: false, status: Order::FULFILLED) }
 
       before do
-        allow(fulfilled_stream).to receive(:status=)
-        allow(fulfilled_stream).to receive(:stamp_fulfillment)
+        allow(fulfilled_stream).to receive(:mark_fulfilled_without_printing)
         allow(fulfilled_stream).to receive(:save!)
         allow(TicketOrder).to receive(:find).and_return(fulfilled_stream)
       end
@@ -314,8 +320,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'does not stamp it' do
         PrintBatchJob.perform(batch_id, order_ids)
 
-        expect(fulfilled_stream).not_to have_received(:status=)
-        expect(fulfilled_stream).not_to have_received(:stamp_fulfillment)
+        expect(fulfilled_stream).not_to have_received(:mark_fulfilled_without_printing)
       end
     end
 
@@ -366,6 +371,100 @@ RSpec.describe PrintBatchJob, type: :job do
       end
     end
 
+    context 'with a printer handle' do
+      let(:second_service) { 'https://counter:pw@second.test' }
+      let(:routed_order) { double('routed_order', contains_printable_tickets?: true, status: Order::PROCESSED) }
+
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => 'http://tktprint.test:3000',
+          'printers' => {
+            'main_box_office' => { 'label' => 'Main Box Office' },
+            'second_counter' => { 'label' => 'Second Counter', 'service' => second_service }
+          }
+        }
+        allow(routed_order).to receive(:send_to_printer_api).and_return(808)
+        allow(routed_order).to receive(:print_order_id=)
+        allow(routed_order).to receive(:print_service=)
+        allow(routed_order).to receive(:status=)
+        allow(routed_order).to receive(:stamp_fulfillment)
+        allow(routed_order).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(routed_order)
+      end
+
+      def printer_of_client
+        satisfy('a client for the expected printer') { |client| yield client.printer }
+      end
+
+      it "creates and closes the batch on that printer's service" do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p.handle == 'second_counter' && p.service == second_service })
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+          .with(batch_id, printer_of_client { |p| p.handle == 'second_counter' && p.service == second_service })
+      end
+
+      it 'sends each order to that printer' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        order_ids.each_index do |index|
+          expect(routed_order).to have_received(:send_to_printer_api)
+            .with(batch_id, index + 1, TicketPrinters.find('second_counter'))
+        end
+      end
+
+      it 'saves the handle as print_service together with the print_order_id' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(routed_order).to have_received(:print_order_id=).with(808).exactly(order_ids.length).times
+        expect(routed_order).to have_received(:print_service=).with('second_counter').exactly(order_ids.length).times
+        expect(routed_order).to have_received(:save!).exactly(order_ids.length).times
+      end
+
+      it 'does not set print_service when tktprint returns no id' do
+        allow(routed_order).to receive(:send_to_printer_api).and_return(nil)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(routed_order).not_to have_received(:print_service=)
+      end
+
+      it 'runs a job queued with two arguments on the default printer' do
+        PrintBatchJob.perform(batch_id, order_ids)
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(routed_order).to have_received(:send_to_printer_api)
+          .with(batch_id, 1, TicketPrinters.default)
+        expect(routed_order).to have_received(:print_service=).with(nil).at_least(:once)
+      end
+
+      it 'falls back to the default printer for a handle the config does not define' do
+        PrintBatchJob.perform(batch_id, order_ids, 'basement')
+
+        expect(PrintBatchJob).to have_received(:create_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+          .with(batch_id, printer_of_client { |p| p == TicketPrinters.default })
+        expect(routed_order).to have_received(:send_to_printer_api)
+          .with(batch_id, 1, TicketPrinters.default)
+        expect(routed_order).to have_received(:print_service=).with(nil).at_least(:once)
+      end
+
+      it 'saves print_service on a real persisted order' do
+        order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)
+        allow(TicketOrder).to receive(:find).with(order.id).and_return(order)
+        allow(order).to receive(:send_to_printer_api).and_return(9191)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'second_counter')
+
+        order.reload
+        expect(order.print_order_id).to eq(9191)
+        expect(order.print_service).to eq('second_counter')
+      end
+    end
+
     context 'when batch creation fails' do
       before do
         allow(PrintBatchJob).to receive(:create_print_batch).and_raise(StandardError.new('API error'))
@@ -376,24 +475,171 @@ RSpec.describe PrintBatchJob, type: :job do
 
         expect(Rails.logger).to have_received(:error).with(/Error in print batch job #{batch_id}: API error/)
       end
+
+      it 'records a failure for the printer' do
+        allow(TicketPrintFailures).to receive(:record)
+
+        expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error('API error')
+
+        expect(TicketPrintFailures).to have_received(:record).with(TicketPrinters.default)
+      end
+    end
+
+    # The Reports page banner reads these (TicketPrintFailures).
+    context 'recording print failures' do
+      let(:second_counter) { TicketPrinters.named('second_counter') }
+
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => 'http://tktprint.test:3000',
+          'printers' => { 'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+        }
+      end
+
+      def failed_printers
+        TicketPrintFailures.current.map(&:printer)
+      end
+
+      it 'records nothing when every order prints' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([])
+      end
+
+      it "clears the printer's earlier failure when every order prints" do
+        TicketPrintFailures.record(second_counter)
+        TicketPrintFailures.record(TicketPrinters.default)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([TicketPrinters.default])
+      end
+
+      it 'records a failure for the printer when an order fails to print, and still closes the batch' do
+        failing_order = double('failing_order', contains_printable_tickets?: true)
+        allow(failing_order).to receive(:send_to_printer_api).and_raise(StandardError.new('Printer error'))
+        allow(TicketOrder).to receive(:find).with(order_ids.first).and_return(failing_order)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([second_counter])
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+      end
+
+      it 'records a failure when closing the batch fails, and re-raises' do
+        allow(PrintBatchJob).to receive(:close_print_batch).and_raise(StandardError.new('close failed'))
+
+        expect { PrintBatchJob.perform(batch_id, order_ids, 'second_counter') }.to raise_error('close failed')
+
+        expect(failed_printers).to eq([second_counter])
+      end
+
+      it 'records a failure for a printer with no print service, whose batch cannot be created' do
+        Rails.configuration.x.tktprint = { 'service' => '' }
+        allow(PrintBatchJob).to receive(:create_print_batch).and_call_original
+
+        expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error(/Failed to create print batch/)
+
+        expect(failed_printers).to eq([TicketPrinters.default])
+      end
+
+      it 'records and clears nothing when no order has anything to print' do
+        TicketPrintFailures.record(second_counter)
+        streaming = double('streaming', contains_printable_tickets?: false, status: Order::PROCESSED)
+        allow(streaming).to receive(:mark_fulfilled_without_printing)
+        allow(streaming).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(streaming)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([second_counter])
+      end
+
+      it 'still completes the job when Redis is down' do
+        allow(Resque.redis).to receive(:set).and_raise(Redis::CannotConnectError)
+        allow(Resque.redis).to receive(:del).and_raise(Redis::CannotConnectError)
+
+        expect { PrintBatchJob.perform(batch_id, order_ids, 'second_counter') }.not_to raise_error
+        expect(Rails.logger).to have_received(:warn).with(/could not clear print failures/)
+      end
+    end
+
+    # A venue set to the CSV list never prints: its orders are fulfilled
+    # without contacting tktprint, so Fulfill on an order page still works.
+    context 'with the CSV list printer' do
+      let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
+
+      before do
+        Rails.configuration.x.tktprint = { 'service' => 'http://tktprint.test:3000' }
+        allow(TicketOrder).to receive(:find).and_call_original
+        allow(TicketPrintClient).to receive(:new).and_call_original
+        allow(TicketPrintFailures).to receive(:record)
+        allow(TicketPrintFailures).to receive(:clear)
+      end
+
+      it 'fulfills a PROCESSED order with printable tickets, stamping the time but no method' do
+        expect(order.contains_printable_tickets?).to be(true)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to be_nil
+        expect(order.fulfilled_at).to be_present
+        expect(order.print_order_id).to be_nil
+      end
+
+      it 'never contacts tktprint' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(TicketPrintClient).not_to have_received(:new)
+        expect(PrintBatchJob).not_to have_received(:create_print_batch)
+        expect(PrintBatchJob).not_to have_received(:close_print_batch)
+      end
+
+      it 'records and clears no print failure' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(TicketPrintFailures).not_to have_received(:record)
+        expect(TicketPrintFailures).not_to have_received(:clear)
+      end
+
+      it 'leaves an already FULFILLED order and its stamp alone' do
+        stamped_at = Time.current.change(usec: 0) - 1.day
+        order.update_columns(status: Order::FULFILLED, fulfilled_via: 'paper', fulfilled_at: stamped_at)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to eq('paper')
+        expect(order.fulfilled_at).to eq(stamped_at)
+      end
+
+      it 'logs that the order is at a CSV list venue' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(Rails.logger).to have_received(:info).with(/Order #{order.id} is at a CSV list venue; fulfilled without printing/)
+      end
     end
   end
 
   describe '.create_print_batch' do
     let(:mock_success_response) { OpenStruct.new(success?: true, body: 'OK') }
+    let(:client) { instance_double(TicketPrintClient) }
 
     before do
-      allow(PrintBatchJob).to receive(:tktprint_request).and_return(mock_success_response)
+      allow(client).to receive_messages(post: mock_success_response, put: mock_success_response)
     end
 
     it 'makes a POST request to create the batch' do
-      PrintBatchJob.send(:create_print_batch, batch_id)
+      PrintBatchJob.send(:create_print_batch, batch_id, client)
 
-      expect(PrintBatchJob).to have_received(:tktprint_request).with(:post, 'print_batches', { batch_id: batch_id })
+      expect(client).to have_received(:post).with('print_batches', { batch_id: batch_id })
     end
 
     it 'logs successful creation' do
-      PrintBatchJob.send(:create_print_batch, batch_id)
+      PrintBatchJob.send(:create_print_batch, batch_id, client)
 
       expect(Rails.logger).to have_received(:info).with(/Creating print batch: #{batch_id}/)
       expect(Rails.logger).to have_received(:info).with(/Successfully created print batch: #{batch_id}/)
@@ -405,7 +651,7 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'logs the error and raises an exception' do
         expect do
           PrintBatchJob.send(:create_print_batch,
-                             batch_id)
+                             batch_id, client)
         end.to raise_error(/Failed to create print batch #{batch_id}: Service error/)
 
         expect(Rails.logger).to have_received(:error).with(/Failed to create print batch #{batch_id}: Service error/)
@@ -415,19 +661,20 @@ RSpec.describe PrintBatchJob, type: :job do
 
   describe '.close_print_batch' do
     let(:mock_success_response) { OpenStruct.new(success?: true, body: 'OK') }
+    let(:client) { instance_double(TicketPrintClient) }
 
     before do
-      allow(PrintBatchJob).to receive(:tktprint_request).and_return(mock_success_response)
+      allow(client).to receive_messages(post: mock_success_response, put: mock_success_response)
     end
 
     it 'makes a PUT request to close the batch' do
-      PrintBatchJob.send(:close_print_batch, batch_id)
+      PrintBatchJob.send(:close_print_batch, batch_id, client)
 
-      expect(PrintBatchJob).to have_received(:tktprint_request).with(:put, "print_batches/#{batch_id}/close")
+      expect(client).to have_received(:put).with("print_batches/#{batch_id}/close")
     end
 
     it 'logs successful closure' do
-      PrintBatchJob.send(:close_print_batch, batch_id)
+      PrintBatchJob.send(:close_print_batch, batch_id, client)
 
       expect(Rails.logger).to have_received(:info).with(/Closing print batch: #{batch_id}/)
       expect(Rails.logger).to have_received(:info).with(/Successfully closed print batch: #{batch_id}/)
@@ -439,78 +686,10 @@ RSpec.describe PrintBatchJob, type: :job do
       it 'logs the error and raises an exception' do
         expect do
           PrintBatchJob.send(:close_print_batch,
-                             batch_id)
+                             batch_id, client)
         end.to raise_error(/Failed to close print batch #{batch_id}: Service error/)
 
         expect(Rails.logger).to have_received(:error).with(/Failed to close print batch #{batch_id}: Service error/)
-      end
-    end
-  end
-
-  describe '.tktprint_request' do
-    let(:mock_http) { double('Net::HTTP') }
-    let(:mock_response) { double('response', code: '200', body: '{"status": "ok"}') }
-
-    before do
-      allow(Net::HTTP).to receive(:new).and_return(mock_http)
-      allow(mock_http).to receive(:use_ssl=)
-      allow(mock_http).to receive(:request).and_return(mock_response)
-
-      # Mock the tktprint configuration with credentials in URI
-      Rails.configuration.x.tktprint = { 'service' => 'http://test:secret@localhost:3001' }
-    end
-
-    context 'with POST request' do
-      it 'creates a POST request with JSON body' do
-        mock_request = double('request')
-        allow(Net::HTTP::Post).to receive(:new).and_return(mock_request)
-        allow(mock_request).to receive(:body=)
-        allow(mock_request).to receive(:[]=)
-        allow(mock_request).to receive(:basic_auth)
-
-        PrintBatchJob.send(:tktprint_request, :post, 'print_batches', { batch_id: 'test' })
-
-        expect(Net::HTTP::Post).to have_received(:new)
-        expect(mock_request).to have_received(:body=).with('{"batch_id":"test"}')
-        expect(mock_request).to have_received(:[]=).with('Content-Type', 'application/json')
-        expect(mock_request).to have_received(:basic_auth).with('test', 'secret')
-      end
-    end
-
-    context 'when tktprint service is not configured' do
-      before do
-        Rails.configuration.x.tktprint = { 'service' => '' }
-      end
-
-      it 'returns error response' do
-        result = PrintBatchJob.send(:tktprint_request, :get, 'test')
-
-        expect(result.success?).to be false
-        expect(result.body).to eq('Tktprint service not configured')
-      end
-    end
-
-    context 'when network error occurs' do
-      before do
-        allow(mock_http).to receive(:request).and_raise(StandardError.new('Network timeout'))
-      end
-
-      it 'returns error response' do
-        result = PrintBatchJob.send(:tktprint_request, :get, 'test')
-
-        expect(result.success?).to be false
-        expect(result.body).to eq('Network timeout')
-        expect(Rails.logger).to have_received(:error).with(/Error making tktprint request: Network timeout/)
-      end
-    end
-
-    context 'with successful response' do
-      it 'returns success response' do
-        result = PrintBatchJob.send(:tktprint_request, :get, 'test')
-
-        expect(result.success?).to be true
-        expect(result.code).to eq(200)
-        expect(result.body).to eq('{"status": "ok"}')
       end
     end
   end

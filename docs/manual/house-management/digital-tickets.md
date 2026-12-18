@@ -1,14 +1,14 @@
 # Digital Tickets
 
 !!! info "Role: Box Office Staff, House Managers, Administrators"
-    Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.
+    Box office staff choose how an order's tickets are delivered, handle digital orders at the window and manage the scanner devices ushers use at the door. Administrators turn digital tickets on for a venue.
 
-A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
+A **digital ticket** is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone running the Stagemgr Scan app, and the scan marks the order **Fulfilled**. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.
 
 Digital tickets are per order: one code admits the whole order.
 
-!!! note "The scanner app"
-    The usher scanning app is a separate release. This page describes what happens on the Stagemgr side: how orders become digital, how scanner devices are paired, and what a scan does to an order. Until your ushers have the app, see [Admitting a Digital Order at the Box Office](#admitting-a-digital-order-at-the-box-office).
+!!! note "The scanner app: Stagemgr Scan"
+    Ushers scan with **Stagemgr Scan**, an Android app kept in its own repository, [stagemgr-scan](https://github.com/jwechsler/stagemgr-scan). Installing it on a phone and using it at the door are covered there. This page describes what happens on the Stagemgr side: how orders become digital, how scanner devices are paired, and what a scan does to an order. Until your ushers have the app, see [Admitting a Digital Order at the Box Office](#admitting-a-digital-order-at-the-box-office).
 
 ---
 
@@ -16,7 +16,7 @@ Digital tickets are per order: one code admits the whole order.
 
 A venue offers digital tickets when a **Digital ticket** visit block applies to it. There is no separate switch.
 
-1. Go to **Options > Locations** and open the location the venue belongs to.
+1. Go to **Options > Building > Locations** and open the location the venue belongs to.
 2. Click **Add block**.
 3. Choose the kind **Digital ticket**, give it a title (for example "Your digital ticket") and write the text patrons see above their code, such as "Show this code on your phone at the door."
 4. Under **Applies to**, choose **All venues at** the location, or **Only** the venues that should offer digital tickets.
@@ -122,7 +122,7 @@ On the order page, the **Tickets** box shows **Digital ticket** or **Box office 
 | Action | What it does with a digital order |
 |--------|-----------------------------------|
 | **Fulfill Selected** on the orders list | Skips it. A notice says how many digital ticket orders were skipped; "they are fulfilled by scanning at the door." Other selected orders are fulfilled as usual. |
-| **Print Tickets** on the Reports page, and the ticket labels download | Leaves it out. Digital orders are fulfilled by scanning at the door. |
+| **Print Tickets** on the Reports page | **Print** leaves it out; digital orders are fulfilled by scanning at the door. **Download** lists it, with a check mark under **Digital Ticket**. |
 | **Fulfill Order** on the order page | Not offered. A digital order's page has no **Fulfill Order** button. Click **Issue Paper Ticket** first; the order becomes box office pickup and **Fulfill Order** appears. |
 
 On the orders list, and on the order lists of the customer and flex pass pages, a digital order shows a small phone icon after its order number. Hovering over the icon reads "Digital ticket".
@@ -145,10 +145,10 @@ Without a scanner device, admit a digital-ticket patron from the order page. In 
 
 ## Scanner Devices
 
-!!! info "Administrators only"
-    Only administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
+!!! info "Box office staff and administrators"
+    Box office staff and administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.
 
-**Navigation:** Options > Scanner devices
+**Navigation:** Options > Building > Scanner devices
 
 A scanner device is one usher's phone. The list shows each device's **Name**, **State** (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was **Last seen**, and its **Scans today**.
 
@@ -158,7 +158,7 @@ A scanner device is one usher's phone. The list shows each device's **Name**, **
 
 1. Click **Add device**.
 2. Enter a **Name** that tells the phones apart, for example "Lobby phone 1", and click **Add device**.
-3. The pairing page shows a QR code. Open the scanner app on the phone and scan it.
+3. The pairing page shows a QR code. Open Stagemgr Scan on the phone and scan it.
 
 The pairing code works once and expires 15 minutes after it is shown; the page gives the expiry time. It is shown only once: reloading the page does not show it again. If it expires or the page is closed first, use **Pair again**.
 
@@ -224,3 +224,4 @@ Any order that has been scanned, including a printed order whose ticket was refu
 - [Ticket Classes](../productions/ticket-classes.md)
 - [Order Lifecycle](../ticketing/order-lifecycle.md)
 - [Scanner API](../developer/scanner-api.md) (for developers)
+- [Stagemgr Scan](https://github.com/jwechsler/stagemgr-scan), the usher scanning app

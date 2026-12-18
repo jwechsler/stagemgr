@@ -9,6 +9,11 @@ class VenueDecorator < ApplicationDecorator
     h.link_to(object.location.standalone_name, [:admin, object.location])
   end
 
+  # The box office whose printer prints this venue's tickets.
+  def box_office
+    h.venue_ticket_printer_label(object)
+  end
+
   def dt_actions
     actions = []
     if h.current_user.can?(

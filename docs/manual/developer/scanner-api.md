@@ -1,7 +1,8 @@
 # Scanner API
 
 !!! info "Who this page is for"
-    Whoever builds or maintains the usher scanner app. The staff side of
+    Whoever builds or maintains the usher scanner app,
+    [Stagemgr Scan](https://github.com/jwechsler/stagemgr-scan). The staff side of
     digital tickets -- turning them on, pairing devices, what a scan means for
     an order -- is in [Digital Tickets](../house-management/digital-tickets.md).
 

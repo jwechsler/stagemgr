@@ -21,6 +21,9 @@ RSpec.describe Lgl::ReviewList do
 
   describe '#rows and #count' do
     it 'groups the customers matching one constituent into one row, oldest conflict first' do
+      # A frozen clock: the tag's time is stored to the second, so a clock that
+      # ticks between the flag and the expectation can put them over a second apart.
+      freeze_time
       first = flag(several(971_217), minutes_ago: 30)
       flag('No LGL match', minutes_ago: 20)
       second = flag(several(971_217), minutes_ago: 10)
@@ -33,7 +36,7 @@ RSpec.describe Lgl::ReviewList do
       expect(row.constituent_id).to eq(971_217)
       expect(row.addresses).to eq([first, second])
       expect(row.emails).to eq(['pat@example.com'])
-      expect(row.flagged_at).to be_within(1.second).of(30.minutes.ago)
+      expect(row.flagged_at).to eq(30.minutes.ago)
       expect(list.rows.last.reason).to eq('No LGL match')
     end
 

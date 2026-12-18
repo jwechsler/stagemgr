@@ -91,7 +91,6 @@ RSpec.configure do |config|
   boot_tktprint = Marshal.dump(Rails.configuration.x.tktprint)
   config.after do
     Rails.configuration.x.tktprint = Marshal.load(boot_tktprint) # rubocop:disable Security/MarshalLoad
-    $TKTPRINT = Rails.configuration.x.tktprint # rubocop:disable Style/GlobalVars
   end
 
   RSpec::Expectations.configuration.on_potential_false_positives = :nothing

@@ -1,25 +1,35 @@
 Feature: Administer locations and their visit information
   In order to tell patrons what they need to know before they visit
-  As a box office user or administrator
+  As an administrator, or a box office user for the visit information
   I want to manage locations and the visit information blocks each one sends
 
   Background:
     Given a sample theater exists
 
-  Scenario: There is a 'Locations' menu link for box office users
+  Scenario: There is a 'Locations' menu link for administrators
+    Given I am an Administrator
+      And I am logged in
+      And I go to the home page
+     Then "Locations" should link to "the admin locations page"
+      And I should see "Building"
+
+  Scenario: Box office users get the Building menu with 'Locations' and 'Venues' links
     Given I am a box office user
       And I am logged in
       And I go to the home page
      Then "Locations" should link to "the admin locations page"
+      And "Venues" should link to "the admin venues page"
+      And I should see "Building"
 
   Scenario: Theater users get no 'Locations' menu link
     Given I am a theater user
       And I am logged in
       And I go to the home page
      Then I should not see a "Locations" link
+      And I should not see "Building"
 
-  Scenario: Box office users can create a location
-    Given I am a box office user
+  Scenario: Administrators can create a location
+    Given I am an Administrator
       And I am logged in
       And I go to the admin locations page
       And I follow "New Location"
@@ -34,13 +44,24 @@ Feature: Administer locations and their visit information
   Scenario: Ticking home on another location moves home to it
     Given the home location is named "Main Building"
       And a location "Annex" exists with venues "Stage Two" and "Studio One"
-      And I am a box office user
+      And I am an Administrator
       And I am logged in
       And I go to the admin location page for "Annex"
       And I follow "Edit location"
       And I check "This is our own building"
       And I press "Update Location"
      Then I should see "Location was successfully updated. Home location moved from Main Building to Annex."
+
+  Scenario: Box office users see a location but get no 'Edit location' link
+    Given a location "Annex" exists with venues "Stage Two" and "Studio One"
+      And I am a box office user
+      And I am logged in
+      And I go to the admin location page for "Annex"
+     Then I should see "Annex"
+      And I should not see a "Edit location" link
+     When I go to the admin locations page
+     Then I should see "Annex"
+      And I should not see a "New Location" link
 
   Scenario: Box office users can add a text block to a location
     Given a location "Annex" exists with venues "Stage Two" and "Studio One"

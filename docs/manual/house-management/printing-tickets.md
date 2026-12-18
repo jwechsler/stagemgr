@@ -19,17 +19,68 @@ The batch printing system generates physical tickets for orders that have been p
 
 The batch printing workflow follows these steps:
 
-1. **Select a date** using the print date selector.
-2. **Queue the print job** -- Stagemgr identifies all unfulfilled orders for performances through that date.
+1. **Select a ticket printer** and **a date** using the print selectors.
+2. **Queue the print job** -- Stagemgr identifies all unfulfilled orders for performances through that date in the venues that print on that printer.
 3. **Tickets are generated** and sent to the ticket printer.
 4. **Orders are marked** as having been printed.
 
 | Step | What Happens |
 |------|-------------|
+| Printer selection | Choose the ticket printer; only orders for shows in venues that print on it are included |
 | Date selection | Choose the cutoff date; all performances on or before this date are included |
 | Job queuing | The system identifies eligible orders (Processed status, not yet printed) |
 | Print generation | Ticket data is formatted and sent to the printer service |
 | Completion | Print job status is tracked; tickets are produced at the physical printer |
+
+---
+
+## Which Printer Prints
+
+Tickets print on the printer chosen for the show's venue: each order goes to the **Ticket printer** set on its [venue](../setup/venues.md), or to the default printer when the venue has none. This holds for the batch print, for **Fulfill selected**, and for orders printed one at a time.
+
+The Print Tickets report's **Ticket printer** pick list holds only the printers some venue prints on: the printers defined in the ticket printing setup that a venue is set to, then **Default printer**, then **CSV list (no printing)**. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the **Print** button is not shown and only **Download** is offered.
+
+---
+
+## Getting the List as a File
+
+**Download** queues a spreadsheet file, `ticket_reservations.csv`, listing every reservation for the chosen printer's venues on the chosen date, fulfilled or not, paper or digital. There is one row per order, in will-call order. Like other queued reports, it is generated in the background and you are notified when it is ready to download. Its columns:
+
+| Column | Contents |
+|--------|----------|
+| Reserved Under | The order's hold-under name when it has one, else the buyer's name, as "Last, F" |
+| Performance Code | The performance |
+| Tickets | The tickets in the order |
+| Seats | For reserved seating, the assigned seats, comma-separated; blank for general admission |
+| Order ID | The order number |
+| Member ID | The member codes of the memberships that paid for the order |
+| First Time | Checked for a first-time buyer |
+| Donor | Checked when the patron is a donor |
+| Fulfilled | Checked when the order is already fulfilled |
+| Digital Ticket | Checked when the order has digital tickets |
+
+Producing the list never changes an order: nothing is printed and nothing is marked Fulfilled, so the list can be requested as often as you like. Use it when a printer is down, or to check the list before printing.
+
+Staff working from the list record each pickup on the order page with **Fulfill without printing**, at any venue. It marks the order Fulfilled and sends nothing to the printer. See [Fulfilling Orders](fulfilling-orders.md#fulfill-without-printing).
+
+- **Print** on a printer that has no print service queues the same list in place of a print job, and fulfills no order. Such a printer is marked **(CSV download)** in the pick list.
+
+### Venues set to CSV list
+
+A venue whose **Ticket printer** is set to **CSV list (no printing)** (see [Venues](../setup/venues.md#ticket-printer)) never prints tickets. It works from the list instead, for example a check-in list at the door. For such a venue:
+
+- **Print** and **Download** both queue the list; no order is fulfilled.
+- Staff working from the list mark each order fulfilled by hand: open the order and click **Fulfill without printing**. At such a venue **Fulfill Order** and **Fulfill selected** also mark orders Fulfilled without printing.
+
+Switching a venue to the CSV list is a deliberate change made by an administrator on the venue. When a printer is only down for a while, leave the venue alone and use **Download**.
+
+---
+
+## When a Print Job Fails
+
+Printing runs in the background after you click **Print**, so a failure cannot show up straight away. When a print job to a printer fails, the Reports page shows a red notice above Print Tickets: "Printing to *printer* failed at *time*. Use Download to get the ticket list." The notice stays until a print job to that printer succeeds, or for twelve hours.
+
+The Reports page also checks each printer's print service when it opens, before you click **Print**. When one is not answering, a red notice above Print Tickets says "*printer* is not responding. Use Download to get the ticket list."; when it refuses Stagemgr's password, the notice says it rejected the password and asks an administrator to check its setup. The page itself does not wait for this check: the notices appear a moment after it loads. The check reaches the computer running the print service, not the printer itself, so a printer that is out of paper, jammed or switched off raises no notice.
 
 ---
 
@@ -126,7 +177,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
     If the printer is offline or disconnected, print jobs will queue but not produce physical tickets. Check the printer connection if tickets are not appearing. The tktprint service status can be verified at its service URL.
 
 !!! note "Venues without a printer"
-    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets still need the printer.
+    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer: fulfilling its orders, one at a time or with **Fulfill selected**, marks them Fulfilled without printing. A venue that works from a list rather than printed tickets is set to [CSV list](#venues-set-to-csv-list).
 
 ---
 
@@ -134,7 +185,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
 
 | Issue | Solution |
 |-------|----------|
-| No tickets printing | Verify the printer is powered on and connected to the tktprint service |
+| No tickets printing, or a "Printing to … failed" notice | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of reservations and record pickups with **Fulfill without printing** on each order page |
 | Missing orders in print batch | Check that orders are in Processed status and have not already been printed |
 | Wrong performance's tickets printed | Verify the print date selector was set to the correct date |
 | Partial print job | Check the tktprint service logs for errors; requeue the failed tickets |

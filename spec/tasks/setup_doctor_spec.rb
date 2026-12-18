@@ -414,6 +414,184 @@ RSpec.describe Setup::Doctor do
     end
   end
 
+  describe 'the ticket printers' do
+    let(:named_printers_config) do
+      { 'service' => 'http://user:secret@tktprint.test:3000',
+        'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' },
+                        'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } } }
+    end
+
+    after do
+      expect(output.string).not_to include('secret', 'pw@', 'tktprint.test', 'second.test')
+    end
+
+    it 'is happy with named printers whose handles all resolve' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'main_box_office')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('ok', 'ticket printers: 2 named, default service set')
+      expect(output.string).not_to include('warn')
+      expect(doctor).to be_healthy
+    end
+
+    it 'says reservations CSV only when no printing service is configured' do
+      Rails.configuration.x.tktprint = {}
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('ok', 'no ticket printing service configured (reservations CSV only)')
+      expect(output.string).not_to include('warn')
+      expect(doctor).to be_healthy
+    end
+
+    let(:second_counter_only) { { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+
+    it 'warns instead, counting the venues, when no service is configured and a venue exists' do
+      Rails.configuration.x.tktprint = {}
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: nil)
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'warn',
+        '2 venues use the default ticket printer, which has no service in config/ticket_print.yml — ' \
+        'Print Tickets queues the CSV list of reservations for its venues instead of printing, ' \
+        'and fulfills no order'
+      )
+      expect(output.string).not_to include('reservations CSV only')
+      expect(doctor).to be_healthy
+    end
+
+    it 'says one venue uses the default printer when only one routes to it' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'second_counter' => second_counter_only } }
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: nil)
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'second_counter')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'warn',
+        '1 venue uses the default ticket printer, which has no service in config/ticket_print.yml — ' \
+        'Print Tickets queues the CSV list of reservations for its venues instead of printing, ' \
+        'and fulfills no order'
+      )
+    end
+
+    it 'does not warn about the default printer when no venue routes to it' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'second_counter' => second_counter_only } }
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'second_counter')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).not_to include('default ticket printer', 'warn')
+      expect(output.string).to include('ok')
+    end
+
+    it 'warns, naming the handle and the venues that store it, when a handle is not defined' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'lobby_kiosk')
+      FactoryBot.create(:venue, name: 'Side Hall', ticket_printer: 'main_box_office')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'warn',
+        "ticket printer 'lobby_kiosk' is not defined in config/ticket_print.yml — " \
+        'venues Main Stage, Studio Annex will print on the default printer'
+      )
+      expect(output.string).not_to include('Side Hall', 'ticket printers: 2 named')
+      expect(doctor).to be_healthy
+    end
+
+    it 'says venue, singular, when one venue stores an undefined handle' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'lobby_kiosk')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        "ticket printer 'lobby_kiosk' is not defined in config/ticket_print.yml — " \
+        'venue Studio Annex will print on the default printer'
+      )
+    end
+
+    it 'warns about a named printer with no service when there is no default service' do
+      Rails.configuration.x.tktprint = {
+        'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' },
+                        'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+      }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', "ticket printer 'main_box_office' (Main Box Office) has no service",
+                                       'service in config/ticket_print.yml — Print Tickets queues the CSV list ' \
+                                       'of reservations for its venues instead of printing, and fulfills no order')
+      expect(output.string).not_to include('cannot print')
+      expect(output.string).not_to include("'second_counter'")
+      expect(doctor).to be_healthy
+    end
+
+    it 'warns once when a shared service still has the example password' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://stagemgr:CHANGE_ME@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } } }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string.scan('still contains CHANGE_ME').size).to eq(1)
+      expect(output.string).to include('warn', 'ticket printer service for Default printer')
+      expect(doctor).to be_healthy
+    end
+
+    it 'warns about a printers entry that is not a hash' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000',
+                                         'printers' => { 'main_box_office' => 'Main Box Office' } }
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', "printer 'main_box_office' in config/ticket_print.yml is not a hash")
+      expect(doctor).to be_healthy
+    end
+
+    it 'does not report a venue set to the CSV list as an undefined printer' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'csv_list')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).not_to include('warn', "'csv_list' is not defined", 'Studio Annex')
+      expect(doctor).to be_healthy
+    end
+
+    it 'counts the venues set to the CSV list at the end of the OK summary' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'csv_list')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'ok', 'ticket printers: 2 named, default service set, 1 venue set to CSV list (no printing)'
+      )
+      expect(output.string).not_to include('warn')
+    end
+
+    it 'warns that csv_list under printers: is a reserved name' do
+      Rails.configuration.x.tktprint = named_printers_config.merge(
+        'printers' => named_printers_config['printers'].merge('csv_list' => { 'label' => 'Spreadsheet' })
+      )
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', "printer 'csv_list' in config/ticket_print.yml is a reserved name",
+                                       'it is ignored')
+      expect(doctor).to be_healthy
+    end
+  end
+
   describe 'the site theme' do
     it 'fails when server.yml names a theme directory that is not there' do
       allow(doctor).to receive(:server_config).and_return('site_theme' => 'nowhere')

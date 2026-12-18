@@ -3,7 +3,7 @@
 !!! info "Required Role"
     **Administrator** or **Box Office** can create and edit seat maps. Only **Administrators** can delete seat maps.
 
-**Navigation:** Options > Venues > [select a venue] > Seat Maps, or directly via the seat maps list
+**Navigation:** Options > Building > Venues > [select a venue] > Seat Maps, or directly via the seat maps list
 
 ## What Is a Seat Map?
 

@@ -213,6 +213,7 @@ Rails.application.routes.draw do
         get :daily_box_office_receipts, action: :index
         post :fulfill_tickets
         get :fulfill_tickets, action: :index
+        get :ticket_printer_status
         post :order_dump
         get :order_dump, action: :index
         post :membership_usage
@@ -266,6 +267,7 @@ Rails.application.routes.draw do
         post :cancel
         get  :fulfill
         post :fulfill
+        post :fulfill_without_printing
         get :unclaimed
         post :update_notes
         post :lgl_replicate

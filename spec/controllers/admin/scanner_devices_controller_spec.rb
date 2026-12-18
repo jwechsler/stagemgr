@@ -32,7 +32,7 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
     end
   end
 
-  shared_examples 'denied to a non-admin' do
+  shared_examples 'denied to a user who is not box office staff' do
     it 'denies the index' do
       get :index
       expect(response).to redirect_to(root_path)
@@ -57,16 +57,58 @@ RSpec.describe Admin::ScannerDevicesController, type: :controller do
     end
   end
 
+  # Box office staff pair and revoke usher phones (Options > Building).
   describe 'as a box office user' do
     before { allow(controller).to receive(:current_user).and_return(box_office_user) }
 
-    it_behaves_like 'denied to a non-admin'
+    it 'lists the devices' do
+      device
+
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML(response.body).css('table.scanner-devices tbody tr').text).to include('North door')
+    end
+
+    it 'shows a device' do
+      get :show, params: { id: device.id }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'creates a device, recording them as its creator, and renders its pairing QR' do
+      expect { post :create, params: { scanner_device: { name: 'Lobby phone' } } }
+        .to change(ScannerDevice, :count).by(1)
+
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML(response.body).at_css('img.scanner-pairing__qr')).to be_present
+      created = ScannerDevice.find_by!(name: 'Lobby phone')
+      expect(created.created_by).to eq(box_office_user)
+      expect(created).to be_awaiting_pairing
+    end
+
+    it 'pairs a device' do
+      post :pair, params: { id: device.id }
+
+      expect(response).to have_http_status(:ok)
+      expect(device.reload).to be_awaiting_pairing
+    end
+
+    it 'revokes a device so its token stops working' do
+      paired, token = paired_device
+
+      post :revoke, params: { id: paired.id }
+
+      expect(response).to redirect_to(admin_scanner_device_path(paired))
+      expect(paired.reload).to be_revoked
+      expect(ScannerDevice.authenticate(token)).to be_nil
+    end
   end
 
   describe 'as a theater user' do
     before { allow(controller).to receive(:current_user).and_return(theater_user) }
 
-    it_behaves_like 'denied to a non-admin'
+    it_behaves_like 'denied to a user who is not box office staff'
   end
 
   describe 'when not logged in' do

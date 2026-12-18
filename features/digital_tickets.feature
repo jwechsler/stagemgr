@@ -170,6 +170,17 @@ Feature: Digital tickets
     When I follow "Fulfill Order"
     Then the digital order should be switched to pickup and queued for printing
 
+  Scenario: A paper order can be fulfilled without printing
+    Given a processed pickup order without an email address for performance "TEST01" exists
+    And I am a box office user
+    And I am logged in
+    When I visit the admin page for the order
+    Then I should see "Fulfill Order"
+    And I should see "Fulfill without printing"
+    When I follow "Fulfill without printing"
+    Then I should see "Order marked fulfilled. No tickets were printed."
+    And the order should be fulfilled without a fulfillment method
+
   Scenario: The public ticket page shows only the production and changes nothing
     Given the venue offers digital tickets
     And a processed digital ticket order for performance "TEST01" exists
