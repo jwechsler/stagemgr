@@ -6,8 +6,4 @@
 
 .grid-x.grid-padding-x
   .small-12.cell
-    = simple_form_for [:admin, @scanner_device] do |f|
-      .grid-x.grid-padding-x
-        .cell.small-12.medium-8
-          = f.input :name, hint: "e.g. Lobby phone 1"
-      = f.button :submit, "Add device", class: "button"
+    = render "form", device: @scanner_device, submit_label: "Add device"

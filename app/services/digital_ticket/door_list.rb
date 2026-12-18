@@ -6,20 +6,25 @@ module DigitalTicket
   # digest of its token: the phone digests what it scans and compares, so the
   # list never holds a usable ticket code.
   class DoorList
-    def self.for(date = DigitalTicket.door_list_date)
-      new(date).to_h
+    # With a +venue+ (the scanning device's), only that venue's performances
+    # and their tickets are listed; without one, every venue's.
+    def self.for(date = DigitalTicket.door_list_date, venue: nil)
+      new(date, venue: venue).to_h
     end
 
-    def initialize(date)
+    def initialize(date, venue: nil)
       @date = date
+      @venue = venue
     end
 
     # pretend_time appears only when DigitalTicket.pretend_time (a development
-    # setting) is set, so the app judges offline scans by it and can warn.
+    # setting) is set, so the app judges offline scans by it and can warn;
+    # venue only when the list is for one venue.
     def to_h
       {
         generated_at: Time.current.iso8601,
         date: @date.iso8601,
+        venue: @venue&.name,
         admission_window_seconds: Scan::ADMISSION_WINDOW.to_i,
         pretend_time: DigitalTicket.pretend_time&.iso8601,
         performances: performances.map { |performance| performance_entry(performance) },
@@ -30,8 +35,14 @@ module DigitalTicket
     private
 
     def performances
-      @performances ||= Performance.where(performance_date: @date, status: Performance::ACTIVE)
-                                   .includes(production: %i[venue seat_map]).to_a
+      @performances ||= performance_scope.includes(production: %i[venue seat_map]).to_a
+    end
+
+    def performance_scope
+      scope = Performance.where(performance_date: @date, status: Performance::ACTIVE)
+      return scope if @venue.nil?
+
+      scope.joins(:production).where(productions: { venue_id: @venue.id })
     end
 
     # Everything door_seating, door_status and door_holder_name read, loaded

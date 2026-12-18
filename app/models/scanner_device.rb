@@ -15,6 +15,8 @@ class ScannerDevice < ApplicationRecord
 
   has_many :ticket_scans, inverse_of: :scanner_device
   belongs_to :created_by, class_name: 'User', optional: true
+  # The one venue this device admits tickets for; nil admits every venue.
+  belongs_to :venue, optional: true
 
   validates :name, presence: true
 
@@ -61,6 +63,12 @@ class ScannerDevice < ApplicationRecord
 
   def revoke!
     update!(revoked_at: Time.current, token_digest: nil, pairing_code_digest: nil, pairing_expires_at: nil)
+  end
+
+  # True when this device admits tickets for productions at +venue+: always
+  # when the device has no venue, otherwise only for its own venue.
+  def admits_venue?(venue)
+    venue_id.nil? || venue_id == venue&.id
   end
 
   def revoked?

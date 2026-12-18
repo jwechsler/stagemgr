@@ -127,6 +127,21 @@ RSpec.describe Venue, type: :model do
     end
   end
 
+  describe 'scanner devices' do
+    it "clears its scanner devices' venue when destroyed, so they admit every venue" do
+      studio = FactoryBot.create(:venue, name: 'Studio One')
+      expect(studio.visit_blocks).to be_empty
+      lobby = FactoryBot.create(:scanner_device, name: 'Lobby phone', venue: studio)
+      other = FactoryBot.create(:scanner_device, name: 'Other phone', venue: venue)
+
+      expect(studio.destroy).to be_truthy
+
+      expect(Venue.exists?(studio.id)).to be false
+      expect(lobby.reload.venue_id).to be_nil
+      expect(other.reload.venue_id).to eq(venue.id)
+    end
+  end
+
   describe '#offers_digital_tickets?' do
     let(:sibling) { FactoryBot.create(:venue, location: venue.location) }
 

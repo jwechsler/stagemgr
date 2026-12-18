@@ -72,9 +72,15 @@ module DigitalTicket
       token && TicketOrder.find_by(ticket_token: token)
     end
 
+    # A valid ticket for a venue this device does not admit is answered
+    # wrong_performance before anything else, so the usher at the wrong door
+    # sends the patron to the right venue rather than to the box office.
     def decide(order)
-      case order.door_status
-      when :not_valid then TicketScan::NOT_VALID
+      status = order.door_status
+      return TicketScan::NOT_VALID if status == :not_valid
+      return TicketScan::WRONG_PERFORMANCE unless @device.admits_venue?(order.performance&.production&.venue)
+
+      case status
       when :see_box_office then TicketScan::SEE_BOX_OFFICE
       when :used
         keep_earliest_scan_time(order)

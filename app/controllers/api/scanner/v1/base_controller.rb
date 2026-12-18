@@ -49,7 +49,7 @@ module Api
         end
 
         def device_json(device)
-          { id: device.id, name: device.name }
+          { id: device.id, name: device.name, venue: device.venue&.name }
         end
 
         def handle_exception(exception)

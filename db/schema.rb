@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_14_130000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -661,9 +661,11 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_14_130000) do
     t.integer "created_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "venue_id"
     t.index ["created_by_id"], name: "index_scanner_devices_on_created_by_id"
     t.index ["pairing_code_digest"], name: "index_scanner_devices_on_pairing_code_digest"
     t.index ["token_digest"], name: "index_scanner_devices_on_token_digest", unique: true
+    t.index ["venue_id"], name: "index_scanner_devices_on_venue_id"
   end
 
   create_table "seat_assignments", id: :integer, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
