@@ -235,6 +235,13 @@ class Admin::ReportsController < Admin::ApplicationController
     redirect_to admin_reports_path
   end
 
+  # GET: JSON for the Reports page, which asks after it loads so a print
+  # service that does not answer never slows the page. Messages only, never
+  # a service URL.
+  def ticket_printer_status
+    render json: { problems: ticket_printer_status_messages }
+  end
+
   def production_sales_by_performance
     # New multi-select param, with a fallback to the legacy single production_id
     # (older bookmarks / per-production "Sales" links).

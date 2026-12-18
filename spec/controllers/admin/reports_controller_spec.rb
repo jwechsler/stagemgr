@@ -675,6 +675,28 @@ RSpec.describe Admin::ReportsController, type: :controller do
           expect(response.body).not_to include('secret')
         end
 
+        it 'renders the printer status notice with its URL when some option can print' do
+          Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
+          FactoryBot.create(:venue, ticket_printer: nil)
+          expect(TicketPrinterStatus).not_to receive(:check)
+
+          get :index
+
+          status = page.at_css('#ticket-printer-status')
+          expect(status).to be_present
+          expect(status['data-url']).to eq(ticket_printer_status_admin_reports_path)
+        end
+
+        it 'renders no printer status notice when no option can print' do
+          Rails.configuration.x.tktprint = { 'service' => '' }
+          FactoryBot.create(:venue, ticket_printer: nil)
+          FactoryBot.create(:venue, ticket_printer: 'csv_list')
+
+          get :index
+
+          expect(page.at_css('#ticket-printer-status')).to be_nil
+        end
+
         it 'shows no failure callout when nothing has failed' do
           Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
 
@@ -683,6 +705,93 @@ RSpec.describe Admin::ReportsController, type: :controller do
           expect(page.css('.ticket-print-failure')).to be_empty
         end
       end
+    end
+  end
+
+  describe 'GET #ticket_printer_status' do
+    let(:service) { 'http://user:secret@tktprint.test:3000' }
+    let(:json) { response.parsed_body }
+
+    before do
+      Rails.configuration.x.tktprint = {
+        'service' => service,
+        'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } }
+      }
+      FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, ticket_printer: 'csv_list')
+    end
+
+    def sign_in_as(user)
+      allow(controller).to receive(:current_user).and_return(user)
+    end
+
+    # No stub below the HTTP layer: the action, the helper it calls and
+    # TicketPrinterStatus all run for real.
+    def stub_print_service(code)
+      http = instance_double(Net::HTTP, :use_ssl= => nil, :open_timeout= => nil, :read_timeout= => nil,
+                                        :write_timeout= => nil)
+      if code == :refused
+        allow(http).to receive(:request).and_raise(Errno::ECONNREFUSED)
+      else
+        allow(http).to receive(:request).and_return(instance_double(Net::HTTPResponse, code: code, body: ''))
+      end
+      allow(Net::HTTP).to receive(:new).and_return(http)
+    end
+
+    it 'returns a message for each printer whose service does not answer' do
+      stub_print_service(:refused)
+
+      get :ticket_printer_status, format: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('application/json')
+      expect(json).to eq('problems' => ['Main Box Office is not responding. Use Download to get the ticket list.'])
+    end
+
+    it 'returns a password message for a service that rejects the password' do
+      stub_print_service('401')
+
+      get :ticket_printer_status, format: :json
+
+      expect(json['problems']).to eq(
+        ["Main Box Office rejected Stagemgr's password. Check its service in config/ticket_print.yml. " \
+         'Use Download to get the ticket list.']
+      )
+    end
+
+    it 'returns no problems when every service answers' do
+      stub_print_service('404')
+
+      get :ticket_printer_status, format: :json
+
+      expect(json).to eq('problems' => [])
+    end
+
+    it 'never returns the service URL or its password' do
+      stub_print_service(:refused)
+
+      get :ticket_printer_status, format: :json
+
+      expect(response.body).not_to include('secret', 'tktprint.test')
+    end
+
+    it 'answers a box office user' do
+      sign_in_as(FactoryBot.create(:user, is_box_office_user: true))
+      stub_print_service('404')
+
+      get :ticket_printer_status, format: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json).to eq('problems' => [])
+    end
+
+    it 'denies a theater user and contacts no print service' do
+      sign_in_as(FactoryBot.create(:user, theaters: [FactoryBot.create(:theater)]))
+      expect(TicketPrinterStatus).not_to receive(:check)
+
+      get :ticket_printer_status
+
+      expect(response).to redirect_to(root_url)
     end
   end
 

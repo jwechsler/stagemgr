@@ -167,6 +167,58 @@ RSpec.describe Admin::ReportsHelper do
     end
   end
 
+  describe '#ticket_printer_status_messages' do
+    let(:service) { 'http://user:secret@tktprint.test:3000' }
+
+    before do
+      Rails.configuration.x.tktprint = {
+        'service' => service,
+        'printers' => { 'second_counter' => { 'label' => 'Second Counter' },
+                        'main_box_office' => { 'label' => 'Main Box Office' } }
+      }
+      FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, ticket_printer: 'csv_list')
+    end
+
+    def status(printer, state)
+      TicketPrinterStatus::Result.new(printer: printer, state: state)
+    end
+
+    it "checks the picker's printers, in picker order" do
+      FactoryBot.create(:venue, ticket_printer: nil)
+      allow(TicketPrinterStatus).to receive(:check).and_return([])
+
+      helper.ticket_printer_status_messages
+
+      expect(TicketPrinterStatus).to have_received(:check)
+        .with([TicketPrinters.named('main_box_office'), TicketPrinters.default, TicketPrinters.csv_list])
+    end
+
+    it 'returns the message of each printer with a problem and none for a printer that answers' do
+      main = TicketPrinters.named('main_box_office')
+      allow(TicketPrinterStatus).to receive(:check).and_return(
+        [status(main, :unreachable), status(TicketPrinters.default, :ok)]
+      )
+
+      expect(helper.ticket_printer_status_messages)
+        .to eq(['Main Box Office is not responding. Use Download to get the ticket list.'])
+    end
+
+    it 'is empty when every printer answers' do
+      allow(TicketPrinterStatus).to receive(:check)
+        .and_return([status(TicketPrinters.named('main_box_office'), :ok)])
+
+      expect(helper.ticket_printer_status_messages).to eq([])
+    end
+
+    it 'never includes the print service URL or its password' do
+      allow(TicketPrinterStatus).to receive(:check)
+        .and_return([status(TicketPrinters.named('main_box_office'), :unauthorized)])
+
+      expect(helper.ticket_printer_status_messages.join).not_to include('secret', service)
+    end
+  end
+
   describe '#ticket_print_failure_time' do
     it 'reads the time alone for a failure today' do
       travel_to(Time.zone.local(2026, 9, 28, 21, 0)) do

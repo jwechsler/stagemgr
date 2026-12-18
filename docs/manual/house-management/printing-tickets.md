@@ -80,6 +80,8 @@ Switching a venue to the CSV list is a deliberate change made by an administrato
 
 Printing runs in the background after you click **Print**, so a failure cannot show up straight away. When a print job to a printer fails, the Reports page shows a red notice above Print Tickets: "Printing to *printer* failed at *time*. Use Download to get the ticket list." The notice stays until a print job to that printer succeeds, or for twelve hours.
 
+The Reports page also checks each printer's print service when it opens, before you click **Print**. When one is not answering, a red notice above Print Tickets says "*printer* is not responding. Use Download to get the ticket list."; when it refuses Stagemgr's password, the notice says it rejected the password and asks an administrator to check its setup. The page itself does not wait for this check: the notices appear a moment after it loads. The check reaches the computer running the print service, not the printer itself, so a printer that is out of paper, jammed or switched off raises no notice.
+
 ---
 
 ## Using the Print Date Selector

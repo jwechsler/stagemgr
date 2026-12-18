@@ -37,6 +37,14 @@ module Admin::ReportsHelper
     options.map(&:last).select { |handle| TicketPrinters.find(handle).configured? }
   end
 
+  # One line per picker printer whose print service is not answering or
+  # rejects the password (TicketPrinterStatus). Contacts every service, so
+  # only the JSON endpoint the Reports page calls after loading uses it.
+  def ticket_printer_status_messages
+    printers = ticket_printer_options.map { |_label, handle| TicketPrinters.find(handle) }
+    TicketPrinterStatus.check(printers).filter_map(&:message)
+  end
+
   # One line per printer whose most recent print job failed, newest first.
   def ticket_print_failure_messages
     TicketPrintFailures.current.map do |failure|
