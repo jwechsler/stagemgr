@@ -227,6 +227,15 @@ RSpec.describe TicketLabelsReport, type: :model do
         expect(rows.pluck(:order_id)).to eq([first_order.id, second_order.id])
       end
 
+      it 'gives last_24_months as a count of fulfilled performances, not a relation' do
+        _headers, rows = described_class.new([first_order.id]).create
+        expect(rows.first[:last_24_months]).to eq(0)
+
+        first_order.update_columns(status: Order::FULFILLED)
+        _headers, rows = described_class.new([first_order.id]).create
+        expect(rows.first[:last_24_months]).to eq(1)
+      end
+
       it 'labels the row with the buyer as "Last, F", the order id and an N or R profile' do
         _headers, rows = described_class.new([first_order.id]).create
 
