@@ -85,7 +85,7 @@ class TicketLabelsReport < Report
       order_id: order.id,
       member_id: member_id,
       first_time: is_first_time,
-      last_24_months: address.performances_attended(ATTENDANCE_WINDOW.ago),
+      last_24_months: address.performances_attended(ATTENDANCE_WINDOW.ago).count,
       donor: is_donor,
       fulfilled: order.status == Order::FULFILLED,
       digital_ticket: order.digital_ticket? }
