@@ -43,6 +43,29 @@ Each location also says where tickets wait (**box office** unless you change it)
 
 ————————
 
+## Tickets print where the show is
+
+**Before:** there was one ticket printer, ours, and every print job went to it. Fulfill a Dead Outlaw order and the tickets would have come out on Belmont while the patron stood at the Biograph. Bad!
+
+**Now:** each venue has a **Ticket printer** setting (Options > Building > Venues, administrators only). I set up the printers themselves on the server; the venue just picks one. Fulfill Order, Fulfill Selected and Reprint all send the tickets to the printer for the room the show is in. Nobody chooses a printer at the moment of printing.
+
+**Print Tickets** on the Reports page now has a **Ticket printer** pick list, and prints one box office's tickets at a time. That's on purpose: somebody should be standing at the printer when a stack of tickets comes out of it.
+
+————————
+
+## When the printer is down
+
+It will be, some night. So there's now a way to keep the line moving.
+
+* **Download**, next to Print, gets you the **ticket reservations** list for that box office and day: every reservation, already fulfilled or not, in will-call order, with the seats for reserved seating. It arrives like any other report. It does not fulfill anything, so it's safe to click whenever you like.
+* **Fulfill without printing** is a new button on the order page, next to Fulfill Order. It marks the order Fulfilled and prints nothing, for when you've checked someone in off the list.
+* **The Reports page tells you when a printer isn't answering.** It checks when the page opens and puts a red notice under the pick list. Another notice appears if a print job fails after you've sent it, and clears itself the next time that printer prints. Neither can see a paper jam or an empty tray. It knows the computer, not the printer.
+* **A venue can be set to "CSV list (no printing)"** instead of a printer, for a room that only ever works from a check-in list. Nothing prints for it, and Fulfill Order just marks the order.
+
+I also tarted up the list itself, which was ancient. The headers are in English, the yes/no columns are check marks, and two columns are gone: a "profile" code that not even I could read, and one that for longer than I'd like to admit has been printing `#<TicketOrder::ActiveRecord_Relation…>` on every row. Nobody complained, which tells you how often it was opened.
+
+————————
+
 ## Non-refundable AND non-exchangeable
 
 The line at the bottom of our confirmation and reminder emails used to say tickets were non-refundable, and that limited exchanges for health reasons may be available (per Covid). It now says **NON-REFUNDABLE and NON-EXCHANGEABLE.**
@@ -62,6 +85,6 @@ The exception is anyone holding a ticket class marked exchangeable (flex passes,
 
 The words for our own building's blocks used to live in the code. They're in the database now, which is why you can edit them, and the old files are gone. The calendar feed is written in a way that means nobody can catch it half-finished, and it has a tidier home on the server. I also found the confirmation email quietly doing something with the production's confirmation message that it had no business doing, and whose result was never used. Gone. Geeky details on request.
 
-As always, the manual has the details: Setup > Locations.
+As always, the manual has the details: Setup > Locations, and House Management > Printing Tickets.
 
 Jeremy
