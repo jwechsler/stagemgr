@@ -258,6 +258,52 @@ RSpec.describe Lgl::Reconciler do
     end
   end
 
+  context 'with an organisation constituent' do
+    def org(id, external_id, email: nil)
+      lgl = constituent(id, external_id).merge('is_org' => true, 'org_name' => 'Example Foundation',
+                                               'last_name' => 'Smith', 'first_name' => 'Jane')
+      lgl['email_addresses'] = [{ 'address' => email, 'is_preferred' => true }] if email
+      lgl
+    end
+
+    it 'neither tags nor pulls into the live address named by its external id' do
+      address = patron('Jane Smith')
+      allow(Lgl::ContactPull).to receive(:new)
+
+      expect(reconciler.apply(org(900_080, address.id))).to eq(:org_skipped)
+
+      expect(address.lgl_id).to be_nil
+      expect(Lgl::ContactPull).not_to have_received(:new)
+      expect(Resque).not_to have_received(:enqueue)
+    end
+
+    it 'neither merges nor reviews when another address is tagged with its id' do
+      external = patron('Jane Smith')
+      tagged = patron('Jane Smith', email: external.email)
+      tagged.set_lgl_id!(900_081)
+
+      expect(reconciler.apply(org(900_081, external.id))).to eq(:org_skipped)
+
+      expect(Address.exists?(tagged.id)).to be(true)
+      expect([external.reload.lgl_review_reason, tagged.reload.lgl_review_reason]).to eq([nil, nil])
+      expect(Resque).not_to have_received(:enqueue)
+    end
+
+    it 'neither links a matching customer nor creates one, whatever the mode' do
+      address = patron('Jane Smith', email: 'jane@example.com')
+      reconcilers = [reconciler, described_class.new(reason: 'backfill', local_only: true),
+                     described_class.new(reason: 'replicate', create: false)]
+
+      outcomes = nil
+      expect { outcomes = reconcilers.map { |r| r.apply(org(900_082, '', email: 'jane@example.com')) } }
+        .not_to change(Address, :count)
+
+      expect(outcomes).to all(eq(:org_skipped))
+      expect([address.lgl_id, address.lgl_review_reason]).to eq([nil, nil])
+      expect(Resque).not_to have_received(:enqueue)
+    end
+  end
+
   describe 'errors' do
     it 'logs and counts an unexpected error instead of raising' do
       allow(Address).to receive(:find_by).and_raise(ActiveRecord::StatementInvalid, 'boom')

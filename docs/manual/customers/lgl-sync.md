@@ -91,7 +91,13 @@ constituent's **External constituent ID** in LGL to the customer number.
 
 Stagemgr leaves these constituents alone:
 
-- **Organisations.** Only individuals become customers.
+- **Organisations.** Organisations do not buy tickets, so they are never
+  synced in either direction: an organisation constituent never becomes,
+  links to, tags, reviews or updates a customer, and a customer never adopts,
+  links to or writes to an organisation, even when they share an email. A
+  customer that already carries an organisation's `LGL ID` keeps the tag, but
+  **Re-sync with LGL** and the automatic syncs skip it and write nothing; fix
+  the link by hand if it is wrong.
 - Constituents with **neither an email nor a street address**.
 - Constituents with no name, or with an email address Stagemgr does not
   accept. Correct the record in LGL; the change is picked up on the next poll.

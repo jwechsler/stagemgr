@@ -27,7 +27,8 @@ module Lgl
   # junk or different external id never pulls, even for a tagged address: that
   # constituent is still being adopted or re-pointed, so its details are not
   # yet known to belong to this address. Callers must pass the constituent as
-  # fetched, before any re-point is sent. Writes only
+  # fetched, before any re-point is sent. An organisation constituent
+  # (Lgl.organisation?) never pulls. Writes only
   # Stagemgr, so the LGL write allowlist does not apply; Lgl.enabled? does.
   # Logs the address id, the constituent id and the groups and columns that
   # changed. Values are never logged: patron names, streets and phones do not
@@ -58,7 +59,7 @@ module Lgl
 
     # The field groups written, e.g. [:street]; [] when nothing was pulled.
     def apply!
-      return [] unless Lgl.enabled? && linked?
+      return [] unless Lgl.enabled? && linked? && !Lgl.organisation?(@constituent)
 
       changes = GROUPS.index_with { |group| send("#{group}_attributes") }.compact
       return [] if changes.empty?

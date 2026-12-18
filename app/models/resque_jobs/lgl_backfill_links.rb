@@ -36,7 +36,13 @@
 # MATCH_MODE: REPLICATE_MODE limited to the given LGL ids (strings) and
 # link-only: a constituent is linked to an existing customer or reviewed, never
 # created (counted as :not_created). LglDonorImport enqueues it with the rows it
-# could not place. Without ids it does nothing: never a full scan.
+# could not place. Without ids it does nothing: never a full scan. Every
+# given id that LGL reports as an organisation is remembered in
+# Lgl::KnownOrganisations, so the next import leaves it out.
+#
+# Organisations (Lgl.organisation?) are never synced in any mode: the
+# reconciler skips them (:org_skipped) and link_by_email counts them as
+# [kind, :org_skipped] without matching.
 class LglBackfillLinks
   @queue = :maintenance
 
@@ -86,6 +92,11 @@ class LglBackfillLinks
       kind = Lgl::Reconciler.junk_kind(constituent)
       next if kind.nil?
 
+      if Lgl.organisation?(constituent)
+        counts[[kind, :org_skipped]] += 1
+        next
+      end
+
       outcome, address = Lgl::ConstituentReplicator.match_by_email(constituent)
       Resque.enqueue(LglSyncAddressJob, address.id, LglSyncAddressJob::LINK_TRIGGER) if address && !dry_run
       counts[[kind, outcome]] += 1
@@ -110,7 +121,8 @@ class LglBackfillLinks
   # block is given. +constituent_ids+ limits the run to those LGL ids. A dry
   # run writes and enqueues nothing: it reports what the real run would do.
   # +create: false+ links or reviews only; an unmatched constituent counts as
-  # :not_created.
+  # :not_created. A real run with +constituent_ids+ remembers the
+  # organisations among them in Lgl::KnownOrganisations.
   def self.replicate(constituent_ids: nil, dry_run: false, create: true, &block)
     unless Lgl.enabled?
       Lgl.log_disabled('replicate')
@@ -119,7 +131,9 @@ class LglBackfillLinks
 
     counts = Hash.new(0)
     run = dry_run ? ->(constituent) { replicate_preview(constituent, create) } : replicate_runner(counts, create)
-    replicate_candidates(constituent_ids).each do |constituent|
+    candidates = replicate_candidates(constituent_ids)
+    remember_organisations(candidates) if constituent_ids && !dry_run
+    candidates.each do |constituent|
       outcome, address_id = run.call(constituent)
       counts[outcome] += 1
       block&.call(constituent['id'].to_s, Lgl::ConstituentReplicator.full_name(constituent), outcome, address_id)
@@ -148,6 +162,11 @@ class LglBackfillLinks
         Rails.logger.info("[LGL] replicate: constituent #{id} not found") if constituent.nil?
       end
     end
+  end
+
+  # Remembers the organisations among +constituents+ for the donor import.
+  def self.remember_organisations(constituents)
+    Lgl::KnownOrganisations.add(constituents.select { |constituent| Lgl.organisation?(constituent) }.pluck('id'))
   end
 
   # A callable constituent -> [outcome, id of the address it linked, created
@@ -182,6 +201,8 @@ class LglBackfillLinks
 
   # What replicate_runner would do, without writing.
   def self.replicate_preview(constituent, create)
+    return [:org_skipped, nil] if Lgl.organisation?(constituent)
+
     tagged = Lgl::Reconciler.tagged_addresses(constituent['id'])
     return [tagged.one? ? :repointed : :review, tagged.first&.id] if tagged.any?
 
@@ -202,5 +223,5 @@ class LglBackfillLinks
     address = Lgl::ConstituentReplicator.build_address(constituent)
     Lgl::ConstituentReplicator.invalid_email?(address) ? :invalid_email : :created
   end
-  private_class_method :replicate_candidates, :find_constituents, :replicate_runner, :replicate_preview, :new_address_preview
+  private_class_method :replicate_candidates, :find_constituents, :remember_organisations, :replicate_runner, :replicate_preview, :new_address_preview
 end

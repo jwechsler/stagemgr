@@ -5,6 +5,9 @@ module Lgl
   # given the constituents LGL returned for the address's email. Pure: no
   # HTTP, no writes.
   #
+  # Organisation constituents (Lgl.organisation?) are dropped first: an
+  # address never adopts, merges or is reviewed because of one.
+  #
   # Constituents with a junk external id and this address's last name are the
   # candidates. Several are narrowed by first name (NameMatch: first word
   # only, since LGL keeps one first name for a couple); exactly one left is
@@ -25,7 +28,7 @@ module Lgl
 
     def initialize(address, constituents, address_lookup:)
       @address = address
-      @constituents = Array(constituents)
+      @constituents = Array(constituents).reject { |constituent| Lgl.organisation?(constituent) }
       @address_lookup = address_lookup
     end
 

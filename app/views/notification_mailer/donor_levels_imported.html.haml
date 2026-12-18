@@ -9,6 +9,7 @@
 %ul
   %li Unchanged: #{@counts[:unchanged]}
   %li Rows without an External constituent ID: #{@counts[:blank_id]}
+  %li Organisations (not synced): #{@counts[:organisation]}
   %li Rows matched by LGL Constituent ID: #{@counts[:by_lgl_id]}
   %li
     Unlinked LGL constituents sent to LGL matching: #{@counts[:sent_to_matching]}

@@ -23,6 +23,26 @@ RSpec.describe Lgl::ConstituentResolver do
     expect(decide.action).to eq(:create)
   end
 
+  describe 'organisation constituents' do
+    def org(id, external_id)
+      constituent(id, external_id).merge('is_org' => true)
+    end
+
+    it 'creates when the email matches only an organisation, even an adoptable one' do
+      expect(decide(org(7, '')).action).to eq(:create)
+    end
+
+    it 'ignores an organisation beside an adoptable individual' do
+      person = constituent(8, '')
+      expect(decide(org(7, ''), person)).to have_attributes(action: :adopt, constituent: person)
+    end
+
+    it 'never merges with the live address an organisation carries' do
+      other_address(55, 'smithjane')
+      expect(decide(org(7, '55')).action).to eq(:create)
+    end
+  end
+
   describe 'junk external ids are adoptable' do
     it 'adopts a blank external id' do
       c = constituent(7, '')

@@ -135,6 +135,17 @@ RSpec.describe LglBackfillLinks do
       expect(described_class.link_by_email(dry_run: true)[%i[blank_external_id one_match]]).to eq(1)
     end
 
+    it 'counts an organisation as org_skipped without matching or enqueuing, even with one candidate' do
+      org = lgl(910_001, '', 'smith', 'smith@example.com').merge('is_org' => true)
+      allow(client).to receive(:search_updated_since).and_return([org].each)
+      allow(Lgl::ConstituentReplicator).to receive(:match_by_email).and_call_original
+
+      expect(described_class.link_by_email).to eq(%i[blank_external_id org_skipped] => 1)
+
+      expect(Lgl::ConstituentReplicator).not_to have_received(:match_by_email)
+      expect(Resque).not_to have_received(:enqueue)
+    end
+
     it 'does nothing when LGL is disabled' do
       allow(Lgl).to receive(:enabled?).and_return(false)
 
@@ -279,6 +290,19 @@ RSpec.describe LglBackfillLinks do
         expect(counts).to eq(not_created: 1, linked: 1, org_skipped: 1)
         expect(matched.lgl_id).to eq('930002')
         expect(client).not_to have_received(:search_updated_since)
+      end
+
+      it 'remembers the organisations among the ids in match mode, and only those' do
+        described_class.perform('match', %w[930002 930003])
+
+        expect(Lgl::KnownOrganisations.include?('930003')).to be(true)
+        expect(Lgl::KnownOrganisations.include?('930002')).to be(false)
+      end
+
+      it 'skips an organisation and remembers nothing on a dry run' do
+        expect(described_class.replicate(constituent_ids: %w[930003], dry_run: true, create: false))
+          .to eq(org_skipped: 1)
+        expect(Lgl::KnownOrganisations.include?('930003')).to be(false)
       end
 
       it 'reports not_created on a link-only dry run' do

@@ -122,6 +122,13 @@ module Lgl
       @client ||= Lgl::Client.new(api_key: @api_key)
     end
 
+    # True for an LGL organisation constituent (is_org). Organisations do not
+    # buy tickets: they never create, link to, tag, review, merge or update a
+    # Stagemgr customer, and Stagemgr never adopts or writes to one.
+    def organisation?(constituent)
+      constituent.is_a?(Hash) && constituent['is_org'] == true
+    end
+
     # The constituent's page in this house's LGL account, or nil when
     # `littlegreenlight: web_url:` is not set in config/server.yml (each
     # account has its own subdomain, so there is no safe default).
