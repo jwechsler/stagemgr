@@ -332,14 +332,20 @@
   .grid-x.grid-padding-x
     .small-12.cell
       &nbsp;  
+    - ticket_print_failure_messages.each do |message|
+      .small-12.cell.ticket-print-failure
+        = render "shared/components/callout", variant: "alert" do
+          = message
     .small-4.cell
       %span.report_title
         Print Tickets
       %span.help_text
-        Print all unfulfilled tickets for one ticket printer through the specified date.
-        Digital ticket orders are not printed; they are fulfilled by scanning at the door.
-        A printer with no print service produces the list as a CSV report instead;
-        Download produces that report for any printer without printing.
+        Print prints the unfulfilled paper tickets for one ticket printer through the specified date
+        and marks those orders fulfilled. Digital ticket orders are not printed; they are fulfilled
+        by scanning at the door.
+        Download queues a CSV report listing every reservation for that printer's venues, fulfilled
+        or not, and changes no order. A venue set to CSV list never prints: mark its orders fulfilled
+        on the order page.
     .small-8.cell
       - printer_options = ticket_printer_options
       = form_tag(fulfill_tickets_admin_reports_path, method: 'post') do
@@ -357,7 +363,8 @@
             .small-8.cell
               = text_field_tag(:through_day, Date.current, class: 'date_picker')
           .small-4.cell
-            = submit_tag "Print", data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
+            - if ticket_printer_options_can_print?(printer_options)
+              = submit_tag "Print", data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
             = submit_tag "Download", name: 'download_csv', class: 'tiny button postfix'
 
 - if can? :reconciliation_reports, Report then

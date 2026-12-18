@@ -458,7 +458,8 @@ RSpec.describe Setup::Doctor do
       expect(output.string).to include(
         'warn',
         '2 venues use the default ticket printer, which has no service in config/ticket_print.yml — ' \
-        'Print Tickets queues a labels CSV report for its venues instead of printing'
+        'Print Tickets queues the CSV list of reservations for its venues instead of printing, ' \
+        'and fulfills no order'
       )
       expect(output.string).not_to include('labels CSV only')
       expect(doctor).to be_healthy
@@ -474,7 +475,8 @@ RSpec.describe Setup::Doctor do
       expect(output.string).to include(
         'warn',
         '1 venue uses the default ticket printer, which has no service in config/ticket_print.yml — ' \
-        'Print Tickets queues a labels CSV report for its venues instead of printing'
+        'Print Tickets queues the CSV list of reservations for its venues instead of printing, ' \
+        'and fulfills no order'
       )
     end
 
@@ -526,8 +528,8 @@ RSpec.describe Setup::Doctor do
       doctor.send(:check_ticket_printers)
 
       expect(output.string).to include('warn', "ticket printer 'main_box_office' (Main Box Office) has no service",
-                                       'service in config/ticket_print.yml — Print Tickets queues a labels CSV ' \
-                                       'report for its venues instead of printing')
+                                       'service in config/ticket_print.yml — Print Tickets queues the CSV list ' \
+                                       'of reservations for its venues instead of printing, and fulfills no order')
       expect(output.string).not_to include('cannot print')
       expect(output.string).not_to include("'second_counter'")
       expect(doctor).to be_healthy
@@ -551,6 +553,41 @@ RSpec.describe Setup::Doctor do
       doctor.send(:check_ticket_printers)
 
       expect(output.string).to include('warn', "printer 'main_box_office' in config/ticket_print.yml is not a hash")
+      expect(doctor).to be_healthy
+    end
+
+    it 'does not report a venue set to the CSV list as an undefined printer' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'csv_list')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).not_to include('warn', "'csv_list' is not defined", 'Studio Annex')
+      expect(doctor).to be_healthy
+    end
+
+    it 'counts the venues set to the CSV list at the end of the OK summary' do
+      Rails.configuration.x.tktprint = named_printers_config
+      FactoryBot.create(:venue, name: 'Main Stage', ticket_printer: 'main_box_office')
+      FactoryBot.create(:venue, name: 'Studio Annex', ticket_printer: 'csv_list')
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include(
+        'ok', 'ticket printers: 2 named, default service set, 1 venue set to CSV list (no printing)'
+      )
+      expect(output.string).not_to include('warn')
+    end
+
+    it 'warns that csv_list under printers: is a reserved name' do
+      Rails.configuration.x.tktprint = named_printers_config.merge(
+        'printers' => named_printers_config['printers'].merge('csv_list' => { 'label' => 'Spreadsheet' })
+      )
+
+      doctor.send(:check_ticket_printers)
+
+      expect(output.string).to include('warn', "printer 'csv_list' in config/ticket_print.yml is a reserved name",
+                                       'it is ignored')
       expect(doctor).to be_healthy
     end
   end

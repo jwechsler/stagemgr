@@ -13,35 +13,45 @@ class PrintBatchJob
 
     # Orders with nothing physical to print (e.g. streaming-only) are fulfilled
     # before tktprint is contacted, so they still complete when the printer
-    # service is down or not configured at all (a streaming-only venue).
-    printable_orders = fulfill_orders_without_printable_tickets(order_ids, successful_order_ids, failed_order_ids)
+    # service is down or not configured at all (a streaming-only venue). A
+    # venue set to the CSV list never prints, so all of its orders go this way:
+    # that is what lets Fulfill on an order page work at a checklist venue.
+    printable_orders = fulfill_orders_without_printable_tickets(order_ids, successful_order_ids, failed_order_ids,
+                                                                printing: !printer.csv_list?)
     if printable_orders.empty?
       Rails.logger.info("Completed print batch job: #{batch_id} - no printable orders; #{successful_order_ids.length} fulfilled without printing, #{failed_order_ids.length} failed")
       return
     end
 
-    begin
-      client = TicketPrintClient.new(printer)
-      create_print_batch(batch_id, client)
+    print_batch(batch_id, printable_orders, printer, successful_order_ids, failed_order_ids)
+  end
 
-      # Send each printable order to tktprint with batch information
-      printable_orders.each_with_index do |(order_id, order), index|
-        if print_one_order(order_id, order, batch_id, index + 1, printer)
-          successful_order_ids << order_id
-        else
-          failed_order_ids << order_id
-        end
-      end
+  # Sends printable_orders to printer as one tktprint batch. The outcome is
+  # kept per printer for the Reports page banner (TicketPrintFailures): any
+  # order that failed to print, or the whole batch raising, records a failure;
+  # a batch that printed everything clears it.
+  def self.print_batch(batch_id, printable_orders, printer, successful_order_ids, failed_order_ids)
+    client = TicketPrintClient.new(printer)
+    create_print_batch(batch_id, client)
 
-      # Close the print batch to trigger printing
-      close_print_batch(batch_id, client)
-
-      Rails.logger.info("Completed print batch job: #{batch_id} - #{successful_order_ids.length} successful, #{failed_order_ids.length} failed")
-    rescue StandardError => e
-      Rails.logger.error("Error in print batch job #{batch_id}: #{e.message}")
-      Rails.logger.error("Backtrace: #{e.backtrace.join("\n")}")
-      raise e
+    # Send each printable order to tktprint with batch information
+    failed_print_ids = []
+    printable_orders.each_with_index do |(order_id, order), index|
+      outcome = print_one_order(order_id, order, batch_id, index + 1, printer)
+      (outcome ? successful_order_ids : failed_print_ids) << order_id
     end
+    failed_order_ids.concat(failed_print_ids)
+
+    # Close the print batch to trigger printing
+    close_print_batch(batch_id, client)
+
+    failed_print_ids.empty? ? TicketPrintFailures.clear(printer) : TicketPrintFailures.record(printer)
+    Rails.logger.info("Completed print batch job: #{batch_id} - #{successful_order_ids.length} successful, #{failed_order_ids.length} failed")
+  rescue StandardError => e
+    TicketPrintFailures.record(printer)
+    Rails.logger.error("Error in print batch job #{batch_id}: #{e.message}")
+    Rails.logger.error("Backtrace: #{e.backtrace.join("\n")}")
+    raise e
   end
 
   # Sends one order to the printer and records the result in a single save:
@@ -77,12 +87,14 @@ class PrintBatchJob
   end
 
   # Fulfills the orders that have no printable tickets and returns the rest
-  # as [order_id, order] pairs, in their original order, for printing. An order that cannot be loaded or
-  # saved is recorded as failed and left out of the batch.
-  def self.fulfill_orders_without_printable_tickets(order_ids, successful_order_ids, failed_order_ids)
+  # as [order_id, order] pairs, in their original order, for printing. With
+  # printing: false (a CSV list venue) every order is fulfilled and none is
+  # returned. An order that cannot be loaded or saved is recorded as failed
+  # and left out of the batch.
+  def self.fulfill_orders_without_printable_tickets(order_ids, successful_order_ids, failed_order_ids, printing: true)
     order_ids.filter_map do |order_id|
       order = TicketOrder.find(order_id)
-      next [order_id, order] if order.contains_printable_tickets?
+      next [order_id, order] if printing && order.contains_printable_tickets?
 
       if order.status == Order::PROCESSED
         order.status = Order::FULFILLED
@@ -90,7 +102,8 @@ class PrintBatchJob
         order.stamp_fulfillment(nil)
       end
       order.save!
-      Rails.logger.info("Order #{order_id} has no printable tickets; fulfilled without printing")
+      reason = printing ? 'has no printable tickets' : 'is at a CSV list venue'
+      Rails.logger.info("Order #{order_id} #{reason}; fulfilled without printing")
       successful_order_ids << order_id
       nil
     rescue StandardError => e

@@ -12,12 +12,24 @@
 # would have named falls back to the default printer. A non-hash config, a
 # non-hash printers: block, and a printer entry that is not a hash are each
 # skipped this way.
+#
+# One more printer exists in every environment whatever the file says: the
+# CSV list (handle csv_list). A venue is set to it deliberately in Admin, and
+# then nothing ever prints for that venue: staff work from the Print Tickets
+# list, and fulfilling one of its orders marks it fulfilled without printing.
+# It is not part of `all`, and a file entry under that handle is ignored.
 module TicketPrinters
   DEFAULT_LABEL = 'Default printer'.freeze
+  CSV_LIST_HANDLE = 'csv_list'.freeze
+  CSV_LIST_LABEL = 'CSV list (no printing)'.freeze
 
   Printer = Data.define(:handle, :label, :service) do
     def configured?
       service.present?
+    end
+
+    def csv_list?
+      handle == CSV_LIST_HANDLE
     end
 
     # The service URL carries the tktprint password, so it is never printed.
@@ -39,15 +51,21 @@ module TicketPrinters
     Printer.new(handle: nil, label: DEFAULT_LABEL, service: config['service'].presence)
   end
 
-  # Named printers only, in file order.
+  # The printer for venues that never print; see the header comment.
+  def csv_list
+    Printer.new(handle: CSV_LIST_HANDLE, label: CSV_LIST_LABEL, service: nil)
+  end
+
+  # Named printers only, in file order. Never the CSV list.
   def all
     default_service = default.service
     printer_entries.map { |handle, entry| build_printer(handle, entry, default_service) }
   end
 
-  # The named printer for handle; the default printer when handle is blank or
-  # not defined in this environment (logged, since it usually means a handle
-  # stored in the database that this environment's file does not name).
+  # The named printer for handle (the CSV list for its handle); the default
+  # printer when handle is blank or not defined in this environment (logged,
+  # since it usually means a handle stored in the database that this
+  # environment's file does not name).
   def find(handle)
     return default if handle.blank?
 
@@ -58,9 +76,12 @@ module TicketPrinters
     default
   end
 
-  # The named printer for handle, or nil when this environment does not define
-  # it. No fallback: for callers that must know the handle really resolved.
+  # The named printer for handle (the CSV list for its handle), or nil when
+  # this environment does not define it. No fallback: for callers that must
+  # know the handle really resolved.
   def named(handle)
+    return csv_list if handle.to_s == CSV_LIST_HANDLE
+
     all.find { |p| p.handle == handle.to_s }
   end
 
@@ -72,15 +93,16 @@ module TicketPrinters
     find(venue&.ticket_printer)
   end
 
-  # The venues whose tickets print on printer (a Printer from `all` or
-  # `default`), as a Venue relation. A named printer has the venues storing
-  # its handle. The default printer has the venues with no handle and those
-  # whose handle this environment does not define, since `find` sends those
-  # to the default printer too.
+  # The venues whose tickets print on printer (a Printer from `all`,
+  # `default` or `csv_list`), as a Venue relation. A named printer, and the
+  # CSV list, has the venues storing its handle. The default printer has the
+  # venues with no handle and those whose handle this environment does not
+  # define, since `find` sends those to the default printer too.
   def venues_for(printer)
     return Venue.where(ticket_printer: printer.handle) if printer.handle.present?
 
-    Venue.where(ticket_printer: nil).or(Venue.where.not(ticket_printer: all.map(&:handle)))
+    resolved_handles = all.map(&:handle) << CSV_LIST_HANDLE
+    Venue.where(ticket_printer: nil).or(Venue.where.not(ticket_printer: resolved_handles))
   end
 
   def configured?
@@ -100,7 +122,7 @@ module TicketPrinters
 
     printers.reject { |_handle, entry| entry.is_a?(Hash) }.keys.map do |handle|
       "printer '#{handle}' in config/ticket_print.yml is not a hash"
-    end
+    end + reserved_handle_problems(printers)
   end
 
   def config
@@ -115,7 +137,14 @@ module TicketPrinters
     printers = config['printers']
     return [] unless printers.is_a?(Hash)
 
-    printers.select { |_handle, entry| entry.is_a?(Hash) }
+    printers.select { |handle, entry| entry.is_a?(Hash) && handle.to_s != CSV_LIST_HANDLE }
+  end
+
+  def reserved_handle_problems(printers)
+    return [] unless printers.key?(CSV_LIST_HANDLE)
+
+    ["printer '#{CSV_LIST_HANDLE}' in config/ticket_print.yml is a reserved name " \
+     '(set a venue to CSV list in Admin instead)']
   end
 
   def build_printer(handle, entry, default_service)
@@ -126,5 +155,5 @@ module TicketPrinters
     )
   end
 
-  private_class_method :config, :printer_entries, :build_printer
+  private_class_method :config, :printer_entries, :reserved_handle_problems, :build_printer
 end

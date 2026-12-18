@@ -61,12 +61,25 @@ production:
   production data keeps its settings; in development every named printer can
   share the one local tktprint so such a copy still prints to the virtual printer.
 - Malformed entries are ignored with a logged warning and fall back to the default.
-- A printer whose service resolves to blank prints nothing. The Print Tickets
-  report queues a labels CSV for its venues on the report queue
-  (`TicketLabelsExport`) in place of a print job, and sends `PrintBatchJob`
-  only the orders with nothing to print, to fulfill them; the rest stay
-  Processed. Leave the top-level `service:` blank and give services
-  only to named printers to run some venues from the list alone.
+- A printer whose service resolves to blank prints nothing. Print on the
+  Print Tickets report queues the reservation list for its venues on the
+  report queue (`TicketLabelsExport`) in place of a print job, and fulfills no
+  order. A `PrintBatchJob` that reaches such a printer (an order fulfilled
+  from its page) raises.
+- `csv_list` is a reserved handle, always available whatever this file says:
+  a venue set to **CSV list (no printing)** under Admin → Venues never prints.
+  Print Tickets queues its list, and a `PrintBatchJob` for it marks its
+  Processed orders Fulfilled without contacting tktprint, so fulfilling an
+  order from its page works. An entry named `csv_list` in this file is
+  ignored and reported by `setup:doctor`.
+- **Download** on the Print Tickets report, for any printer, queues
+  `TicketLabelsExport` with every Processed or Fulfilled order for the day at
+  that printer's venues, paper or digital, and changes no order.
+- A print job that raises, or leaves any order unprinted, records the time
+  in Redis (`TicketPrintFailures`, through `Resque.redis`, one key per
+  printer, expiring after 12 hours); the Reports page shows a notice per
+  printer until a print job to that printer succeeds. Only the time is
+  stored, never the error or the service URL.
 
 Keep a handle the same in every environment and do not rename one a venue
 already stores; the venue would fall back to the default printer.
@@ -78,9 +91,13 @@ already stores; the venue would fall back to the default printer.
   — venue A will print on the default printer`;
 - each named printer with no service of its own and no default, and the
   default printer when it has no service and venues use it: Print Tickets
-  queues a labels CSV report for those venues instead of printing;
+  queues the CSV list of reservations for those venues instead of printing,
+  and fulfills no order;
 - a service that still contains the example file's `CHANGE_ME` password;
-- a `printers:` block or entry that is not a mapping, which is ignored.
+- a `printers:` block or entry that is not a mapping, and an entry named
+  `csv_list`, each of which is ignored.
+
+With no warnings, its summary line also counts the venues set to CSV list.
 
 It does not contact tktprint, and it never prints a service URL, which carries
 the tktprint password.

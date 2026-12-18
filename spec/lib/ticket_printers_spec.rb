@@ -416,5 +416,108 @@ RSpec.describe TicketPrinters do
 
       expect(described_class.config_problems).to eq(["printer 'main_box_office' in config/ticket_print.yml is not a hash"])
     end
+
+    it 'names a file entry under the reserved CSV list handle' do
+      Rails.configuration.x.tktprint = { 'printers' => { 'csv_list' => { 'service' => second_service } } }
+
+      expect(described_class.config_problems).to eq(
+        ["printer 'csv_list' in config/ticket_print.yml is a reserved name (set a venue to CSV list in Admin instead)"]
+      )
+    end
+  end
+
+  # The CSV list exists in every environment, whatever the file says.
+  describe 'the CSV list' do
+    let(:csv_list) { described_class.csv_list }
+
+    before do
+      configure('service' => default_service, 'printers' => { 'main_box_office' => { 'label' => 'Main Box Office' } })
+    end
+
+    it 'has the reserved handle, its label and no service' do
+      expect(csv_list.handle).to eq('csv_list')
+      expect(csv_list.label).to eq('CSV list (no printing)')
+      expect(csv_list.service).to be_nil
+      expect(csv_list).not_to be_configured
+    end
+
+    it 'is a CSV list, and no other printer is' do
+      expect(csv_list).to be_csv_list
+      expect(described_class.default).not_to be_csv_list
+      expect(described_class.all).to all(satisfy { |printer| !printer.csv_list? })
+    end
+
+    it 'is not part of all' do
+      expect(described_class.all.map(&:handle)).to eq(%w[main_box_office])
+    end
+
+    it 'is resolved by named and find, from a string or a symbol' do
+      expect(described_class.named('csv_list')).to eq(csv_list)
+      expect(described_class.named(:csv_list)).to eq(csv_list)
+      expect(described_class.find('csv_list')).to eq(csv_list)
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+
+    it 'is resolved with no ticket print config at all' do
+      configure(nil)
+
+      expect(described_class.named('csv_list')).to eq(csv_list)
+    end
+
+    it "is an order's printer when its venue is set to it" do
+      venue = FactoryBot.create(:venue, ticket_printer: 'csv_list')
+      production = FactoryBot.create(:production, venue: venue)
+      order = FactoryBot.create(:ticket_order, performance: FactoryBot.create(:general_admission, production: production))
+
+      expect(described_class.for(order)).to be_csv_list
+    end
+
+    it 'does not count towards configured?' do
+      configure({})
+
+      expect(described_class).not_to be_configured
+    end
+
+    context 'when the file defines a printer under the reserved handle' do
+      before do
+        configure('service' => default_service,
+                  'printers' => { 'csv_list' => { 'label' => 'Sneaky', 'service' => second_service },
+                                  'lobby' => { 'label' => 'Lobby' } })
+      end
+
+      it 'ignores the file entry' do
+        expect(described_class.all.map(&:handle)).to eq(%w[lobby])
+        expect(described_class.named('csv_list')).to eq(csv_list)
+        expect(described_class.named('csv_list').service).to be_nil
+      end
+    end
+
+    describe 'venues_for' do
+      let!(:checklist_room) { FactoryBot.create(:venue, ticket_printer: 'csv_list') }
+      let!(:main_stage) { FactoryBot.create(:venue, ticket_printer: 'main_box_office') }
+      let!(:unassigned) { FactoryBot.create(:venue, ticket_printer: nil) }
+      let!(:undefined) { FactoryBot.create(:venue, ticket_printer: 'lobby_kiosk') }
+
+      it 'gives the CSV list the venues storing its handle' do
+        expect(described_class.venues_for(csv_list)).to contain_exactly(checklist_room)
+      end
+
+      it 'leaves the CSV list venues out of the default printer' do
+        expect(described_class.venues_for(described_class.default)).to contain_exactly(unassigned, undefined)
+      end
+
+      it 'puts every venue on exactly one printer, the CSV list included' do
+        printers = described_class.all + [described_class.default, csv_list]
+        routed = printers.flat_map { |printer| described_class.venues_for(printer).to_a }
+
+        expect(routed).to match_array(Venue.all.to_a)
+      end
+
+      it 'leaves the CSV list venues out of the default printer when no printer is named' do
+        configure('service' => default_service)
+
+        expect(described_class.venues_for(described_class.default)).to contain_exactly(main_stage, unassigned, undefined)
+      end
+    end
   end
 end
