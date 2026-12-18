@@ -353,7 +353,8 @@
           - if printer_options.size > 1
             .small-4.cell
               = label_tag :printer, 'Ticket printer'
-              = select_tag :printer, options_for_select(printer_options)
+              - printing_handles = ticket_printing_handles(printer_options).to_json
+              = select_tag :printer, options_for_select(printer_options), data: { printing_handles: printing_handles }
             .small-4.cell
               = label_tag :through_day, 'Through'
               = text_field_tag(:through_day, Date.current, class: 'date_picker')
@@ -364,7 +365,7 @@
               = text_field_tag(:through_day, Date.current, class: 'date_picker')
           .small-4.cell
             - if ticket_printer_options_can_print?(printer_options)
-              = submit_tag "Print", data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
+              = submit_tag "Print", id: 'print-tickets-button', data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
             = submit_tag "Download", name: 'download_csv', class: 'tiny button postfix'
 
 - if can? :reconciliation_reports, Report then
@@ -419,7 +420,26 @@
     // keep it up until the response replaces the page.
     var TRANSIENT_SUBMITS = ['download_csv', 'generate_csv', 'download'];
 
-    $('input[type="submit"]').prop('disabled', false);
+    // Print fulfills only on a printer with a print service. On any other
+    // choice it queues the list and changes no order, so it must not ask
+    // about fulfilling. Both the attribute and jQuery's cached copy are
+    // changed, whichever the confirm handler reads.
+    var $printerPicker = $('select#printer[data-printing-handles]');
+    var $printButton = $('#print-tickets-button');
+    var printConfirmText = $printButton.attr('data-confirm');
+    function syncPrintConfirm() {
+      var prints = $printerPicker.data('printingHandles').indexOf($printerPicker.val()) !== -1;
+      if (prints) {
+        $printButton.attr('data-confirm', printConfirmText).data('confirm', printConfirmText);
+      } else {
+        $printButton.removeAttr('data-confirm').removeData('confirm');
+      }
+    }
+    if ($printerPicker.length && $printButton.length) {
+      $printerPicker.on('change', syncPrintConfirm);
+      syncPrintConfirm();
+    }
+
     $('form').on('submit', function(e) {
       var $buttons = $(this).find('input[type="submit"]');
       setTimeout(function() { $buttons.prop('disabled', false); }, 1000);

@@ -149,6 +149,13 @@ RSpec.describe Admin::ReportsHelper do
     it 'is false for no options' do
       expect(helper.ticket_printer_options_can_print?([])).to be(false)
     end
+
+    it 'lists the handles that print, the default printer as a blank handle' do
+      Rails.configuration.x.tktprint = Rails.configuration.x.tktprint.merge('service' => service)
+
+      expect(helper.ticket_printing_handles([['Main Box Office', 'main_box_office'], ['Default printer', ''],
+                                             ['CSV list (no printing)', 'csv_list']])).to eq(['main_box_office', ''])
+    end
   end
 
   describe '#ticket_print_failure_time' do

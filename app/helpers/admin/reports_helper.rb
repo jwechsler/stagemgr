@@ -25,7 +25,14 @@ module Admin::ReportsHelper
   # True when some picker option sends tickets to a print service, so the
   # Print button has something to do.
   def ticket_printer_options_can_print?(options)
-    options.any? { |_label, handle| TicketPrinters.find(handle).configured? }
+    ticket_printing_handles(options).any?
+  end
+
+  # The handles among the picker options that send tickets to a print
+  # service ('' is the default printer). The page asks to confirm
+  # fulfilling only for these; the others queue the list.
+  def ticket_printing_handles(options)
+    options.map(&:last).select { |handle| TicketPrinters.find(handle).configured? }
   end
 
   # One line per printer whose most recent print job failed, newest first.
