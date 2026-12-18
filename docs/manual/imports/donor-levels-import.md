@@ -105,9 +105,21 @@ and the column's name.
   an [LGL Review](../customers/lgl-sync.md#the-lgl-review-tag) when several
   customers match. It never creates a customer: constituents not yet in
   Stagemgr stay as they are. A linked constituent's tiers load on the next
-  nightly import. Donors matching cannot place are listed under **Donors with
-  no customer** on the [LGL Sync page](../customers/lgl-sync.md#the-sync-status-page),
-  with the reason, so they can be fixed in LGL.
+  nightly import. Donors (and spouses, below) that matching cannot place are
+  listed under **Donors with no customer** on the
+  [LGL Sync page](../customers/lgl-sync.md#the-sync-status-page), with the
+  reason, so they can be fixed in LGL.
+- **Spouses share the donor's level.** When [LGL sync](../customers/lgl-sync.md)
+  is on, the import reads the LGL record of every donor in the file with a
+  level and gives the donor's two tiers to the customer of each spouse linked
+  to it in LGL (a **Spouse/Partner** relationship to another constituent), so
+  staff greet either of them properly, whoever makes the reservation. A
+  spouse who has a row of their own keeps their own tiers. When two donors
+  name the same spouse, the first in the file wins. A spouse entered only as
+  a name on the donor's LGL record is ignored. A spouse with no Stagemgr
+  customer goes to matching with the unplaced rows and, if matching cannot
+  place them either, is listed on the LGL Sync page. Spouse links are read
+  from LGL in one pass, which adds about fifteen seconds to the import.
 - **Organisations are not synced.** The file has no organisation column, so
   the import recognises an organisation by its LGL id once LGL matching has
   seen it: from the second nightly run on, a row with a blank
@@ -117,8 +129,11 @@ and the column's name.
 - **Blank tier cells clear the tier.** A matched row with an empty
   `TG Tier This Fiscal` leaves that customer with no current-year tier.
 - **The file is the complete list of current donors.** After the whole file
-  has loaded, every customer who has a tier but is not in the file has both
-  tiers cleared.
+  has loaded, every customer who has a tier but is neither in the file nor
+  given one as a spouse has both tiers cleared. If Stagemgr cannot finish
+  reading the spouses from LGL (an LGL error or its request limit), nobody's
+  tiers are cleared that run, and the summary and email say
+  `spouse levels not checked`.
 
 !!! warning "Upload complete files only"
     Because customers missing from the file lose their tiers, uploading a
@@ -162,14 +177,15 @@ file name and its counts: constituents in the file, customer records updated
 and update errors, then unchanged rows, rows without an
 `External constituent ID`, organisations (not synced), rows matched by
 `LGL Constituent ID`, unlinked LGL
-constituents sent to LGL matching, and customers cleared because they were not in the
-file. When there is a result file it is attached; otherwise the email says no
+constituents sent to LGL matching, spouses given their partner's donor level,
+and customers cleared because they were not in the file (or, when the spouses
+could not be checked, a line saying absent customers were not cleared). When there is a result file it is attached; otherwise the email says no
 rows had errors.
 
 The Imports page shows a summary line for each run, for example:
 
 ```text
-Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, organisations (not synced) 4, errors 2; sent 5 to LGL matching; cleared 6 absent customers
+Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, organisations (not synced) 4, errors 2; sent 5 to LGL matching; spouses given their partner's level: updated 3, unchanged 20; cleared 6 absent customers
 ```
 
 | Count | Meaning |
@@ -181,8 +197,9 @@ Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL I
 | no id | Rows with a blank `External constituent ID` that no LGL ID tag resolved, other than known organisations |
 | organisations (not synced) | Rows with a blank `External constituent ID` whose LGL id LGL matching found to be an organisation; skipped and not sent to matching |
 | errors | Rows with an entry in the Error column: a number that matches no customer and whose LGL id is on no customer, an id that is not a number, an LGL id on several customers, an LGL id waiting on an LGL Review merge, or a row that could not be saved |
-| sent to LGL matching | Distinct LGL ids from rows no customer could be found for, handed to LGL sync's matching (0 when LGL sync is off) |
-| absent customers | Customers with a tier who were not in the file and had both tiers cleared |
+| sent to LGL matching | Distinct LGL ids from rows no customer could be found for, and from spouses with no customer, handed to LGL sync's matching (0 when LGL sync is off) |
+| spouses given their partner's level | Customers of linked spouses with no row of their own who were given the donor's tiers: updated (tiers changed) and unchanged (already correct). In their place, `spouse levels not checked: LGL error; absent customers were not cleared` when the spouses could not be read from LGL |
+| absent customers | Customers with a tier who were neither in the file nor given one as a spouse, and had both tiers cleared |
 
 ---
 
@@ -218,6 +235,8 @@ In this example:
   matching, which links nothing and remembers it as an organisation. From the
   next night on it is counted as an organisation (not synced) and not sent
   to matching. It is never listed in the result file.
+- If Jane Smith's LGL record links a Spouse/Partner who has a Stagemgr
+  customer but no row of their own, that customer also gets Gold and Platinum.
 - Every other customer who has a tier has both tiers cleared, because they
   are not in the file.
 

@@ -21,9 +21,22 @@ require 'csv'
 # External constituent ID that is not a number never falls back.
 #
 # Each matched row sets both tiers (blank cells clear them). The import never
-# creates, merges or renames customers. Once the whole file has loaded, every
-# customer with a tier who was not in the file has both tiers cleared, so the
-# file is the complete list of current donors.
+# creates, merges or renames customers.
+#
+# Spouses: once the rows have loaded and when LGL is enabled,
+# Lgl::SpouseDonorLevels lists every LGL constituent with its relationships
+# (one paged search, a few requests) and, for each row with a numeric LGL id
+# and a level, gives the customer of each linked Spouse/Partner the donor's
+# two tiers, unless that customer had a row of their own (their own row wins)
+# or an earlier donor's spouse pass already set them (file order). A spouse
+# that is only a name in LGL is ignored. A spouse with no customer goes to
+# matching with the rows below. If that pass stops on an error (LGL error,
+# rate limit, network), absent customers are NOT cleared this run, and the
+# summary and email say so.
+#
+# Otherwise, once the whole file has loaded, every customer with a tier who
+# was not in the file (nor given one as a spouse) has both tiers cleared, so
+# the file is the complete list of current donors.
 #
 # Organisations are never synced. The file has no is-organisation column, so
 # a row without an External constituent ID whose LGL id LGL matching has found
@@ -33,16 +46,17 @@ require 'csv'
 #
 # Other rows without an External constituent ID that no LGL ID tag resolves
 # (constituents not yet copied into Stagemgr, and organisations matching has
-# not seen yet) are skipped and only counted. The LGL ids of those skipped rows
-# and of the unmatched ones are handed, once the file has loaded and when LGL
-# is enabled, to one LglBackfillLinks match job, which matches them to
-# EXISTING customers only: each is linked (one email + last name match) or
-# reviewed (several), an organisation is remembered and never linked, and a
-# constituent with no customer is never created by the import (email-only
-# names would become junk customers; the poll and `rake lgl:replicate`
-# create). Whatever it links gets its tiers on the next nightly import, and
-# the donors it cannot place are listed on the LGL Sync page
-# (Lgl::UnplacedDonors); an import with no ids to send empties that list.
+# not seen yet) are skipped and only counted. The LGL ids of those skipped rows,
+# of the unmatched ones and of spouses with no customer are handed, once the
+# file has loaded and when LGL is enabled, to one LglBackfillLinks match job,
+# which matches them to EXISTING customers only: each is linked (one email +
+# last name match) or reviewed (several), an organisation is remembered and
+# never linked, and a constituent with no customer is never created by the
+# import (email-only names would become junk customers; the poll and
+# `rake lgl:replicate` create). Whatever it links gets its tiers on the next
+# nightly import, and the donors and spouses it cannot place are listed on the
+# LGL Sync page (Lgl::UnplacedDonors); an import with no ids to send empties
+# that list.
 #
 # The result file lists only the rows that have an entry in the Error column
 # (an id that is not a number, a number that matches no customer and whose LGL
@@ -102,17 +116,42 @@ class LglDonorImport < ImportIssuesReport
     counts = Hash.new(0)
     seen_ids = Set.new
     unplaced_lgl_ids = Set.new
+    donors = []
     CSV.foreach(filestore.path, headers: true, **CSV_OPTIONS) do |row|
       counts[:rows] += 1
       outcome, message, by_lgl_id = import_row(row, columns, seen_ids)
       counts[outcome] += 1
       counts[:by_lgl_id] += 1 if by_lgl_id
       unplaced_lgl_ids << lgl_id(row, columns) if MATCHING_OUTCOMES.include?(outcome)
+      donors << donor(row, columns)
       problems.add_problem_row(row: row.to_h, message: message) if message
     end
-    counts[:cleared_absent] = clear_absent(seen_ids)
+    finish_import(counts, donors.compact, seen_ids, unplaced_lgl_ids)
+  end
+
+  # The spouse pass, then clearing absent customers (skipped when the spouse
+  # pass failed) and sending the unplaced LGL ids to matching.
+  def self.finish_import(counts, donors, seen_ids, unplaced_lgl_ids)
+    spouses = Lgl::SpouseDonorLevels.call(donors, seen_ids: seen_ids)
+    counts.merge!(spouses.counts)
+    seen_ids.merge(spouses.seen_ids)
+    unplaced_lgl_ids.merge(spouses.unplaced_lgl_ids)
+    if spouses.failed?
+      counts[:spouses_not_checked] = 1
+    else
+      counts[:cleared_absent] = clear_absent(seen_ids)
+    end
     counts[:sent_to_matching] = send_to_matching(unplaced_lgl_ids.to_a.compact)
     counts
+  end
+
+  # The row as a spouse-pass donor, or nil without a numeric LGL id.
+  def self.donor(row, columns)
+    lgl_id = lgl_id(row, columns)
+    return nil if lgl_id.nil?
+
+    Lgl::SpouseDonorLevels::Donor.new(lgl_id: lgl_id, last_tier: tier(row, columns[LAST_HEADER]),
+                                      current_tier: tier(row, columns[CURRENT_HEADER]))
   end
 
   def self.import_row(row, columns, seen_ids)
@@ -172,9 +211,10 @@ class LglDonorImport < ImportIssuesReport
     "#{LGL_ID_HEADER} is on customers #{addresses.map(&:id).join(', ')}: merge them"
   end
 
-  # Enqueues one link-only LglBackfillLinks match job for +lgl_ids+ when LGL is
-  # enabled; returns how many ids were sent (0 when none, or on failure). With
-  # none to send, every donor is placed, so Lgl::UnplacedDonors is emptied.
+  # Enqueues one link-only LglBackfillLinks match job for +lgl_ids+ (donors'
+  # and their spouses') when LGL is enabled; returns how many ids were sent (0
+  # when none, or on failure). With none to send, every donor and spouse is
+  # placed, so Lgl::UnplacedDonors is emptied.
   def self.send_to_matching(lgl_ids)
     return 0 unless Lgl.enabled?
 
@@ -229,7 +269,20 @@ class LglDonorImport < ImportIssuesReport
     "Donor levels: #{counts[:rows]} rows; updated #{counts[:updated]}, unchanged #{counts[:unchanged]}, " \
       "cleared #{counts[:cleared]}, matched by LGL ID #{counts[:by_lgl_id]}, no id #{counts[:blank_id]}, " \
       "organisations (not synced) #{counts[:organisation]}, errors #{error_count(counts)}; sent #{counts[:sent_to_matching]} to LGL matching; " \
-      "cleared #{counts[:cleared_absent]} absent customers"
+      "#{spouse_summary(counts)}"
+  end
+
+  def self.spouse_summary(counts)
+    return 'spouse levels not checked: LGL error; absent customers were not cleared' if spouses_not_checked?(counts)
+
+    "spouses given their partner's level: updated #{counts[:spouse_updated]}, " \
+      "unchanged #{counts[:spouse_unchanged]}; cleared #{counts[:cleared_absent]} absent customers"
+  end
+
+  # True when the spouse pass stopped on an error, so absent customers were
+  # not cleared.
+  def self.spouses_not_checked?(counts)
+    counts[:spouses_not_checked].to_i.positive?
   end
 
   # Rows with an entry in the result file's Error column: an id that is not a

@@ -135,7 +135,7 @@ RSpec.describe Admin::LglSyncController, type: :controller do
       expect(body).to include('Donors with no customer (2)')
       expect(body).to include(%(<a href="#{admin_addresses_path(search: 'Pat Silent')}">Pat Silent</a>),
                               %(<a href="#{admin_addresses_path(search: 'Pat Newcomer')}">Pat Newcomer</a>))
-      expect(body).to include('No email or street address in LGL', "No customer has this donor&#39;s email and last name")
+      expect(body).to include('No email or street address in LGL', 'No email in LGL that a customer with the same last name has')
       expect(body).to include(
         %(<a target="_blank" rel="noopener" href="https://example.littlegreenlight.com/constituents/930008">930008</a>),
         %(<a target="_blank" rel="noopener" href="https://example.littlegreenlight.com/constituents/930001">930001</a>)

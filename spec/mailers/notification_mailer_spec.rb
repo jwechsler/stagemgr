@@ -154,6 +154,22 @@ RSpec.describe NotificationMailer, type: :mailer do
       expect(mail.attachments.map(&:filename)).to eq(['donor_import_results_donors.csv'])
       expect(mail.body.encoded).to include('lists the rows with errors')
     end
+
+    it "counts the spouses given their partner's level, updated or unchanged, and the absent customers cleared" do
+      run_counts = counts.merge(spouse_updated: 2, spouse_unchanged: 3, cleared_absent: 6)
+      body = described_class.donor_levels_imported(upload, run_counts).body.encoded
+
+      expect(body).to include("Spouses given their partner's donor level: 5",
+                              'Customers cleared because they were not in the file: 6')
+      expect(body).not_to include('Spouse levels not checked')
+    end
+
+    it 'says spouse levels were not checked, and lists no cleared customers, when the spouse pass failed' do
+      body = described_class.donor_levels_imported(upload, counts.merge(spouses_not_checked: 1)).body.encoded
+
+      expect(body).to include('Spouse levels not checked: LGL error; absent customers were not cleared')
+      expect(body).not_to include('Customers cleared because they were not in the file')
+    end
   end
 
   describe '#membership_expiry_failed_alert' do
