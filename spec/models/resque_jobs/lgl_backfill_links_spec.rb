@@ -316,6 +316,52 @@ RSpec.describe LglBackfillLinks do
         expect(Resque).to have_received(:enqueue_in)
           .with(0.seconds, LglSyncAddressJob, retagged.id, LglSyncAddressJob::LINK_TRIGGER)
       end
+
+      describe 'the donors left without a customer' do
+        let(:silent) { { 'id' => 930_008, 'external_constituent_id' => '', 'first_name' => 'Pat', 'last_name' => 'Silent' } }
+        let(:found_at) { Time.zone.local(2026, 12, 1, 14, 30) }
+        let(:earlier) do
+          [{ lgl_id: '930050', name: 'Pat Earlier', outcome: :no_name, recorded_at: found_at - 1.day }]
+        end
+
+        before { allow(client).to receive(:find).with('930008').and_return(silent) }
+
+        def stored
+          Lgl::UnplacedDonors.all.map { |entry| [entry.lgl_id, entry.name, entry.outcome, entry.recorded_at] }
+        end
+
+        it 'lists the no-contact and not-created donors of a match run, and not the linked one or the organisation' do
+          travel_to(found_at) { described_class.perform('match', %w[930001 930002 930003 930008]) }
+
+          expect(stored).to eq([['930001', 'Pat Newcomer', :not_created, found_at],
+                                ['930008', 'Pat Silent', :no_contact, found_at]])
+        end
+
+        it 'empties the list when a later match run places every donor' do
+          described_class.perform('match', %w[930001 930008])
+          expect(Lgl::UnplacedDonors.all.size).to eq(2)
+
+          described_class.perform('match', %w[930002 930003])
+
+          expect(Lgl::UnplacedDonors.all).to eq([])
+        end
+
+        it 'leaves an existing list untouched on a dry run with ids' do
+          Lgl::UnplacedDonors.replace(earlier)
+
+          described_class.replicate(constituent_ids: %w[930001 930008], dry_run: true, create: false)
+
+          expect(stored).to eq([['930050', 'Pat Earlier', :no_name, found_at - 1.day]])
+        end
+      end
+    end
+
+    it 'leaves the unplaced donors list untouched on a run without ids' do
+      Lgl::UnplacedDonors.replace([{ lgl_id: '930050', name: 'Pat Earlier', outcome: :no_name, recorded_at: nil }])
+
+      described_class.replicate
+
+      expect(Lgl::UnplacedDonors.all.map(&:lgl_id)).to eq(%w[930050])
     end
 
     it 'reports the same outcomes on a dry run but writes and enqueues nothing' do

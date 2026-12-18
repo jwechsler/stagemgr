@@ -347,6 +347,37 @@ RSpec.describe LglDonorImport do
         expect(notes).to include('no id 1, organisations (not synced) 0, errors 0; sent 0 to LGL matching;')
       end
 
+      describe 'the donors with no customer list' do
+        before do
+          Lgl::UnplacedDonors.replace([{ lgl_id: '900099', name: 'Pat Earlier', outcome: :no_contact,
+                                         recorded_at: Time.zone.local(2026, 12, 1, 14, 30) }])
+        end
+
+        it 'is emptied by an import with nothing to send to matching' do
+          address = FactoryBot.create(:address)
+
+          run("#{address.id},,Ann,Gold,Silver", head: lgl_header)
+
+          expect(Lgl::UnplacedDonors.all).to eq([])
+        end
+
+        it 'is left for the match job by an import that sends ids to matching' do
+          run(',900050,Person,Gold,', head: lgl_header)
+
+          expect(Resque).to have_received(:enqueue).with(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, %w[900050])
+          expect(Lgl::UnplacedDonors.all.map(&:lgl_id)).to eq(%w[900099])
+        end
+
+        it 'is left alone when LGL is disabled' do
+          allow(Lgl).to receive(:enabled?).and_return(false)
+          address = FactoryBot.create(:address)
+
+          run("#{address.id},,Ann,Gold,Silver", head: lgl_header)
+
+          expect(Lgl::UnplacedDonors.all.map(&:lgl_id)).to eq(%w[900099])
+        end
+      end
+
       it 'still finishes the import, sending 0, when the enqueue fails' do
         allow(Resque).to receive(:enqueue).with(LglBackfillLinks, any_args).and_raise(Redis::CannotConnectError)
         allow(Rails.logger).to receive(:error)

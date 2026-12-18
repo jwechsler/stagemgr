@@ -105,7 +105,9 @@ and the column's name.
   an [LGL Review](../customers/lgl-sync.md#the-lgl-review-tag) when several
   customers match. It never creates a customer: constituents not yet in
   Stagemgr stay as they are. A linked constituent's tiers load on the next
-  nightly import.
+  nightly import. Donors matching cannot place are listed under **Donors with
+  no customer** on the [LGL Sync page](../customers/lgl-sync.md#the-sync-status-page),
+  with the reason, so they can be fixed in LGL.
 - **Organisations are not synced.** The file has no organisation column, so
   the import recognises an organisation by its LGL id once LGL matching has
   seen it: from the second nightly run on, a row with a blank

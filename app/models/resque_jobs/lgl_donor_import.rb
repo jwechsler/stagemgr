@@ -40,7 +40,9 @@ require 'csv'
 # reviewed (several), an organisation is remembered and never linked, and a
 # constituent with no customer is never created by the import (email-only
 # names would become junk customers; the poll and `rake lgl:replicate`
-# create). Whatever it links gets its tiers on the next nightly import.
+# create). Whatever it links gets its tiers on the next nightly import, and
+# the donors it cannot place are listed on the LGL Sync page
+# (Lgl::UnplacedDonors); an import with no ids to send empties that list.
 #
 # The result file lists only the rows that have an entry in the Error column
 # (an id that is not a number, a number that matches no customer and whose LGL
@@ -171,9 +173,15 @@ class LglDonorImport < ImportIssuesReport
   end
 
   # Enqueues one link-only LglBackfillLinks match job for +lgl_ids+ when LGL is
-  # enabled; returns how many ids were sent (0 when none, or on failure).
+  # enabled; returns how many ids were sent (0 when none, or on failure). With
+  # none to send, every donor is placed, so Lgl::UnplacedDonors is emptied.
   def self.send_to_matching(lgl_ids)
-    return 0 if lgl_ids.empty? || !Lgl.enabled?
+    return 0 unless Lgl.enabled?
+
+    if lgl_ids.empty?
+      Lgl::UnplacedDonors.clear
+      return 0
+    end
 
     Resque.enqueue(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, lgl_ids)
     lgl_ids.size

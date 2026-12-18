@@ -3,7 +3,8 @@
 # Little Green Light sync status for administrators: configuration, when the
 # poll, sweep and gift history walk last finished, how many customers are
 # linked and how many are lapsed donors, and the
-# addresses waiting for a human to reconcile them in LGL, plus the nightly
+# addresses waiting for a human to reconcile them in LGL, the donors LGL
+# matching could not give a customer (Lgl::UnplacedDonors), plus the nightly
 # donor-tier report download (which needs only its link, not the API sync).
 # The buttons only queue the jobs on the maintenance queue. The one call to LGL
 # in a request is reading the campaign list, made only while no gift campaign
@@ -48,6 +49,7 @@ class Admin::LglSyncController < Admin::ApplicationController
     review_list = Lgl::ReviewList.new(limit: REVIEW_LIMIT)
     @review_count = review_list.count
     @review_rows = review_list.rows
+    @unplaced_donors = Lgl::UnplacedDonors.all
     assign_gift_status
   end
 
