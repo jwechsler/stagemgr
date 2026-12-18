@@ -48,6 +48,8 @@ The Print Tickets report's **Ticket printer** pick list holds the printers defin
 
 Producing the list never changes an order: nothing is printed and nothing is marked Fulfilled, so the list can be requested as often as you like. Use it when a printer is down, or to check the list before printing.
 
+Staff working from the list record each pickup on the order page with **Fulfill without printing**, at any venue. It marks the order Fulfilled and sends nothing to the printer. See [Fulfilling Orders](fulfilling-orders.md#fulfill-without-printing).
+
 - **Print** on a printer that has no print service queues the same list in place of a print job, and fulfills no order. Such a printer is marked **(CSV download)** in the pick list.
 
 ### Venues set to CSV list
@@ -55,7 +57,7 @@ Producing the list never changes an order: nothing is printed and nothing is mar
 A venue whose **Ticket printer** is set to **CSV list (no printing)** (see [Venues](../setup/venues.md#ticket-printer)) never prints tickets. It works from the list instead, for example a check-in list at the door. For such a venue:
 
 - **Print** and **Download** both queue the list; no order is fulfilled.
-- Staff working from the list mark each order fulfilled by hand: open the order and click **Fulfill Order**. The order is marked Fulfilled without printing. **Fulfill selected** works the same way.
+- Staff working from the list mark each order fulfilled by hand: open the order and click **Fulfill without printing**. At such a venue **Fulfill Order** and **Fulfill selected** also mark orders Fulfilled without printing.
 
 Switching a venue to the CSV list is a deliberate change made by an administrator on the venue. When a printer is only down for a while, leave the venue alone and use **Download**.
 
@@ -168,7 +170,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
 
 | Issue | Solution |
 |-------|----------|
-| No tickets printing, or a "Printing to … failed" notice | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of reservations |
+| No tickets printing, or a "Printing to … failed" notice | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of reservations and record pickups with **Fulfill without printing** on each order page |
 | Missing orders in print batch | Check that orders are in Processed status and have not already been printed |
 | Wrong performance's tickets printed | Verify the print date selector was set to the correct date |
 | Partial print job | Check the tktprint service logs for errors; requeue the failed tickets |

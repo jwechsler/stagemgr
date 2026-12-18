@@ -266,6 +266,7 @@ Rails.application.routes.draw do
         post :cancel
         get  :fulfill
         post :fulfill
+        post :fulfill_without_printing
         get :unclaimed
         post :update_notes
         post :lgl_replicate

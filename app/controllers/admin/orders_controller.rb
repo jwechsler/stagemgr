@@ -11,6 +11,8 @@ class Admin::OrdersController < Admin::ApplicationController
   before_action :redirect_edits_to_proper_action, only: %i[show edit]
 
   LGL_DONATIONS_ONLY = 'Only donations are sent to LGL as gifts'
+  DIGITAL_FULFILLED_BY_SCAN = 'A digital ticket order is fulfilled by scanning its code at the door. ' \
+                              'Use Issue Paper Ticket first to print it.'
 
   VALID_SEARCH_COLUMNS = [
     'orders.id',
@@ -74,12 +76,28 @@ class Admin::OrdersController < Admin::ApplicationController
   def fulfill
     params[:commit] = 'Fulfill'
     if @order.is_a?(TicketOrder) && @order.digital_ticket?
-      flash[:error] = 'A digital ticket order is fulfilled by scanning its code at the door. ' \
-                      'Use Issue Paper Ticket first to print it.'
+      flash[:error] = DIGITAL_FULFILLED_BY_SCAN
     else
       process_order(@order, Order::FULFILLED)
     end
     show
+  end
+
+  # Marks a ticket order fulfilled with no print job, for staff handing out
+  # tickets from the Print Tickets list while a printer is unavailable.
+  def fulfill_without_printing
+    error = fulfill_without_printing_error(@order)
+    if error
+      flash[:error] = error
+    else
+      @order.fulfill_without_printing!
+      flash[:notice] = 'Order marked fulfilled. No tickets were printed.'
+    end
+    redirect_to admin_order_path(@order)
+  rescue ActiveRecord::RecordInvalid => e
+    logger.error("Order #{@order.id} could not be fulfilled without printing: #{e.message}")
+    flash[:error] = "The order could not be marked fulfilled: #{e.record.errors.full_messages.to_sentence}"
+    redirect_to admin_order_path(@order)
   end
 
   def edit
@@ -200,6 +218,15 @@ class Admin::OrdersController < Admin::ApplicationController
   end
 
   private
+
+  # Why Fulfill without printing cannot run on +order+, or nil when it can.
+  def fulfill_without_printing_error(order)
+    return 'Only a ticket order can be fulfilled without printing.' unless order.is_a?(TicketOrder)
+    return DIGITAL_FULFILLED_BY_SCAN if order.digital_ticket?
+    return nil if order.fulfillable?
+
+    "Only a processed or unclaimed order can be fulfilled. This order is #{order.status_display.downcase}."
+  end
 
   # One order's entry in fulfill_selected's JSON. A digital ticket order is
   # fulfilled only by a door scan, never by bulk printing, so it is skipped.

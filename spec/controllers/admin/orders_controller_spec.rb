@@ -125,6 +125,81 @@ RSpec.describe Admin::OrdersController, type: :controller do
     end
   end
 
+  # For staff handing out tickets from the Print Tickets list while a printer
+  # is unavailable: the order is fulfilled and nothing is sent to print.
+  describe 'POST #fulfill_without_printing' do
+    before { allow(PrintingService).to receive(:print_orders) }
+
+    let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
+
+    def expect_nothing_printed
+      expect(PrintingService).not_to have_received(:print_orders)
+      expect(Resque).not_to have_received(:enqueue).with(PrintBatchJob, any_args)
+    end
+
+    it 'fulfills a processed paper order without printing' do
+      post :fulfill_without_printing, params: { id: order.id }
+
+      expect(response).to redirect_to(admin_order_path(order))
+      expect(flash[:notice]).to eq('Order marked fulfilled. No tickets were printed.')
+      order.reload
+      expect(order.status).to eq(Order::FULFILLED)
+      expect(order.fulfilled_via).to be_nil
+      expect(order.fulfilled_at).to be_present
+      expect_nothing_printed
+    end
+
+    it 'refuses a digital order, leaving it Processed' do
+      venue = order.performance.production.venue
+      FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
+      order.update!(digital_ticket: true)
+
+      post :fulfill_without_printing, params: { id: order.id }
+
+      expect(response).to redirect_to(admin_order_path(order))
+      expect(flash[:error]).to eq(Admin::OrdersController::DIGITAL_FULFILLED_BY_SCAN)
+      expect(order.reload.status).to eq(Order::PROCESSED)
+      expect_nothing_printed
+    end
+
+    it 'refuses an order that is already fulfilled, leaving its stamp alone' do
+      order.status = Order::FULFILLED
+      order.stamp_fulfillment(DigitalTicketable::FULFILLED_VIA_PAPER)
+      order.save!
+
+      post :fulfill_without_printing, params: { id: order.id }
+
+      expect(response).to redirect_to(admin_order_path(order))
+      expect(flash[:error]).to eq(
+        'Only a processed or unclaimed order can be fulfilled. This order is fulfilled.'
+      )
+      expect(order.reload.fulfilled_via).to eq('paper')
+      expect_nothing_printed
+    end
+
+    it 'refuses a non-ticket order' do
+      donation = FactoryBot.create(:donation_order)
+      status_before = donation.status
+
+      post :fulfill_without_printing, params: { id: donation.id }
+
+      expect(response).to redirect_to(admin_order_path(donation))
+      expect(flash[:error]).to eq('Only a ticket order can be fulfilled without printing.')
+      expect(donation.reload.status).to eq(status_before)
+    end
+
+    it 'refuses a theater user, who may not fulfill' do
+      theater_user = FactoryBot.create(:user, theaters: [FactoryBot.create(:theater)])
+      allow(controller).to receive(:current_user).and_return(theater_user)
+
+      post :fulfill_without_printing, params: { id: order.id }
+
+      expect(response).to redirect_to(root_path)
+      expect(order.reload.status).to eq(Order::PROCESSED)
+      expect_nothing_printed
+    end
+  end
+
   describe 'GET #index' do
     render_views
 
