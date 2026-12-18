@@ -106,7 +106,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       post :fulfill_tickets, params: { through_day: through_day.to_s }
 
       expect(Resque).to have_received(:enqueue)
-        .with(TicketLabelsExport, contain_exactly(pickup.id, digital.id), admin_user.id).once
+        .with(TicketReservationsExport, contain_exactly(pickup.id, digital.id), admin_user.id).once
       expect(PrintingService).not_to have_received(:print_orders)
     end
 
@@ -116,7 +116,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       post :fulfill_tickets, params: { through_day: through_day.to_s, download_csv: 'Download' }
 
       expect(Resque).to have_received(:enqueue)
-        .with(TicketLabelsExport, contain_exactly(pickup.id, digital.id), admin_user.id).once
+        .with(TicketReservationsExport, contain_exactly(pickup.id, digital.id), admin_user.id).once
       expect(PrintingService).not_to have_received(:print_orders)
     end
   end
@@ -192,7 +192,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       it 'does not queue the ticket list' do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
 
-        expect(Resque).not_to have_received(:enqueue).with(TicketLabelsExport, any_args)
+        expect(Resque).not_to have_received(:enqueue).with(TicketReservationsExport, any_args)
       end
 
       it 'names the date and the printer in the notice' do
@@ -226,7 +226,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post_default_printer
 
         expect(Resque).to have_received(:enqueue)
-          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
+          .with(TicketReservationsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
       end
 
       it 'sends no order to the printer' do
@@ -249,7 +249,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post_default_printer
 
         expect(Resque).to have_received(:enqueue)
-          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id, streaming.id), admin_user.id)
+          .with(TicketReservationsExport, contain_exactly(annex_order.id, kiosk_order.id, streaming.id), admin_user.id)
         expect(PrintingService).not_to have_received(:print_orders)
         expect(Resque).not_to have_received(:enqueue).with(PrintBatchJob, any_args)
         expect(streaming.reload.status).to eq(Order::PROCESSED)
@@ -261,7 +261,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post_default_printer
 
         expect(Resque).to have_received(:enqueue)
-          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
+          .with(TicketReservationsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
       end
 
       it 'says the printer has no print service and that no order was fulfilled, and redirects rather than sending a CSV' do
@@ -282,7 +282,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       it 'queues the ticket list for a printer with a print service without printing' do
         post_download
 
-        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [studio_order.id], admin_user.id).once
+        expect(Resque).to have_received(:enqueue).with(TicketReservationsExport, [studio_order.id], admin_user.id).once
         expect(PrintingService).not_to have_received(:print_orders)
       end
 
@@ -300,7 +300,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post_download
 
         expect(Resque).to have_received(:enqueue)
-          .with(TicketLabelsExport, contain_exactly(studio_order.id, second_studio_order.id), admin_user.id).once
+          .with(TicketReservationsExport, contain_exactly(studio_order.id, second_studio_order.id), admin_user.id).once
         expect([studio_order.reload.status, second_studio_order.reload.status])
           .to eq([Order::PROCESSED, Order::FULFILLED])
       end
@@ -317,7 +317,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: '', download_csv: 'Download' }
 
         expect(Resque).to have_received(:enqueue)
-          .with(TicketLabelsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
+          .with(TicketReservationsExport, contain_exactly(annex_order.id, kiosk_order.id), admin_user.id).once
         expect(flash[:notice]).to eq("Your ticket list for Default printer through #{through} #{queued_text}")
         expect(PrintingService).not_to have_received(:print_orders)
       end
@@ -339,7 +339,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter',
                                          download_csv: 'Download' }
 
-        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [studio_order.id], admin_user.id).once
+        expect(Resque).to have_received(:enqueue).with(TicketReservationsExport, [studio_order.id], admin_user.id).once
         expect(PrintingService).not_to have_received(:print_orders)
         expect(flash[:notice]).to eq("Your ticket list for Second Counter through #{through} #{queued_text}")
       end
@@ -368,7 +368,7 @@ RSpec.describe Admin::ReportsController, type: :controller do
       it 'queues the list for Print and sends nothing to the printer or to be fulfilled' do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'csv_list' }
 
-        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [checklist_order.id], admin_user.id).once
+        expect(Resque).to have_received(:enqueue).with(TicketReservationsExport, [checklist_order.id], admin_user.id).once
         expect(PrintingService).not_to have_received(:print_orders)
         expect(Resque).not_to have_received(:enqueue).with(PrintBatchJob, any_args)
         expect(checklist_order.reload.status).to eq(Order::PROCESSED)
@@ -387,13 +387,13 @@ RSpec.describe Admin::ReportsController, type: :controller do
 
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'csv_list' }
 
-        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [checklist_order.id], admin_user.id).once
+        expect(Resque).to have_received(:enqueue).with(TicketReservationsExport, [checklist_order.id], admin_user.id).once
       end
 
       it 'queues the same list for Download' do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'csv_list', download_csv: 'Download' }
 
-        expect(Resque).to have_received(:enqueue).with(TicketLabelsExport, [checklist_order.id], admin_user.id).once
+        expect(Resque).to have_received(:enqueue).with(TicketReservationsExport, [checklist_order.id], admin_user.id).once
         expect(flash[:notice]).to eq("Your ticket list for #{csv_list_label} through #{through} #{queued_text}")
       end
 
@@ -410,9 +410,32 @@ RSpec.describe Admin::ReportsController, type: :controller do
         post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'csv_list' }
 
         # Creating the order in this context enqueues its own jobs; only the list matters here.
-        expect(Resque).not_to have_received(:enqueue).with(TicketLabelsExport, any_args)
+        expect(Resque).not_to have_received(:enqueue).with(TicketReservationsExport, any_args)
         expect(Resque).not_to have_received(:enqueue).with(PrintBatchJob, any_args)
         expect(flash[:notice]).to eq("No reservations for #{csv_list_label} through #{through}")
+      end
+    end
+
+    # The picker hides a printer no venue is set to; a stale form can still send it.
+    context 'when no venue is set to the chosen printer' do
+      before { studio.update!(ticket_printer: 'main_box_office') }
+
+      it 'says so and queues nothing when Print is pressed' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter' }
+
+        expect(PrintingService).not_to have_received(:print_orders)
+        expect(Resque).not_to have_received(:enqueue)
+        expect(flash[:notice]).to eq('No venue is set to Second Counter.')
+        expect(response).to redirect_to(admin_reports_path)
+      end
+
+      it 'says so and queues nothing when Download is pressed' do
+        post :fulfill_tickets, params: { through_day: through_day.to_s, printer: 'second_counter',
+                                         download_csv: 'Download' }
+
+        expect(Resque).not_to have_received(:enqueue)
+        expect(flash[:notice]).to eq('No venue is set to Second Counter.')
+        expect(response).to redirect_to(admin_reports_path)
       end
     end
 

@@ -38,13 +38,26 @@ The batch printing workflow follows these steps:
 
 Tickets print on the printer chosen for the show's venue: each order goes to the **Ticket printer** set on its [venue](../setup/venues.md), or to the default printer when the venue has none. This holds for the batch print, for **Fulfill selected**, and for orders printed one at a time.
 
-The Print Tickets report's **Ticket printer** pick list holds the printers defined in the ticket printing setup, plus **Default printer** when any venue prints on it, plus **CSV list (no printing)** when any venue is set to it. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the **Print** button is not shown and only **Download** is offered.
+The Print Tickets report's **Ticket printer** pick list holds only the printers some venue prints on: the printers defined in the ticket printing setup that a venue is set to, then **Default printer**, then **CSV list (no printing)**. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the **Print** button is not shown and only **Download** is offered.
 
 ---
 
 ## Getting the List as a File
 
-**Download** queues a spreadsheet file, `ticket_labels.csv`, listing every reservation for the chosen printer's venues on the chosen date, fulfilled or not, paper or digital. There is one row per order, in will-call order: the name the tickets are held under, the performance, the tickets, the order number, the patron's profile, and two yes/no columns, **fulfilled** and **digital_ticket**. Like other queued reports, it is generated in the background and you are notified when it is ready to download.
+**Download** queues a spreadsheet file, `ticket_reservations.csv`, listing every reservation for the chosen printer's venues on the chosen date, fulfilled or not, paper or digital. There is one row per order, in will-call order. Like other queued reports, it is generated in the background and you are notified when it is ready to download. Its columns:
+
+| Column | Contents |
+|--------|----------|
+| Reserved Under | The order's hold-under name when it has one, else the buyer's name, as "Last, F" |
+| Performance Code | The performance |
+| Tickets | The tickets in the order |
+| Seats | For reserved seating, the assigned seats, comma-separated; blank for general admission |
+| Order ID | The order number |
+| Member ID | The member codes of the memberships that paid for the order |
+| First Time | Checked for a first-time buyer |
+| Donor | Checked when the patron is a donor |
+| Fulfilled | Checked when the order is already fulfilled |
+| Digital Ticket | Checked when the order has digital tickets |
 
 Producing the list never changes an order: nothing is printed and nothing is marked Fulfilled, so the list can be requested as often as you like. Use it when a printer is down, or to check the list before printing.
 

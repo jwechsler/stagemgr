@@ -215,7 +215,7 @@ class Admin::ReportsController < Admin::ApplicationController
   # Prints one ticket printer's unfulfilled tickets at a time, never every
   # printer at once: a printer is a box office, and someone has to stand at it
   # to watch the job. Download queues the list of every reservation for the
-  # printer's venues, fulfilled or not, as a report (TicketLabelsExport) and
+  # printer's venues, fulfilled or not, as a report (TicketReservationsExport) and
   # changes no order: the emergency path when a printer is down. Print on the
   # CSV list, or on a printer with no print service, queues that same list
   # and nothing else; staff mark orders fulfilled by hand on the order page.
@@ -441,11 +441,13 @@ class Admin::ReportsController < Admin::ApplicationController
   # Queues the list of every reservation for printer's venues and returns the
   # flash text. Never fulfills anything.
   def queue_reservation_list(printer)
-    order_ids = TicketLabelsReport.list_order_ids(@through_day, printer)
+    return no_venue_text(printer) unless TicketPrinters.venues_for(printer).exists?
+
+    order_ids = TicketReservationsReport.list_order_ids(@through_day, printer)
     return "No reservations for #{printer.label} through #{fulfill_through_text}" if order_ids.empty?
 
-    queue_ticket_labels(order_ids)
-    "#{reservation_list_preamble(printer)}#{ticket_labels_queued_text}#{reservation_list_suffix(printer)}"
+    queue_ticket_reservations(order_ids)
+    "#{reservation_list_preamble(printer)}#{ticket_reservations_queued_text}#{reservation_list_suffix(printer)}"
   end
 
   def reservation_list_preamble(printer)
@@ -467,20 +469,28 @@ class Admin::ReportsController < Admin::ApplicationController
 
   # Prints printer's unfulfilled paper tickets and returns the flash text.
   def print_unfulfilled_tickets(printer)
-    order_ids = TicketLabelsReport.order_ids(@through_day, printer)
+    return no_venue_text(printer) unless TicketPrinters.venues_for(printer).exists?
+
+    order_ids = TicketReservationsReport.order_ids(@through_day, printer)
     return "No unfulfilled tickets for #{printer.label} through #{fulfill_through_text}" if order_ids.empty?
 
     queue_bulk_printing(order_ids)
     "Tickets through #{fulfill_through_text} sent to #{printer.label}"
   end
 
-  # The Print Tickets report's list goes to the report queue like any other
-  # export. Ids and the user id only: never the printer or its service URL.
-  def queue_ticket_labels(order_ids)
-    Resque.enqueue(TicketLabelsExport, order_ids, current_user.id)
+  # A printer no venue uses: the picker hides it, so only a stale form or a
+  # hand-built request gets here.
+  def no_venue_text(printer)
+    "No venue is set to #{printer.label}."
   end
 
-  def ticket_labels_queued_text
+  # The Print Tickets report's list goes to the report queue like any other
+  # export. Ids and the user id only: never the printer or its service URL.
+  def queue_ticket_reservations(order_ids)
+    Resque.enqueue(TicketReservationsExport, order_ids, current_user.id)
+  end
+
+  def ticket_reservations_queued_text
     "is queued for generation. You'll receive notification when the process is complete."
   end
 
