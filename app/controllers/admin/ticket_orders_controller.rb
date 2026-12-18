@@ -188,9 +188,14 @@ class Admin::TicketOrdersController < Admin::OrdersController
   end
 
   def reprint
-    if @ticket_order.fulfilled?
+    printer = TicketPrinters.for(@ticket_order)
+    if printer.csv_list?
+      # A CSV list venue never prints; say so rather than queue a job that
+      # prints nothing.
+      flash[:error] = "Nothing to reprint: this order's venue is set to #{printer.label}."
+    elsif @ticket_order.fulfilled?
       batch_id = PrintingService.reprint_order(@ticket_order.id)
-      flash[:notice] = "Ticket reprinted (batch: #{batch_id})"
+      flash[:notice] = "Ticket reprinted on #{printer.label} (batch: #{batch_id})"
     end
     respond_to do |format|
       format.html { render 'show', layout: true }

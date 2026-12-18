@@ -20,7 +20,6 @@
 # after config/initializers are loaded.
 
 $SERVER_CONFIG         = Rails.configuration.x.server_config
-$TKTPRINT              = Rails.configuration.x.tktprint
 $EMAIL_ADDRESS         = Rails.configuration.x.email_address
 $PAYMENT_CONFIG        = Rails.configuration.x.payment_config
 $ADDITIONAL_CARD_TYPES = Rails.configuration.x.additional_card_types

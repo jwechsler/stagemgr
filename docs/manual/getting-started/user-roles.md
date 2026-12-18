@@ -36,12 +36,14 @@ Box Office staff can handle all day-to-day ticketing and customer operations acr
 - Fulfill and unclaim orders
 - Access box office reports, house management reports, and reconciliation reports
 - Import data (mailing cards, bulk orders, external contacts, etc.)
-- Create and manage venues, seat maps, and service items
+- Create and manage seat maps and service items
+- Pair and revoke scanner devices
 
 **Box Office staff cannot:**
 
 - Delete productions, seat maps, or orders
 - Manage user accounts
+- Create or edit venues and locations
 - Manage payment types
 - Merge patron records
 - Configure system-wide settings (default ticket classes)
@@ -152,7 +154,8 @@ Theater Users assigned to a **Resident Company** theater receive one additional 
 | Special offers | Yes | Yes | No |
 | Performance features | Yes | Yes | No |
 | Service items | Yes | Yes | No |
-| Venues | Yes | Yes | No |
+| Venues and locations | Yes | No | No |
+| Scanner devices | Yes | Yes | No |
 | Seat maps (create/edit) | Yes | Yes | No |
 | Seat maps (delete) | Yes | No | No |
 | Import data | Yes | Yes | No |

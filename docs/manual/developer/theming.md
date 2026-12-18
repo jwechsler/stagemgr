@@ -146,7 +146,7 @@ The visit information patrons receive in confirmation and reminder emails
 (getting here, parking, seating, anything else about the building) is the one
 kind of house copy that lives in the database, not in the theme: it is the
 [visit information blocks](../setup/locations.md#visit-information-blocks) of
-each location, edited by staff under **Options > Locations**. Rooms in
+each location, edited by staff under **Options > Building > Locations**. Rooms in
 different buildings need different copy, and the box office keeps it current.
 
 A theme may ship `sites/<slug>/visit_blocks.yml` to seed the home location's

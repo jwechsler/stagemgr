@@ -3,7 +3,7 @@
 !!! info "Required Role"
     **Administrator** or **Box Office** can create and edit venues.
 
-**Navigation:** Options > Venues
+**Navigation:** Options > Building > Venues
 
 ## What Is a Venue?
 
@@ -21,17 +21,28 @@ Every venue belongs to one [location](locations.md) -- the building it is in. Se
 
 ![The venues list showing all available performance spaces](../assets/images/screenshots/setup-venues-list.png)
 
-1. Go to **Options > Venues**
+1. Go to **Options > Building > Venues**
 2. Click **New Venue**
 3. Fill in the fields:
 
 | Field | Required | Description |
 |-------|----------|-------------|
 | **Name** | Yes | The venue name as it will appear in production setup and on the public website |
-| **Location** | Yes | The building the venue is in. Create the location first under **Options > Locations** if it is not listed. |
+| **Location** | Yes | The building the venue is in. Create the location first under **Options > Building > Locations** if it is not listed. |
 | **Ordinal Sort** | Yes | A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first. |
+| **Ticket printer** | No | The box office whose printer prints this venue's tickets. See [Ticket Printer](#ticket-printer). |
 
 4. Click **Create Venue**
+
+## Ticket Printer
+
+A venue's **Ticket printer** chooses the box office its tickets print at: a place with a machine running the ticket printing service. Orders for shows in the venue print there, whether from the batch print, **Fulfill selected** or one order at a time. **Default printer** (the setting when none is chosen) uses the main ticket printer.
+
+The setting belongs to the venue, not its location, so two venues in one building can print at different box offices.
+
+The list offers **Default printer**, every printer named in the ticket printing setup, and **CSV list (no printing)**. A printer the setup does not name here is listed as "(not configured here — prints to the default)": its tickets print on the default printer, and the setting is kept when you save. The venue page shows the ticket printer under the location, and the Venues list shows it in the **Printer** column.
+
+**CSV list (no printing)** is for a venue that works from a list instead of printed tickets, such as a check-in list at the door. Nothing ever prints for it: Print Tickets queues the list of its reservations, and staff mark each order fulfilled by hand from the order page. See [Venues set to CSV list](../house-management/printing-tickets.md#venues-set-to-csv-list). Choose it deliberately; a printer that is only down for a while does not need it, since **Download** on the Print Tickets report gives the same list for any printer.
 
 ## Visit Information Patrons Receive
 
@@ -49,7 +60,7 @@ See [Seat Maps](seat-maps.md) for instructions on creating seat maps.
 
 ## Editing and Deleting Venues
 
-From the **Options > Venues** list, use the **Edit** link to modify a venue's name, location or sort order. Use **Destroy** to remove a venue.
+From the **Options > Building > Venues** list, use the **Edit** link to modify a venue's name, location, sort order or ticket printer. Use **Destroy** to remove a venue.
 
 !!! warning
     Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.

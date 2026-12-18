@@ -134,10 +134,47 @@ RSpec.describe Admin::LocationsController, type: :controller do
     it_behaves_like 'a location manager'
   end
 
+  # Box office staff read locations but only admins configure them.
   describe 'as a box office user' do
     before { allow(controller).to receive(:current_user).and_return(box_office_user) }
 
-    it_behaves_like 'a location manager'
+    it 'lists the locations without a New Location button' do
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Main Building')
+      expect(response.body).not_to include(new_admin_location_path)
+    end
+
+    it 'renders a location without an Edit location button' do
+      get :show, params: { id: location.id }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Main Building')
+      expect(response.body).not_to include(edit_admin_location_path(location))
+    end
+
+    it 'denies the new form' do
+      get :new
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies the edit form' do
+      get :edit, params: { id: location.id }
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies creating a location' do
+      expect { post :create, params: valid_params }.not_to change(Location, :count)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'denies updating a location' do
+      patch :update, params: { id: location.id, location: { name: 'Hijacked' } }
+
+      expect(response).to redirect_to(root_path)
+      expect(location.reload.name).to eq('Main Building')
+    end
   end
 
   describe 'the show page block list' do

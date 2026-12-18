@@ -2,10 +2,38 @@
 # decides whether jobs go to the real Boca or to its virtual printer (PDFs), see
 # tktprint's start-printer.sh. Username and password must match an entry in tktprint's
 # config/authorization.yml.
+#
+# printers: (optional, per environment) names the printers, one per box office.
+#   - Each key is a handle; a venue stores a handle (Admin → Venues → Ticket printer).
+#     Tickets print on the printer of the venue where the show plays.
+#   - label: what the admin shows for the printer.
+#   - service: optional; defaults to the top-level service: of the same environment.
+#   - A venue with no handle, or a handle this file does not define, prints on
+#     the default printer (the top-level service:).
+#   - A printer with no service prints nothing: the Print Tickets report queues
+#     the CSV list of reservations for its venues instead, and fulfills no order.
+#   - To run a venue from a checklist on purpose, set it to "CSV list (no printing)"
+#     in Admin → Venues → Ticket printer. That choice is always offered and is not
+#     made in this file; the handle csv_list is reserved, and an entry with that
+#     name here is ignored.
+#   - Keep a handle the same in every environment, and never rename one a venue
+#     already stores: the venue would fall back to the default printer.
+#   - After editing, run `rake setup:doctor`: it lists stored handles this file does
+#     not define, printers with no service, services still set to CHANGE_ME, and
+#     http:// services on another machine.
+#   - Use https:// for any service on another machine: the URL's password is sent
+#     with every request. tktprint's README shows how to put HTTPS in front of it.
 development:
   # tktprint's web container on the site_default Docker network (./bin/start-all.sh).
   # Running stagemgr outside Docker: http://stagemgr:CHANGE_ME@localhost:3000
   service: "http://stagemgr:CHANGE_ME@tktprint_web:3000"
+  # Every named printer can share the one local tktprint, so a copy of production
+  # data (whose venues store production handles) still prints to the virtual printer.
+  # printers:
+  #   main_box_office:
+  #     label: "Main Box Office"
+  #   second_counter:
+  #     label: "Second Counter"
 
 test:
   # Specs stub printing; nothing is sent
@@ -14,3 +42,9 @@ test:
 production:
   # e.g. "https://stagemgr:CHANGE_ME@ticket.example.org"
   service: ""
+  # printers:
+  #   main_box_office:
+  #     label: "Main Box Office"
+  #   second_counter:
+  #     label: "Second Counter"
+  #     service: "https://stagemgr:CHANGE_ME@second-counter.example.org"

@@ -6,6 +6,9 @@
 %p
   %strong Location:
   = link_to @venue.location.standalone_name, admin_location_path(@venue.location)
+%p#venue-ticket-printer
+  %strong Ticket printer:
+  = venue_ticket_printer_label(@venue)
 
 - if @venue.external?
   = render "shared/components/callout", variant: "primary" do

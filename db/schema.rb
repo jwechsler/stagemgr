@@ -411,6 +411,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
     t.string "ticket_token"
     t.string "fulfilled_via"
     t.datetime "fulfilled_at"
+    t.string "print_service"
     t.index ["address_id"], name: "address_owns_orders"
     t.index ["created_at"], name: "index_orders_on_created_at"
     t.index ["exchange_source_id"], name: "index_orders_on_exchange_source_id"
@@ -890,6 +891,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
     t.datetime "updated_at", precision: nil
     t.string "ordinal_sort"
     t.bigint "location_id", null: false
+    t.string "ticket_printer"
     t.index ["location_id"], name: "index_venues_on_location_id"
   end
 

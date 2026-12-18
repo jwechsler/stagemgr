@@ -378,6 +378,49 @@ RSpec.describe DigitalTicketable do
     end
   end
 
+  describe '#fulfill_without_printing!' do
+    let(:followup_performance) do
+      performance = FactoryBot.create(:general_admission, performance_date: Date.current + 7.days)
+      # The schema default production_class is outside PRODUCTION_CLASSES and
+      # would turn off ticket email templates, and with them the follow-up.
+      performance.production.update!(production_class: Production::PRIMETIME)
+      performance
+    end
+    let(:order) do
+      FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, performance: followup_performance)
+    end
+
+    it 'saves a processed order as fulfilled with a time and no method' do
+      expect(order.status).to eq(Order::PROCESSED)
+
+      order.fulfill_without_printing!
+
+      order.reload
+      expect(order.status).to eq(Order::FULFILLED)
+      expect(order.fulfilled_via).to be_nil
+      expect(order.fulfilled_at).to be_present
+      expect(order.fulfillment_method).to be_nil
+    end
+
+    it 'creates the performance follow-up task' do
+      order.fulfill_without_printing!
+
+      followups = OutreachTask.where(order_id: order.id).select { |t| t.method_symbol&.include?('followup') }
+      expect(followups.count).to eq(1)
+      expect(followups.first.execute_at.to_date).to eq(followup_performance.performance_date.end_of_week + 1.day)
+    end
+
+    it 'queues no print job' do
+      allow(Resque).to receive(:enqueue)
+      allow(PrintingService).to receive(:new)
+
+      order.fulfill_without_printing!
+
+      expect(Resque).not_to have_received(:enqueue).with(PrintBatchJob, any_args)
+      expect(PrintingService).not_to have_received(:new)
+    end
+  end
+
   describe 'Fulfilled to Unclaimed' do
     it 'clears the fulfillment time but keeps the channel' do
       order = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash)

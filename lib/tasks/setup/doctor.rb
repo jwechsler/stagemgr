@@ -26,6 +26,12 @@ module Setup
     # Anything that looks like credentials in a URL's userinfo section.
     DSN_USERINFO = %r{(?<scheme>[a-z][a-z0-9+.-]*://)(?<userinfo>[^/@\s]+)@}i
 
+    # The password the tracked config/ticket_print.yml.example ships with.
+    PRINT_SERVICE_PLACEHOLDER = 'CHANGE_ME'
+    LOOPBACK_HOSTS = %w[127.0.0.1 [::1]].freeze
+    CSV_INSTEAD_OF_PRINTING = 'Print Tickets queues the CSV list of reservations for its venues instead of ' \
+                              'printing, and fulfills no order'
+
     def initialize(out: $stdout)
       @out = out
       @results = []
@@ -47,6 +53,7 @@ module Setup
       check_lgl_donor_levels
       check_membership_card_spec
       check_membership_card_renderer
+      check_ticket_printers
       summarize
       self
     end
@@ -268,6 +275,102 @@ module Setup
       record OK, "LGL donor levels import is on — nightly from the saved report, results to #{email}"
     rescue StandardError => e
       record WARN, "LGL donor levels import not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    # Named printers from config/ticket_print.yml against the handles stored on
+    # venues. Only ever a WARN: a handle this environment does not define,
+    # or a printer with no service, still prints (or fails) on the default
+    # printer. Never prints a service URL, which carries the tktprint password.
+    def check_ticket_printers
+      printers = TicketPrinters.all
+      warnings = malformed_printer_warnings + placeholder_printer_warnings(printers) +
+                 undefined_printer_warnings + unconfigured_printer_warnings(printers) +
+                 unconfigured_default_warnings + plain_http_printer_warnings(printers)
+      warnings.each { |message| record WARN, message }
+      record OK, ticket_printers_summary(printers) if warnings.empty?
+    rescue StandardError => e
+      record WARN, "ticket printers not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    # A service reached over plain http:// sends the tktprint password and the
+    # patron names on every ticket unencrypted. This machine and single-label
+    # hosts (a Docker network's service name) are exempt. Printers that share
+    # one service are reported once, by the first label. A URL that does not
+    # parse is left to the print client to report.
+    def plain_http_printer_warnings(printers)
+      exposed = ([TicketPrinters.default] + printers).select { |printer| plain_http_off_machine?(printer.service) }
+      exposed.uniq(&:service).map do |printer|
+        "ticket printer service for #{printer.label} uses http:// — the tktprint password crosses the " \
+          'network unencrypted; put HTTPS in front of tktprint and use an https:// service in config/ticket_print.yml'
+      end
+    end
+
+    def plain_http_off_machine?(service)
+      uri = URI.parse(service.to_s)
+      host = uri.host.to_s
+      uri.scheme == 'http' && host.include?('.') && LOOPBACK_HOSTS.exclude?(host)
+    rescue URI::InvalidURIError
+      false
+    end
+
+    def malformed_printer_warnings
+      TicketPrinters.config_problems.map { |problem| "#{problem} — it is ignored" }
+    end
+
+    # A service copied from the example file and never given its password.
+    # Printers that share one service are reported once, by the first label.
+    def placeholder_printer_warnings(printers)
+      unset = ([TicketPrinters.default] + printers).select { |p| p.service.to_s.include?(PRINT_SERVICE_PLACEHOLDER) }
+      unset.uniq(&:service).map do |printer|
+        "ticket printer service for #{printer.label} still contains #{PRINT_SERVICE_PLACEHOLDER} in " \
+          'config/ticket_print.yml — set the tktprint user and password'
+      end
+    end
+
+    def undefined_printer_warnings
+      by_handle = Venue.where.not(ticket_printer: nil).order(:name).pluck(:ticket_printer, :name)
+                       .group_by(&:first)
+      # named resolves the CSV list handle too, so those venues are not reported.
+      by_handle.reject { |handle, _| TicketPrinters.named(handle) }.map do |handle, rows|
+        "ticket printer '#{handle}' is not defined in config/ticket_print.yml — " \
+          "#{'venue'.pluralize(rows.size)} #{rows.map(&:last).join(', ')} will print on the default printer"
+      end
+    end
+
+    def unconfigured_printer_warnings(printers)
+      printers.reject(&:configured?).map do |printer|
+        "ticket printer '#{printer.handle}' (#{printer.label}) has no service and there is no default " \
+          "service in config/ticket_print.yml — #{CSV_INSTEAD_OF_PRINTING}"
+      end
+    end
+
+    # Venues on the default printer when it has no service. Working from the
+    # reservations CSV is a legitimate setup, so this is a reminder, not an error.
+    def unconfigured_default_warnings
+      default = TicketPrinters.default
+      return [] if default.configured?
+
+      count = TicketPrinters.venues_for(default).count
+      return [] if count.zero?
+
+      ["#{count} #{'venue'.pluralize(count)} #{count == 1 ? 'uses' : 'use'} the default ticket printer, which has no service in " \
+       "config/ticket_print.yml — #{CSV_INSTEAD_OF_PRINTING}"]
+    end
+
+    def ticket_printers_summary(printers)
+      default_set = TicketPrinters.default.configured?
+      return "no ticket printing service configured (reservations CSV only)#{csv_list_venues_text}" if printers.empty? && !default_set
+
+      default_text = default_set ? 'default service set' : 'no default service'
+      "ticket printers: #{printers.size} named, #{default_text}#{csv_list_venues_text}"
+    end
+
+    # Venues deliberately set to the CSV list in Admin: a choice, not a fault.
+    def csv_list_venues_text
+      count = TicketPrinters.venues_for(TicketPrinters.csv_list).count
+      return '' if count.zero?
+
+      ", #{count} #{'venue'.pluralize(count)} set to #{TicketPrinters::CSV_LIST_LABEL}"
     end
 
     def lgl_unknown_sync_message(word)

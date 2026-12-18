@@ -8,14 +8,17 @@ class Ability
     # graphical editor (page, data load, and batch save). Note: CanCan forbids
     # aliasing to a real action name like :update, so extend :cru instead.
     alias_action :editor, :editor_data, :bulk_update_seats, to: :cru
-    alias_action :attended_dump, :daily_box_office_receipts, :fulfill_tickets, :donations_total, :membership_export,
-                 :flex_pass_patron_report, :first_time_attendees, to: :box_office_reports
+    alias_action :attended_dump, :daily_box_office_receipts, :fulfill_tickets, :ticket_printer_status,
+                 :donations_total, :membership_export, :flex_pass_patron_report, :first_time_attendees,
+                 to: :box_office_reports
     alias_action :trg_dump, :donation_dump, :production_sales_by_performance, :order_dump, :royalty_report,
                  to: :show_reports
     alias_action :house_management_seating, to: :house_management_reports
     alias_action :flexpass_sales, :weekly_box_office, to: :reconciliation_reports
     alias_action :membership_usage, to: :membership_reports
     alias_action :autocomplete_service_item_template_name, to: :modify_service_items
+    # The order page's Fulfill without printing: whoever may fulfill an order.
+    alias_action :fulfill_without_printing, to: :fulfill
 
     can :read, FlexPassOffer, ['on_sale_to_public = ?', true] do |offer|
       offer.on_sale_to_public?
@@ -124,8 +127,12 @@ class Ability
     can :review, Order # fixes on an order flagged for review: same staff who may exchange
     can %i[split finalize_split], TicketOrder
     can :convert_to_donation, TicketOrder
-    can :cru, Venue
-    can :cru, Location
+    # Box office staff read venues and locations (seat maps, email previews,
+    # links from other pages); only admins configure them (granted below).
+    can :read, [Venue, Location]
+    # Options > Building > Scanner devices: pair, rename, assign a venue and
+    # revoke usher phones. No destroy: devices are kept for the scan log.
+    can %i[read create update pair revoke], ScannerDevice
     can :manage, VisitBlock
     can :cru, ServiceItemTemplate
     can :cru, SeatMap
@@ -154,8 +161,6 @@ class Ability
     can :manage, DefaultTicketClass
     can :manage, ResourcedTicketClass
     can :bulk_update, FlexPassOffer
-    # Admin > Scanner devices: pair, rename, assign a venue and revoke usher
-    # phones. No destroy: devices are kept for the scan log.
-    can %i[read create update pair revoke], ScannerDevice
+    can :cru, [Venue, Location]
   end
 end

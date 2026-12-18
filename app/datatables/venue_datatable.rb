@@ -5,6 +5,8 @@ class VenueDatatable < DatatableBase
     @view_columns ||= {
       name: { source: 'Venue.name', cond: :like },
       location: { source: 'Location.name', cond: :like },
+      # Sorts by the stored handle; the label shown comes from config/ticket_print.yml.
+      box_office: { source: 'Venue.ticket_printer', searchable: false },
       actions: { serachable: false }
     }
   end
@@ -14,6 +16,7 @@ class VenueDatatable < DatatableBase
       {
         name: venue.decorate.name,
         location: venue.decorate.location_link,
+        box_office: venue.decorate.box_office,
         actions: venue.decorate.dt_actions
         # example:
         # id: record.id,

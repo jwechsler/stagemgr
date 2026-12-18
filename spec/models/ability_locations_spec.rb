@@ -1,19 +1,68 @@
 require 'rails_helper'
 
-RSpec.describe Ability, 'locations and visit blocks' do
-  %i[read create update].each do |action|
-    it "grants administrators #{action} on locations" do
-      expect(FactoryBot.create(:admin_user).ability.can?(action, Location)).to be true
+RSpec.describe Ability, 'locations, venues, visit blocks and scanner devices' do
+  [Location, Venue].each do |model|
+    %i[read create update].each do |action|
+      it "grants administrators #{action} on #{model.name.downcase.pluralize}" do
+        expect(FactoryBot.create(:admin_user).ability.can?(action, model)).to be true
+      end
     end
 
-    it "grants box office users #{action} on locations" do
-      expect(FactoryBot.create(:user, is_box_office_user: true).ability.can?(action, Location)).to be true
+    it "grants box office users read on #{model.name.downcase.pluralize}" do
+      expect(FactoryBot.create(:user, is_box_office_user: true).ability.can?(:read, model)).to be true
+    end
+
+    %i[create new update edit].each do |action|
+      it "denies box office users #{action} on #{model.name.downcase.pluralize}" do
+        expect(FactoryBot.create(:user, is_box_office_user: true).ability.can?(action, model)).to be false
+      end
+    end
+
+    it "grants nobody the deletion of a #{model.name.downcase}" do
+      expect(FactoryBot.create(:admin_user).ability.can?(:destroy, model)).to be false
+      expect(FactoryBot.create(:user, is_box_office_user: true).ability.can?(:destroy, model)).to be false
+    end
+
+    it "grants theater users nothing on #{model.name.downcase.pluralize}" do
+      ability = FactoryBot.create(:user).ability
+
+      %i[read create update].each do |action|
+        expect(ability.can?(action, model)).to be(false), "expected a theater user not to #{action} a #{model}"
+      end
     end
   end
 
-  it 'grants nobody the deletion of a location' do
-    expect(FactoryBot.create(:admin_user).ability.can?(:destroy, Location)).to be false
-    expect(FactoryBot.create(:user, is_box_office_user: true).ability.can?(:destroy, Location)).to be false
+  describe 'scanner devices' do
+    let(:granted) { %i[read create pair revoke] }
+
+    it 'grants box office users read, create, pair and revoke' do
+      ability = FactoryBot.create(:user, is_box_office_user: true).ability
+
+      granted.each do |action|
+        expect(ability.can?(action, ScannerDevice)).to be(true), "expected box office to #{action} a ScannerDevice"
+      end
+    end
+
+    it 'grants administrators read, create, pair and revoke' do
+      ability = FactoryBot.create(:admin_user).ability
+
+      granted.each do |action|
+        expect(ability.can?(action, ScannerDevice)).to be(true), "expected admin to #{action} a ScannerDevice"
+      end
+    end
+
+    it 'grants nobody update or destroy, so devices stay for the scan log' do
+      [FactoryBot.create(:admin_user), FactoryBot.create(:user, is_box_office_user: true)].each do |user|
+        expect(user.ability.can?(:update, ScannerDevice)).to be false
+        expect(user.ability.can?(:destroy, ScannerDevice)).to be false
+      end
+    end
+
+    it 'grants theater users and anonymous users nothing' do
+      [FactoryBot.create(:user).ability, Ability.new(nil)].each do |ability|
+        granted.each { |action| expect(ability.can?(action, ScannerDevice)).to be false }
+      end
+    end
   end
 
   it 'grants administrators every action on visit blocks' do
