@@ -332,14 +332,7 @@
   .grid-x.grid-padding-x
     .small-12.cell
       &nbsp;  
-    - ticket_print_failure_messages.each do |message|
-      .small-12.cell.ticket-print-failure
-        = render "shared/components/callout", variant: "alert" do
-          = message
     - printer_options = ticket_printer_options
-    - if ticket_printer_options_can_print?(printer_options)
-      -# Filled in after load with a notice per print service not answering (script below).
-      .small-12.cell#ticket-printer-status{ data: { url: ticket_printer_status_admin_reports_path } }
     .small-4.cell
       %span.report_title
         Print Tickets
@@ -370,6 +363,14 @@
             - if ticket_printer_options_can_print?(printer_options)
               = submit_tag "Print", id: 'print-tickets-button', data: { confirm: "This will fulfill tickets.  Are you sure?" }, :class=>'tiny button postfix'
             = submit_tag "Download", name: 'download_csv', class: 'tiny button postfix'
+      -# Printer notices sit under the picker, in its column.
+      - ticket_print_failure_messages.each do |message|
+        .ticket-print-failure
+          = render "shared/components/callout", variant: "alert" do
+            = message
+      - if ticket_printer_options_can_print?(printer_options)
+        -# Filled in after load with a notice per print service not answering (script below).
+        #ticket-printer-status{ data: { url: ticket_printer_status_admin_reports_path } }
 
 - if can? :reconciliation_reports, Report then
   .grid-x.grid-padding-x
