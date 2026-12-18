@@ -16,10 +16,13 @@ class TicketPrintClient
   NOT_CONFIGURED = 'Tktprint service not configured'.freeze
   INVALID_SERVICE_URL = 'Tktprint service URL is not a valid URL'.freeze
 
-  attr_reader :printer
+  attr_reader :printer, :timeout
 
-  def initialize(printer)
+  # timeout: seconds to open the connection, write the request and read the
+  # reply, each; nil keeps Net::HTTP's defaults.
+  def initialize(printer, timeout: nil)
     @printer = printer
+    @timeout = timeout
   end
 
   def get(path)
@@ -57,6 +60,11 @@ class TicketPrintClient
   def http_for(base_uri)
     http = Net::HTTP.new(base_uri.host, base_uri.port)
     http.use_ssl = base_uri.scheme == 'https'
+    if timeout
+      http.open_timeout = timeout
+      http.read_timeout = timeout
+      http.write_timeout = timeout
+    end
     http
   end
 

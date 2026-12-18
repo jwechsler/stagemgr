@@ -129,6 +129,34 @@ RSpec.describe TicketPrintClient do
     end
   end
 
+  describe 'timeouts' do
+    let(:http) do
+      instance_double(Net::HTTP, :use_ssl= => nil, :open_timeout= => nil, :read_timeout= => nil,
+                                 :write_timeout= => nil)
+    end
+
+    it 'sets the open, read and write timeouts when given one' do
+      described_class.new(printer, timeout: 2).get('status')
+
+      expect(http).to have_received(:open_timeout=).with(2)
+      expect(http).to have_received(:read_timeout=).with(2)
+      expect(http).to have_received(:write_timeout=).with(2)
+    end
+
+    it "leaves Net::HTTP's default timeouts alone without one" do
+      client.get('status')
+
+      expect(http).not_to have_received(:open_timeout=)
+      expect(http).not_to have_received(:read_timeout=)
+      expect(http).not_to have_received(:write_timeout=)
+    end
+
+    it 'exposes the timeout it was given, nil by default' do
+      expect(described_class.new(printer, timeout: 2).timeout).to eq(2)
+      expect(client.timeout).to be_nil
+    end
+  end
+
   describe 'responses' do
     it 'returns success with the integer code and body for a 2xx reply' do
       result = client.get('status')

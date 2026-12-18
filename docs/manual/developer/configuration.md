@@ -80,6 +80,13 @@ production:
   printer, expiring after 12 hours); the Reports page shows a notice per
   printer until a print job to that printer succeeds. Only the time is
   stored, never the error or the service URL.
+- After the Reports page loads, it asks `GET /admin/reports/ticket_printer_status`
+  (`TicketPrinterStatus`), which probes each picker printer's service once
+  per distinct URL, in parallel, with a 2-second timeout: a GET of an unknown
+  print batch (`/print_batches/stagemgr-reachability-check.json`), which
+  creates nothing. Any reply counts as up (404 is the usual one); 401 or 403
+  means tktprint rejected the credentials in the service URL; no reply
+  means not responding. The page shows a notice for each problem.
 
 Keep a handle the same in every environment and do not rename one a venue
 already stores; the venue would fall back to the default printer.

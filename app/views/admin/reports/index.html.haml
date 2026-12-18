@@ -336,6 +336,10 @@
       .small-12.cell.ticket-print-failure
         = render "shared/components/callout", variant: "alert" do
           = message
+    - printer_options = ticket_printer_options
+    - if ticket_printer_options_can_print?(printer_options)
+      -# Filled in after load with a notice per print service not answering (script below).
+      .small-12.cell#ticket-printer-status{ data: { url: ticket_printer_status_admin_reports_path } }
     .small-4.cell
       %span.report_title
         Print Tickets
@@ -347,7 +351,6 @@
         or not, and changes no order. A venue set to CSV list never prints: mark its orders fulfilled
         on the order page.
     .small-8.cell
-      - printer_options = ticket_printer_options
       = form_tag(fulfill_tickets_admin_reports_path, method: 'post') do
         .grid-x.grid-padding-x.collapse
           - if printer_options.size > 1
@@ -438,6 +441,18 @@
     if ($printerPicker.length && $printButton.length) {
       $printerPicker.on('change', syncPrintConfirm);
       syncPrintConfirm();
+    }
+
+    // Asks after load whether each print service answers, so a slow one
+    // never holds up the page. One alert per problem; text only, never
+    // HTML. A failed request shows nothing.
+    var $printerStatus = $('#ticket-printer-status');
+    if ($printerStatus.length) {
+      $.getJSON($printerStatus.data('url'), function(data) {
+        $.each(data.problems || [], function(_, message) {
+          $printerStatus.append($('<div class="callout alert">').text(message));
+        });
+      });
     }
 
     $('form').on('submit', function(e) {
