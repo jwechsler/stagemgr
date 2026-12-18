@@ -63,7 +63,7 @@ production:
 - Malformed entries are ignored with a logged warning and fall back to the default.
 - A printer whose service resolves to blank prints nothing. Print on the
   Print Tickets report queues the reservation list for its venues on the
-  report queue (`TicketLabelsExport`) in place of a print job, and fulfills no
+  report queue (`TicketReservationsExport`) in place of a print job, and fulfills no
   order. A `PrintBatchJob` that reaches such a printer (an order fulfilled
   from its page) raises.
 - `csv_list` is a reserved handle, always available whatever this file says:
@@ -73,7 +73,7 @@ production:
   order from its page works. An entry named `csv_list` in this file is
   ignored and reported by `setup:doctor`.
 - **Download** on the Print Tickets report, for any printer, queues
-  `TicketLabelsExport` with every Processed or Fulfilled order for the day at
+  `TicketReservationsExport` with every Processed or Fulfilled order for the day at
   that printer's venues, paper or digital, and changes no order.
 - A print job that raises, or leaves any order unprinted, records the time
   in Redis (`TicketPrintFailures`, through `Resque.redis`, one key per

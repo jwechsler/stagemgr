@@ -436,12 +436,12 @@ RSpec.describe Setup::Doctor do
       expect(doctor).to be_healthy
     end
 
-    it 'says labels CSV only when no printing service is configured' do
+    it 'says reservations CSV only when no printing service is configured' do
       Rails.configuration.x.tktprint = {}
 
       doctor.send(:check_ticket_printers)
 
-      expect(output.string).to include('ok', 'no ticket printing service configured (labels CSV only)')
+      expect(output.string).to include('ok', 'no ticket printing service configured (reservations CSV only)')
       expect(output.string).not_to include('warn')
       expect(doctor).to be_healthy
     end
@@ -461,7 +461,7 @@ RSpec.describe Setup::Doctor do
         'Print Tickets queues the CSV list of reservations for its venues instead of printing, ' \
         'and fulfills no order'
       )
-      expect(output.string).not_to include('labels CSV only')
+      expect(output.string).not_to include('reservations CSV only')
       expect(doctor).to be_healthy
     end
 

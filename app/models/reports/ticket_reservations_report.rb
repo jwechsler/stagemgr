@@ -4,12 +4,20 @@
 # fulfilled or not, paper or digital (list_order_ids), with columns saying
 # which; building it never changes an order. Staff working from it mark
 # orders fulfilled by hand on the order page. order_ids picks the narrower
-# set the Print button sends to the printer. The queued TicketLabelsExport
+# set the Print button sends to the printer. The queued TicketReservationsExport
 # builds the rows for exactly the ids it is given.
-class TicketLabelsReport < Report
-  HEADERS = %i[reserved_under performance_code tickets order_id profile member_id first_time
-               last_24_months donor fulfilled digital_ticket].freeze
-  ATTENDANCE_WINDOW = 2.years
+class TicketReservationsReport < Report
+  HEADERS = %i[reserved_under performance_code tickets seats order_id member_id first_time
+               donor fulfilled digital_ticket].freeze
+  # The CSV's header row, one per HEADERS key; the rows stay keyed by HEADERS.
+  HEADER_LABELS = {
+    reserved_under: 'Reserved Under', performance_code: 'Performance Code', tickets: 'Tickets',
+    seats: 'Seats', order_id: 'Order ID', member_id: 'Member ID', first_time: 'First Time',
+    donor: 'Donor', fulfilled: 'Fulfilled', digital_ticket: 'Digital Ticket'
+  }.freeze
+  # A yes in the yes-or-no columns; a no is left blank.
+  CHECK_MARK = "\u2713".freeze
+  UTF8_BOM = "\uFEFF".freeze
   LIST_STATUSES = [Order::PROCESSED, Order::FULFILLED].freeze
 
   # Ids of the PROCESSED paper-ticket orders, with tickets, for active
@@ -58,22 +66,32 @@ class TicketLabelsReport < Report
     @data = []
   end
 
-  # @return the FileStore holding ticket_labels-<user id>.csv when there is a
+  # @return the FileStore holding ticket_reservations-<user id>.csv when there is a
   #   reporting user, else [headers, rows]
   def create
     orders_by_id = TicketOrder.where(id: @order_ids)
-                              .includes(:ticket_line_items, :address, :performance)
+                              .includes(:ticket_line_items, :address, :performance, seats: :seat)
                               .index_by(&:id)
     @order_ids.each do |id|
       order = orders_by_id[id]
-      data << label_row(order) unless order.nil?
+      data << reservation_row(order) unless order.nil?
     end
-    report_data(report_filename("ticket_labels-#{reporting_user_id}.csv"))
+    report_data(report_filename("ticket_reservations-#{reporting_user_id}.csv"))
+  end
+
+  def header_labels
+    headers.map { |header| HEADER_LABELS.fetch(header) }
+  end
+
+  # Leads the file with a UTF-8 byte order mark so spreadsheet programs
+  # (Excel in particular) read the check marks as UTF-8.
+  def write_file_data(file_path, filestore, data)
+    super(file_path, filestore, "#{UTF8_BOM}#{data}")
   end
 
   private
 
-  def label_row(order)
+  def reservation_row(order)
     address = order.address
     member_id = member_codes(order)
     is_donor = address.is_donor?
@@ -81,29 +99,23 @@ class TicketLabelsReport < Report
     { reserved_under: ticket_name(order),
       performance_code: order.performance.performance_code,
       tickets: order.ticket_detail_description,
-      profile: attendance_code(member_id, is_first_time, is_donor),
+      seats: OrderDecorator.new(order).seats.to_s,
       order_id: order.id,
       member_id: member_id,
-      first_time: is_first_time,
-      last_24_months: address.performances_attended(ATTENDANCE_WINDOW.ago).count,
-      donor: is_donor,
-      fulfilled: order.status == Order::FULFILLED,
-      digital_ticket: order.digital_ticket? }
+      first_time: check_mark(is_first_time),
+      donor: check_mark(is_donor),
+      fulfilled: check_mark(order.status == Order::FULFILLED),
+      digital_ticket: check_mark(order.digital_ticket?) }
   end
 
-  # Member codes of the memberships that paid for the order, comma-joined
-  # with a trailing space, or '' for none.
+  def check_mark(flag)
+    flag ? CHECK_MARK : ''
+  end
+
+  # Member codes of the memberships that paid for the order, comma-joined,
+  # or '' for none.
   def member_codes(order)
-    return '' if order.membership_payments.empty?
-
-    "#{order.membership_payments.to_a.map { |mp| mp.membership.member_code }.join(',')} "
-  end
-
-  # Member codes, then N (new) or R (returning), then A for a donor.
-  def attendance_code(member_id, is_first_time, is_donor)
-    code = member_id + (is_first_time ? 'N' : 'R')
-    code += 'A' if is_donor
-    code
+    order.membership_payments.to_a.map { |mp| mp.membership.member_code }.join(',')
   end
 
   # "Last, F" for the name the order is held under, else the buyer's name.

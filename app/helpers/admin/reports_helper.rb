@@ -4,13 +4,15 @@ module Admin::ReportsHelper
   TRG_IMPORT_HEADERS = %i[FirstName LastName FullName CompanyName Email Address1 Address2
                           Address3 City State Zip HomePhone BusinessPhone ClientPatronID]
 
-  # [label, handle] options for the Print Tickets printer picker: every named
-  # printer in file order, then the default printer (handle '') only when some
-  # venue prints on it, then the CSV list only when some venue is set to it.
-  # A named or default printer with no service says so, since choosing it
-  # queues the list instead of printing.
+  # [label, handle] options for the Print Tickets printer picker: the named
+  # printers in file order, then the default printer (handle ''), then the
+  # CSV list, each only when some venue prints on it. A named or default
+  # printer with no service says so, since choosing it queues the list
+  # instead of printing.
   def ticket_printer_options
-    options = TicketPrinters.all.map { |printer| [ticket_printer_option_label(printer), printer.handle] }
+    venue_handles = Venue.distinct.pluck(:ticket_printer)
+    options = TicketPrinters.all.select { |printer| venue_handles.include?(printer.handle) }
+                                .map { |printer| [ticket_printer_option_label(printer), printer.handle] }
     default = TicketPrinters.default
     options << [ticket_printer_option_label(default), ''] if TicketPrinters.venues_for(default).exists?
     csv_list = TicketPrinters.csv_list

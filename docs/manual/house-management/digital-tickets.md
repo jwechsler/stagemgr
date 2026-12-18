@@ -122,7 +122,7 @@ On the order page, the **Tickets** box shows **Digital ticket** or **Box office 
 | Action | What it does with a digital order |
 |--------|-----------------------------------|
 | **Fulfill Selected** on the orders list | Skips it. A notice says how many digital ticket orders were skipped; "they are fulfilled by scanning at the door." Other selected orders are fulfilled as usual. |
-| **Print Tickets** on the Reports page, and the ticket labels download | Leaves it out. Digital orders are fulfilled by scanning at the door. |
+| **Print Tickets** on the Reports page | **Print** leaves it out; digital orders are fulfilled by scanning at the door. **Download** lists it, with a check mark under **Digital Ticket**. |
 | **Fulfill Order** on the order page | Not offered. A digital order's page has no **Fulfill Order** button. Click **Issue Paper Ticket** first; the order becomes box office pickup and **Fulfill Order** appears. |
 
 On the orders list, and on the order lists of the customer and flex pass pages, a digital order shows a small phone icon after its order number. Hovering over the icon reads "Digital ticket".

@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'csv'
 
-RSpec.describe TicketLabelsReport, type: :model do
+RSpec.describe TicketReservationsReport, type: :model do
   let(:reporting_user) { FactoryBot.create(:admin_user) }
   let(:through_date) { Date.current }
   let(:main_venue) { FactoryBot.create(:venue, ticket_printer: 'main_box_office') }
@@ -188,7 +188,7 @@ RSpec.describe TicketLabelsReport, type: :model do
     let!(:second_order) { processed_order(main_performance, last_name: 'Late', first_name: 'Lou') }
 
     def csv_rows(file_store)
-      CSV.parse(file_store.datafile.download, headers: true)
+      CSV.parse(file_store.datafile.download.force_encoding('UTF-8').delete_prefix("\uFEFF"), headers: true)
     end
 
     context 'with a reporting user' do
@@ -198,8 +198,24 @@ RSpec.describe TicketLabelsReport, type: :model do
         expect(file_store).to be_a(FileStore)
         expect(file_store.user_id).to eq(reporting_user.id)
         rows = csv_rows(file_store)
-        expect(rows.headers).to eq(described_class::HEADERS.map(&:to_s))
-        expect(rows.map { |row| row['order_id'].to_i }).to eq([second_order.id, first_order.id])
+        expect(file_store.datafile.filename.to_s).to eq("ticket_reservations-#{reporting_user.id}.csv")
+        expect(rows.headers).to eq(['Reserved Under', 'Performance Code', 'Tickets', 'Seats', 'Order ID',
+                                    'Member ID', 'First Time', 'Donor', 'Fulfilled', 'Digital Ticket'])
+        expect(rows.map { |row| row['Order ID'].to_i }).to eq([second_order.id, first_order.id])
+      end
+
+      it 'writes a yes as a check mark and a no as blank, readable back as UTF-8' do
+        first_order.update_column(:status, Order::FULFILLED)
+
+        file_store = described_class.new([first_order.id], reporting_user.id).create
+        contents = file_store.datafile.download.force_encoding('UTF-8')
+
+        expect(contents).to be_valid_encoding
+        expect(contents).to start_with("\uFEFFReserved Under,")
+        row = csv_rows(file_store).first
+        expect(row['Fulfilled']).to eq("\u2713")
+        expect(row['Digital Ticket']).to be_blank
+        expect(['', "\u2713"]).to include(row['First Time'], row['Donor'])
       end
 
       it 'includes an order that has since been fulfilled' do
@@ -207,7 +223,7 @@ RSpec.describe TicketLabelsReport, type: :model do
 
         file_store = described_class.new([first_order.id, second_order.id], reporting_user.id).create
 
-        expect(csv_rows(file_store).map { |row| row['order_id'].to_i }).to eq([first_order.id, second_order.id])
+        expect(csv_rows(file_store).map { |row| row['Order ID'].to_i }).to eq([first_order.id, second_order.id])
       end
 
       it 'skips an id that does not exist' do
@@ -215,7 +231,7 @@ RSpec.describe TicketLabelsReport, type: :model do
 
         file_store = described_class.new([first_order.id, missing_id, second_order.id], reporting_user.id).create
 
-        expect(csv_rows(file_store).map { |row| row['order_id'].to_i }).to eq([first_order.id, second_order.id])
+        expect(csv_rows(file_store).map { |row| row['Order ID'].to_i }).to eq([first_order.id, second_order.id])
       end
     end
 
@@ -227,23 +243,27 @@ RSpec.describe TicketLabelsReport, type: :model do
         expect(rows.pluck(:order_id)).to eq([first_order.id, second_order.id])
       end
 
-      it 'gives last_24_months as a count of fulfilled performances, not a relation' do
-        _headers, rows = described_class.new([first_order.id]).create
-        expect(rows.first[:last_24_months]).to eq(0)
-
-        first_order.update_columns(status: Order::FULFILLED)
-        _headers, rows = described_class.new([first_order.id]).create
-        expect(rows.first[:last_24_months]).to eq(1)
+      it 'has no profile or last 24 months column' do
+        expect(described_class::HEADERS).not_to include(:profile, :last_24_months)
       end
 
-      it 'labels the row with the buyer as "Last, F", the order id and an N or R profile' do
+      it 'labels the row with the buyer as "Last, F" when the order has no hold-under name' do
+        first_order.update!(hold_under: '')
+
         _headers, rows = described_class.new([first_order.id]).create
 
         row = rows.first
         expect(row[:reserved_under]).to eq('Early, K')
         expect(row[:order_id]).to eq(first_order.id)
         expect(row[:performance_code]).to eq(main_performance.performance_code)
-        expect(row[:profile]).to match(/[NR]\z/)
+      end
+
+      it 'labels the row with the hold-under name as "Last, F" in place of the buyer' do
+        first_order.update!(hold_under: 'Mary Jo Smith')
+
+        _headers, rows = described_class.new([first_order.id]).create
+
+        expect(rows.first[:reserved_under]).to eq('Smith, M')
       end
 
       it 'says whether each order is fulfilled' do
@@ -251,7 +271,7 @@ RSpec.describe TicketLabelsReport, type: :model do
 
         _headers, rows = described_class.new([first_order.id, second_order.id]).create
 
-        expect(rows.pluck(:fulfilled)).to eq([false, true])
+        expect(rows.pluck(:fulfilled)).to eq(['', "\u2713"])
       end
 
       it 'says whether each order has digital tickets' do
@@ -259,7 +279,27 @@ RSpec.describe TicketLabelsReport, type: :model do
 
         _headers, rows = described_class.new([first_order.id, digital.id]).create
 
-        expect(rows.pluck(:digital_ticket)).to eq([false, true])
+        expect(rows.pluck(:digital_ticket)).to eq(['', "\u2713"])
+      end
+
+      it 'leaves seats blank for a general admission order' do
+        _headers, rows = described_class.new([first_order.id]).create
+
+        expect(rows.first[:seats]).to eq('')
+      end
+
+      it 'lists the seat labels of a reserved-seating order, sorted and comma-separated' do
+        reserved = FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash, :reserved_seating)
+        labels = reserved.reload.seats.map { |assignment| assignment.seat.location }
+        expect(labels.size).to eq(2)
+
+        _headers, rows = described_class.new([reserved.id]).create
+
+        expect(rows.first[:seats]).to eq(labels.sort.join(', '))
+      end
+
+      it 'puts the seats column right after tickets' do
+        expect(described_class::HEADERS.index(:seats)).to eq(described_class::HEADERS.index(:tickets) + 1)
       end
 
       it 'ends the headers with the fulfilled and digital ticket columns' do

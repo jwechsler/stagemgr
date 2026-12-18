@@ -52,6 +52,7 @@ RSpec.describe Admin::ReportsHelper do
 
       it 'appends the default printer with a blank handle when a venue has no handle' do
         FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+        FactoryBot.create(:venue, ticket_printer: 'second_counter')
         FactoryBot.create(:venue, ticket_printer: nil)
 
         expect(helper.ticket_printer_options).to eq(
@@ -65,8 +66,14 @@ RSpec.describe Admin::ReportsHelper do
         expect(helper.ticket_printer_options.last).to eq(['Default printer', ''])
       end
 
-      it 'lists only the named printers when there are no venues' do
-        expect(helper.ticket_printer_options.map(&:last)).to eq(%w[second_counter main_box_office])
+      it 'leaves out a named printer no venue is set to' do
+        FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+
+        expect(helper.ticket_printer_options).to eq([['Main Box Office', 'main_box_office']])
+      end
+
+      it 'offers nothing when there are no venues' do
+        expect(helper.ticket_printer_options).to eq([])
       end
     end
 
@@ -80,7 +87,7 @@ RSpec.describe Admin::ReportsHelper do
       end
     end
 
-    # Choosing a printer with no service downloads the labels CSV.
+    # Choosing a printer with no service downloads the reservations CSV.
     context 'with printers that have no service' do
       before do
         Rails.configuration.x.tktprint = {
@@ -91,6 +98,8 @@ RSpec.describe Admin::ReportsHelper do
       end
 
       it 'marks only the printers without a service as CSV download' do
+        FactoryBot.create(:venue, ticket_printer: 'main_box_office')
+        FactoryBot.create(:venue, ticket_printer: 'second_counter')
         FactoryBot.create(:venue, ticket_printer: nil)
 
         expect(helper.ticket_printer_options).to eq(

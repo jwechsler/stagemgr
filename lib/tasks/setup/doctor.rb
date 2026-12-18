@@ -323,7 +323,7 @@ module Setup
     end
 
     # Venues on the default printer when it has no service. Working from the
-    # labels CSV is a legitimate setup, so this is a reminder, not an error.
+    # reservations CSV is a legitimate setup, so this is a reminder, not an error.
     def unconfigured_default_warnings
       default = TicketPrinters.default
       return [] if default.configured?
@@ -337,7 +337,7 @@ module Setup
 
     def ticket_printers_summary(printers)
       default_set = TicketPrinters.default.configured?
-      return "no ticket printing service configured (labels CSV only)#{csv_list_venues_text}" if printers.empty? && !default_set
+      return "no ticket printing service configured (reservations CSV only)#{csv_list_venues_text}" if printers.empty? && !default_set
 
       default_text = default_set ? 'default service set' : 'no default service'
       "ticket printers: #{printers.size} named, #{default_text}#{csv_list_venues_text}"
