@@ -869,4 +869,43 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       expect(page.at_css('table.order-door-scans')).to be_nil
     end
   end
+
+  describe 'GET #reprint' do
+    include_context 'digital ticket orders'
+
+    around { |example| travel_to(door_noon) { example.run } }
+
+    let(:box_office_user) { FactoryBot.create(:user, is_box_office_user: true) }
+
+    before { allow(controller).to receive(:current_user).and_return(box_office_user) }
+
+    def fulfilled_order
+      order = door_order(digital: false)
+      order.update_columns(status: Order::FULFILLED, fulfilled_via: 'paper', fulfilled_at: Time.current)
+      order.reload
+    end
+
+    it 'queues nothing and says why when the venue is set to the CSV list' do
+      door_venue.update!(ticket_printer: 'csv_list')
+      order = fulfilled_order
+      allow(PrintingService).to receive(:reprint_order)
+
+      get :reprint, params: { id: order.id }
+
+      expect(PrintingService).not_to have_received(:reprint_order)
+      expect(flash[:error]).to eq("Nothing to reprint: this order's venue is set to CSV list (no printing).")
+      expect(flash[:notice]).to be_nil
+    end
+
+    it 'reprints a fulfilled order on its venue printer otherwise' do
+      order = fulfilled_order
+      allow(PrintingService).to receive(:reprint_order).with(order.id).and_return('batch-42')
+
+      get :reprint, params: { id: order.id }
+
+      expect(PrintingService).to have_received(:reprint_order).with(order.id)
+      expect(flash[:notice]).to start_with('Ticket reprinted on ').and end_with('(batch: batch-42)')
+      expect(flash[:error]).to be_nil
+    end
+  end
 end

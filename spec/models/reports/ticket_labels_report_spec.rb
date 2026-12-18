@@ -109,6 +109,80 @@ RSpec.describe TicketLabelsReport, type: :model do
     end
   end
 
+  # The list Download queues: every reservation, fulfilled or not, paper or digital.
+  describe '.list_order_ids' do
+    it 'includes processed and fulfilled orders, paper and digital' do
+      processed = processed_order(main_performance)
+      fulfilled = processed_order(main_performance)
+      fulfilled.update_column(:status, Order::FULFILLED)
+      digital = digital_order(main_performance)
+      expect(digital.reload).to be_digital_ticket
+
+      expect(described_class.list_order_ids(through_date, printer))
+        .to contain_exactly(processed.id, fulfilled.id, digital.id)
+    end
+
+    it 'excludes an order in any other status' do
+      included = processed_order(main_performance)
+      canceled = processed_order(main_performance)
+      canceled.update_column(:status, Order::CANCELED)
+      refunded = processed_order(main_performance)
+      refunded.update_column(:status, Order::REFUNDED)
+
+      expect(described_class.list_order_ids(through_date, printer)).to eq([included.id])
+    end
+
+    it 'excludes an order at a venue routed to another printer' do
+      included = processed_order(main_performance)
+      studio_performance = FactoryBot.create(:general_admission,
+                                             production: FactoryBot.create(:production, venue: studio_venue))
+      processed_order(studio_performance)
+
+      expect(described_class.list_order_ids(through_date, printer)).to eq([included.id])
+    end
+
+    it 'excludes a performance on another day' do
+      included = processed_order(main_performance)
+      tomorrow = FactoryBot.create(:general_admission, production: main_production,
+                                                       performance_date: through_date + 1.day)
+      processed_order(tomorrow).update_column(:status, Order::FULFILLED)
+
+      expect(described_class.list_order_ids(through_date, printer)).to eq([included.id])
+    end
+
+    it 'orders by performance code, then surname, mixing fulfilled and unfulfilled orders' do
+      earlier_performance = FactoryBot.create(:general_admission,
+                                              production: main_production,
+                                              performance_code: "#{main_production.production_code}A1",
+                                              performance_time: main_performance.performance_time + 3.hours)
+      baker = processed_order(main_performance, last_name: 'Baker', first_name: 'Bea')
+      adams = processed_order(main_performance, last_name: 'Adams', first_name: 'Al')
+      adams.update_column(:status, Order::FULFILLED)
+      zorn = processed_order(earlier_performance, last_name: 'Zorn', first_name: 'John')
+
+      expect(described_class.list_order_ids(through_date, printer)).to eq([zorn.id, adams.id, baker.id])
+    end
+
+    it 'lists the orders at a venue set to the CSV list for the CSV list' do
+      checklist_venue = FactoryBot.create(:venue, ticket_printer: 'csv_list')
+      checklist_performance = FactoryBot.create(:general_admission,
+                                                production: FactoryBot.create(:production, venue: checklist_venue))
+      order = processed_order(checklist_performance)
+      processed_order(main_performance)
+
+      expect(described_class.list_order_ids(through_date, TicketPrinters.csv_list)).to eq([order.id])
+      expect(described_class.list_order_ids(through_date, TicketPrinters.default)).to eq([])
+    end
+
+    it 'does not change .order_ids, which stays processed paper only' do
+      processed = processed_order(main_performance)
+      processed_order(main_performance).update_column(:status, Order::FULFILLED)
+      digital_order(main_performance)
+
+      expect(described_class.order_ids(through_date, printer)).to eq([processed.id])
+    end
+  end
+
   describe '#create' do
     let!(:first_order) { processed_order(main_performance, last_name: 'Early', first_name: 'Kate') }
     let!(:second_order) { processed_order(main_performance, last_name: 'Late', first_name: 'Lou') }
@@ -161,6 +235,26 @@ RSpec.describe TicketLabelsReport, type: :model do
         expect(row[:order_id]).to eq(first_order.id)
         expect(row[:performance_code]).to eq(main_performance.performance_code)
         expect(row[:profile]).to match(/[NR]\z/)
+      end
+
+      it 'says whether each order is fulfilled' do
+        second_order.update_column(:status, Order::FULFILLED)
+
+        _headers, rows = described_class.new([first_order.id, second_order.id]).create
+
+        expect(rows.pluck(:fulfilled)).to eq([false, true])
+      end
+
+      it 'says whether each order has digital tickets' do
+        digital = digital_order(main_performance)
+
+        _headers, rows = described_class.new([first_order.id, digital.id]).create
+
+        expect(rows.pluck(:digital_ticket)).to eq([false, true])
+      end
+
+      it 'ends the headers with the fulfilled and digital ticket columns' do
+        expect(described_class::HEADERS.last(2)).to eq(%i[fulfilled digital_ticket])
       end
 
       it 'labels a hold-under order with the hold-under surname and first initial' do

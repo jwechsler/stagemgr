@@ -38,16 +38,32 @@ The batch printing workflow follows these steps:
 
 Tickets print on the printer chosen for the show's venue: each order goes to the **Ticket printer** set on its [venue](../setup/venues.md), or to the default printer when the venue has none. This holds for the batch print, for **Fulfill selected**, and for orders printed one at a time.
 
-The Print Tickets report's **Ticket printer** pick list holds the printers defined in the ticket printing setup, plus **Default printer** when any venue prints on it. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer.
+The Print Tickets report's **Ticket printer** pick list holds the printers defined in the ticket printing setup, plus **Default printer** when any venue prints on it, plus **CSV list (no printing)** when any venue is set to it. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the **Print** button is not shown and only **Download** is offered.
 
 ---
 
 ## Getting the List as a File
 
-The same list of orders is available as a spreadsheet file, `ticket_labels.csv`, with one row per order: the name the tickets are held under, the performance, the tickets, the order number and the patron's profile.
+**Download** queues a spreadsheet file, `ticket_labels.csv`, listing every reservation for the chosen printer's venues on the chosen date, fulfilled or not, paper or digital. There is one row per order, in will-call order: the name the tickets are held under, the performance, the tickets, the order number, the patron's profile, and two yes/no columns, **fulfilled** and **digital_ticket**. Like other queued reports, it is generated in the background and you are notified when it is ready to download.
 
-- **Download** queues the file for the chosen printer and date without printing anything. Like other queued reports, it is generated in the background and you are notified when it is ready to download. The orders stay in Processed status, so the list can be requested again. Use it when a printer is down, or to check the list before printing.
-- **Print** on a printer that has no print service queues the same file in place of a print job. Such a printer is marked **(CSV download)** in the pick list. A venue that works from a check-in list and prints no tickets runs this way all the time.
+Producing the list never changes an order: nothing is printed and nothing is marked Fulfilled, so the list can be requested as often as you like. Use it when a printer is down, or to check the list before printing.
+
+- **Print** on a printer that has no print service queues the same list in place of a print job, and fulfills no order. Such a printer is marked **(CSV download)** in the pick list.
+
+### Venues set to CSV list
+
+A venue whose **Ticket printer** is set to **CSV list (no printing)** (see [Venues](../setup/venues.md#ticket-printer)) never prints tickets. It works from the list instead, for example a check-in list at the door. For such a venue:
+
+- **Print** and **Download** both queue the list; no order is fulfilled.
+- Staff working from the list mark each order fulfilled by hand: open the order and click **Fulfill Order**. The order is marked Fulfilled without printing. **Fulfill selected** works the same way.
+
+Switching a venue to the CSV list is a deliberate change made by an administrator on the venue. When a printer is only down for a while, leave the venue alone and use **Download**.
+
+---
+
+## When a Print Job Fails
+
+Printing runs in the background after you click **Print**, so a failure cannot show up straight away. When a print job to a printer fails, the Reports page shows a red notice above Print Tickets: "Printing to *printer* failed at *time*. Use Download to get the ticket list." The notice stays until a print job to that printer succeeds, or for twelve hours.
 
 ---
 
@@ -144,7 +160,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
     If the printer is offline or disconnected, print jobs will queue but not produce physical tickets. Check the printer connection if tickets are not appearing. The tktprint service status can be verified at its service URL.
 
 !!! note "Venues without a printer"
-    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets are not printed and stay in Processed status; they appear in the [downloaded list](#getting-the-list-as-a-file).
+    A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer: fulfilling its orders, one at a time or with **Fulfill selected**, marks them Fulfilled without printing. A venue that works from a list rather than printed tickets is set to [CSV list](#venues-set-to-csv-list).
 
 ---
 
@@ -152,7 +168,7 @@ The ticket printing system requires a connected thermal ticket printer. Configur
 
 | Issue | Solution |
 |-------|----------|
-| No tickets printing | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of orders |
+| No tickets printing, or a "Printing to … failed" notice | Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use **Download** for the list of reservations |
 | Missing orders in print batch | Check that orders are in Processed status and have not already been printed |
 | Wrong performance's tickets printed | Verify the print date selector was set to the correct date |
 | Partial print job | Check the tktprint service logs for errors; requeue the failed tickets |

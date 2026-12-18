@@ -6,17 +6,42 @@ module Admin::ReportsHelper
 
   # [label, handle] options for the Print Tickets printer picker: every named
   # printer in file order, then the default printer (handle '') only when some
-  # venue prints on it. A printer with no service says so, since choosing it
-  # downloads the labels CSV.
+  # venue prints on it, then the CSV list only when some venue is set to it.
+  # A named or default printer with no service says so, since choosing it
+  # queues the list instead of printing.
   def ticket_printer_options
     options = TicketPrinters.all.map { |printer| [ticket_printer_option_label(printer), printer.handle] }
     default = TicketPrinters.default
     options << [ticket_printer_option_label(default), ''] if TicketPrinters.venues_for(default).exists?
+    csv_list = TicketPrinters.csv_list
+    options << [csv_list.label, csv_list.handle] if TicketPrinters.venues_for(csv_list).exists?
     options
   end
 
   def ticket_printer_option_label(printer)
     printer.configured? ? printer.label : "#{printer.label} (CSV download)"
+  end
+
+  # True when some picker option sends tickets to a print service, so the
+  # Print button has something to do.
+  def ticket_printer_options_can_print?(options)
+    options.any? { |_label, handle| TicketPrinters.find(handle).configured? }
+  end
+
+  # One line per printer whose most recent print job failed, newest first.
+  def ticket_print_failure_messages
+    TicketPrintFailures.current.map do |failure|
+      "Printing to #{failure.printer.label} failed at #{ticket_print_failure_time(failure.failed_at)}. " \
+        'Use Download to get the ticket list. This notice clears when a print job to that printer succeeds.'
+    end
+  end
+
+  # The time alone today; date and time otherwise (a failure from last night).
+  def ticket_print_failure_time(time)
+    clock = time.to_formatted_s(:hour_min).strip
+    return clock if time.to_date == Date.current
+
+    "#{time.to_date.to_formatted_s(:numeric_date)} #{clock}"
   end
 
   def select_week_of

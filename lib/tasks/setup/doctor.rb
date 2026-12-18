@@ -29,7 +29,8 @@ module Setup
     # The password the tracked config/ticket_print.yml.example ships with.
     PRINT_SERVICE_PLACEHOLDER = 'CHANGE_ME'
     LOOPBACK_HOSTS = %w[127.0.0.1 [::1]].freeze
-    CSV_INSTEAD_OF_PRINTING = 'Print Tickets queues a labels CSV report for its venues instead of printing'
+    CSV_INSTEAD_OF_PRINTING = 'Print Tickets queues the CSV list of reservations for its venues instead of ' \
+                              'printing, and fulfills no order'
 
     def initialize(out: $stdout)
       @out = out
@@ -329,6 +330,7 @@ module Setup
     def undefined_printer_warnings
       by_handle = Venue.where.not(ticket_printer: nil).order(:name).pluck(:ticket_printer, :name)
                        .group_by(&:first)
+      # named resolves the CSV list handle too, so those venues are not reported.
       by_handle.reject { |handle, _| TicketPrinters.named(handle) }.map do |handle, rows|
         "ticket printer '#{handle}' is not defined in config/ticket_print.yml — " \
           "#{'venue'.pluralize(rows.size)} #{rows.map(&:last).join(', ')} will print on the default printer"
@@ -357,10 +359,18 @@ module Setup
 
     def ticket_printers_summary(printers)
       default_set = TicketPrinters.default.configured?
-      return 'no ticket printing service configured (labels CSV only)' if printers.empty? && !default_set
+      return "no ticket printing service configured (labels CSV only)#{csv_list_venues_text}" if printers.empty? && !default_set
 
       default_text = default_set ? 'default service set' : 'no default service'
-      "ticket printers: #{printers.size} named, #{default_text}"
+      "ticket printers: #{printers.size} named, #{default_text}#{csv_list_venues_text}"
+    end
+
+    # Venues deliberately set to the CSV list in Admin: a choice, not a fault.
+    def csv_list_venues_text
+      count = TicketPrinters.venues_for(TicketPrinters.csv_list).count
+      return '' if count.zero?
+
+      ", #{count} #{'venue'.pluralize(count)} set to #{TicketPrinters::CSV_LIST_LABEL}"
     end
 
     def lgl_unknown_sync_message(word)

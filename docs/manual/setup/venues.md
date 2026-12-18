@@ -40,7 +40,9 @@ A venue's **Ticket printer** chooses the box office its tickets print at: a plac
 
 The setting belongs to the venue, not its location, so two venues in one building can print at different box offices.
 
-The field appears only when printers are named in the ticket printing setup, or when the venue already has one. A printer the setup does not name here is listed as "(not configured here — prints to the default)": its tickets print on the default printer, and the setting is kept when you save. The venue page shows the ticket printer under the location.
+The list offers **Default printer**, every printer named in the ticket printing setup, and **CSV list (no printing)**. A printer the setup does not name here is listed as "(not configured here — prints to the default)": its tickets print on the default printer, and the setting is kept when you save. The venue page shows the ticket printer under the location, and the Venues list shows it in the **Printer** column.
+
+**CSV list (no printing)** is for a venue that works from a list instead of printed tickets, such as a check-in list at the door. Nothing ever prints for it: Print Tickets queues the list of its reservations, and staff mark each order fulfilled by hand from the order page. See [Venues set to CSV list](../house-management/printing-tickets.md#venues-set-to-csv-list). Choose it deliberately; a printer that is only down for a while does not need it, since **Download** on the Print Tickets report gives the same list for any printer.
 
 ## Visit Information Patrons Receive
 

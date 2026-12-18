@@ -1,27 +1,41 @@
 # The Print Tickets report's list of attendees for one ticket printer and one
 # day: one row per order, in will-call order (performance, then the surname
-# the order is held under). The controller picks the orders with order_ids;
-# the queued TicketLabelsExport builds the rows for exactly those ids, so the
-# list matches what was sent to the printer even if a print job has fulfilled
-# some of the orders by the time the report runs.
+# the order is held under). The list is every reservation for the day,
+# fulfilled or not, paper or digital (list_order_ids), with columns saying
+# which; building it never changes an order. Staff working from it mark
+# orders fulfilled by hand on the order page. order_ids picks the narrower
+# set the Print button sends to the printer. The queued TicketLabelsExport
+# builds the rows for exactly the ids it is given.
 class TicketLabelsReport < Report
   HEADERS = %i[reserved_under performance_code tickets order_id profile member_id first_time
-               last_24_months donor].freeze
+               last_24_months donor fulfilled digital_ticket].freeze
   ATTENDANCE_WINDOW = 2.years
+  LIST_STATUSES = [Order::PROCESSED, Order::FULFILLED].freeze
 
   # Ids of the PROCESSED paper-ticket orders, with tickets, for active
   # performances on through_date at venues that route to printer
-  # (TicketPrinters.venues_for), in will-call order.
+  # (TicketPrinters.venues_for), in will-call order: what Print prints.
   def self.order_ids(through_date, printer)
-    orders = candidate_orders(through_date, printer).to_a
-    orders = orders.sort_by { |o| [o.performance.performance_code, sort_surname(o)] }
-    orders.select(&:contains_tickets?).map(&:id)
+    sorted_ids(candidate_orders(through_date, printer).where(status: Order::PROCESSED, digital_ticket: false))
   end
 
+  # Ids of every reservation for the same day and venues, PROCESSED or
+  # FULFILLED, paper or digital, in will-call order: the list Download queues.
+  def self.list_order_ids(through_date, printer)
+    sorted_ids(candidate_orders(through_date, printer).where(status: LIST_STATUSES))
+  end
+
+  def self.sorted_ids(orders)
+    orders = orders.to_a.sort_by { |o| [o.performance.performance_code, sort_surname(o)] }
+    orders.select(&:contains_tickets?).map(&:id)
+  end
+  private_class_method :sorted_ids
+
+  # Orders for active performances on through_date at printer's venues, any
+  # status; callers narrow the status.
   def self.candidate_orders(through_date, printer)
     TicketOrder.joins(:performance).joins(performance: :production).joins(:address)
                .includes(:ticket_line_items, :performance, :address)
-               .where(status: Order::PROCESSED, digital_ticket: false)
                .where(performances: { status: 'Active' })
                .where('performances.performance_date <= ? and performances.performance_date > ?',
                       through_date, through_date - 1.day)
@@ -72,7 +86,9 @@ class TicketLabelsReport < Report
       member_id: member_id,
       first_time: is_first_time,
       last_24_months: address.performances_attended(ATTENDANCE_WINDOW.ago),
-      donor: is_donor }
+      donor: is_donor,
+      fulfilled: order.status == Order::FULFILLED,
+      digital_ticket: order.digital_ticket? }
   end
 
   # Member codes of the memberships that paid for the order, comma-joined

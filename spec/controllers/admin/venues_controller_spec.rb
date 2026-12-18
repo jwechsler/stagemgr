@@ -238,13 +238,13 @@ RSpec.describe Admin::VenuesController, type: :controller do
         expect(studio.reload.ticket_printer).to be_nil
       end
 
-      it 'offers the default and each named printer on the edit page, with the stored one selected' do
+      it 'offers the default, each named printer and the CSV list on the edit page, with the stored one selected' do
         stage.update!(ticket_printer: 'second_counter')
 
         get :edit, params: { id: stage.id }
 
         options = Nokogiri::HTML(response.body).css('select#venue_ticket_printer option')
-        expect(options.map(&:text)).to eq(['Default printer', 'Main Box Office', 'Second Counter'])
+        expect(options.map(&:text)).to eq(['Default printer', 'Main Box Office', 'Second Counter', 'CSV list (no printing)'])
         expect(options.find { |option| option['selected'] }['value']).to eq('second_counter')
       end
 
@@ -267,12 +267,54 @@ RSpec.describe Admin::VenuesController, type: :controller do
           .to eq('Ticket printer: Main Box Office')
       end
 
-      it 'hides the setting when no printer is named and the venue stores none' do
+      it 'saves the CSV list' do
+        patch :update, params: { id: stage.id, venue: { ticket_printer: 'csv_list' } }
+
+        expect(response).to redirect_to(admin_venue_path(stage))
+        expect(stage.reload.ticket_printer).to eq('csv_list')
+      end
+
+      it 'selects the CSV list on the edit page for a venue set to it' do
+        stage.update!(ticket_printer: 'csv_list')
+
+        get :edit, params: { id: stage.id }
+
+        selected = Nokogiri::HTML(response.body).at_css('select#venue_ticket_printer option[selected]')
+        expect(selected['value']).to eq('csv_list')
+        expect(selected.text).to eq('CSV list (no printing)')
+      end
+
+      it 'names the CSV list on the show page' do
+        stage.update!(ticket_printer: 'csv_list')
+
+        get :show, params: { id: stage.id }
+
+        expect(Nokogiri::HTML(response.body).at_css('#venue-ticket-printer').text.squish)
+          .to eq('Ticket printer: CSV list (no printing)')
+      end
+
+      it 'offers the default printer and the CSV list when no printer is named and the venue stores none' do
         Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
 
         get :edit, params: { id: stage.id }
 
-        expect(Nokogiri::HTML(response.body).at_css('select#venue_ticket_printer')).to be_nil
+        options = Nokogiri::HTML(response.body).css('select#venue_ticket_printer option')
+        expect(options.map(&:text)).to eq(['Default printer', 'CSV list (no printing)'])
+      end
+
+      it 'shows the default printer on the show page when no printer is named and the venue stores none' do
+        Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
+
+        get :show, params: { id: stage.id }
+
+        expect(Nokogiri::HTML(response.body).at_css('#venue-ticket-printer').text.squish)
+          .to eq('Ticket printer: Default printer')
+      end
+
+      it 'hints at what the CSV list means on the edit page' do
+        get :edit, params: { id: stage.id }
+
+        expect(response.body).to include('CSV list means nothing prints for this venue')
       end
     end
   end
@@ -301,6 +343,16 @@ RSpec.describe Admin::VenuesController, type: :controller do
       rows = response.parsed_body['data'].to_h { |data| [data['name'], data['box_office']] }
       expect(rows.find { |name, _| name.include?('Stage Two') }.last).to eq('Main Box Office')
       expect(rows.find { |name, _| name.include?('Studio One') }.last).to eq('Default printer')
+    end
+
+    it 'names a venue set to the CSV list by the CSV list label' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://user:secret@tktprint.test:3000' }
+      stage.update!(ticket_printer: 'csv_list')
+
+      get :index, format: :json, params: datatable_row_id_params(%w[name location box_office actions])
+
+      row = response.parsed_body['data'].find { |data| data['name'].include?('Stage Two') }
+      expect(row['box_office']).to eq('CSV list (no printing)')
     end
 
     it 'finds venues by their location name in the search box' do

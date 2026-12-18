@@ -478,6 +478,153 @@ RSpec.describe PrintBatchJob, type: :job do
 
         expect(Rails.logger).to have_received(:error).with(/Error in print batch job #{batch_id}: API error/)
       end
+
+      it 'records a failure for the printer' do
+        allow(TicketPrintFailures).to receive(:record)
+
+        expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error('API error')
+
+        expect(TicketPrintFailures).to have_received(:record).with(TicketPrinters.default)
+      end
+    end
+
+    # The Reports page banner reads these (TicketPrintFailures).
+    context 'recording print failures' do
+      let(:second_counter) { TicketPrinters.named('second_counter') }
+
+      before do
+        Rails.configuration.x.tktprint = {
+          'service' => 'http://tktprint.test:3000',
+          'printers' => { 'second_counter' => { 'label' => 'Second Counter', 'service' => 'https://c:pw@second.test' } }
+        }
+      end
+
+      def failed_printers
+        TicketPrintFailures.current.map(&:printer)
+      end
+
+      it 'records nothing when every order prints' do
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([])
+      end
+
+      it "clears the printer's earlier failure when every order prints" do
+        TicketPrintFailures.record(second_counter)
+        TicketPrintFailures.record(TicketPrinters.default)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([TicketPrinters.default])
+      end
+
+      it 'records a failure for the printer when an order fails to print, and still closes the batch' do
+        failing_order = double('failing_order', contains_printable_tickets?: true)
+        allow(failing_order).to receive(:send_to_printer_api).and_raise(StandardError.new('Printer error'))
+        allow(TicketOrder).to receive(:find).with(order_ids.first).and_return(failing_order)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([second_counter])
+        expect(PrintBatchJob).to have_received(:close_print_batch)
+      end
+
+      it 'records a failure when closing the batch fails, and re-raises' do
+        allow(PrintBatchJob).to receive(:close_print_batch).and_raise(StandardError.new('close failed'))
+
+        expect { PrintBatchJob.perform(batch_id, order_ids, 'second_counter') }.to raise_error('close failed')
+
+        expect(failed_printers).to eq([second_counter])
+      end
+
+      it 'records a failure for a printer with no print service, whose batch cannot be created' do
+        Rails.configuration.x.tktprint = { 'service' => '' }
+        allow(PrintBatchJob).to receive(:create_print_batch).and_call_original
+
+        expect { PrintBatchJob.perform(batch_id, order_ids) }.to raise_error(/Failed to create print batch/)
+
+        expect(failed_printers).to eq([TicketPrinters.default])
+      end
+
+      it 'records and clears nothing when no order has anything to print' do
+        TicketPrintFailures.record(second_counter)
+        streaming = double('streaming', contains_printable_tickets?: false, status: Order::PROCESSED)
+        allow(streaming).to receive(:status=)
+        allow(streaming).to receive(:stamp_fulfillment)
+        allow(streaming).to receive(:save!)
+        allow(TicketOrder).to receive(:find).and_return(streaming)
+
+        PrintBatchJob.perform(batch_id, order_ids, 'second_counter')
+
+        expect(failed_printers).to eq([second_counter])
+      end
+
+      it 'still completes the job when Redis is down' do
+        allow(Resque.redis).to receive(:set).and_raise(Redis::CannotConnectError)
+        allow(Resque.redis).to receive(:del).and_raise(Redis::CannotConnectError)
+
+        expect { PrintBatchJob.perform(batch_id, order_ids, 'second_counter') }.not_to raise_error
+        expect(Rails.logger).to have_received(:warn).with(/could not clear print failures/)
+      end
+    end
+
+    # A venue set to the CSV list never prints: its orders are fulfilled
+    # without contacting tktprint, so Fulfill on an order page still works.
+    context 'with the CSV list printer' do
+      let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :paid_with_cash) }
+
+      before do
+        Rails.configuration.x.tktprint = { 'service' => 'http://tktprint.test:3000' }
+        allow(TicketOrder).to receive(:find).and_call_original
+        allow(TicketPrintClient).to receive(:new).and_call_original
+        allow(TicketPrintFailures).to receive(:record)
+        allow(TicketPrintFailures).to receive(:clear)
+      end
+
+      it 'fulfills a PROCESSED order with printable tickets, stamping the time but no method' do
+        expect(order.contains_printable_tickets?).to be(true)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to be_nil
+        expect(order.fulfilled_at).to be_present
+        expect(order.print_order_id).to be_nil
+      end
+
+      it 'never contacts tktprint' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(TicketPrintClient).not_to have_received(:new)
+        expect(PrintBatchJob).not_to have_received(:create_print_batch)
+        expect(PrintBatchJob).not_to have_received(:close_print_batch)
+      end
+
+      it 'records and clears no print failure' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(TicketPrintFailures).not_to have_received(:record)
+        expect(TicketPrintFailures).not_to have_received(:clear)
+      end
+
+      it 'leaves an already FULFILLED order and its stamp alone' do
+        stamped_at = Time.current.change(usec: 0) - 1.day
+        order.update_columns(status: Order::FULFILLED, fulfilled_via: 'paper', fulfilled_at: stamped_at)
+
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        order.reload
+        expect(order.status).to eq(Order::FULFILLED)
+        expect(order.fulfilled_via).to eq('paper')
+        expect(order.fulfilled_at).to eq(stamped_at)
+      end
+
+      it 'logs that the order is at a CSV list venue' do
+        PrintBatchJob.perform(batch_id, [order.id], 'csv_list')
+
+        expect(Rails.logger).to have_received(:info).with(/Order #{order.id} is at a CSV list venue; fulfilled without printing/)
+      end
     end
   end
 
