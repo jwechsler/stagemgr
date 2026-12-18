@@ -101,6 +101,9 @@ already stores; the venue would fall back to the default printer.
   queues the CSV list of reservations for those venues instead of printing,
   and fulfills no order;
 - a service that still contains the example file's `CHANGE_ME` password;
+- a service reached over plain `http://` on another machine, which sends the
+  tktprint password unencrypted (this machine and a Docker network's service
+  name, such as `tktprint_web`, are exempt);
 - a `printers:` block or entry that is not a mapping, and an entry named
   `csv_list`, each of which is ignored.
 

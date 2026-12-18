@@ -28,6 +28,7 @@ module Setup
 
     # The password the tracked config/ticket_print.yml.example ships with.
     PRINT_SERVICE_PLACEHOLDER = 'CHANGE_ME'
+    LOOPBACK_HOSTS = %w[127.0.0.1 [::1]].freeze
     CSV_INSTEAD_OF_PRINTING = 'Print Tickets queues the CSV list of reservations for its venues instead of ' \
                               'printing, and fulfills no order'
 
@@ -284,11 +285,32 @@ module Setup
       printers = TicketPrinters.all
       warnings = malformed_printer_warnings + placeholder_printer_warnings(printers) +
                  undefined_printer_warnings + unconfigured_printer_warnings(printers) +
-                 unconfigured_default_warnings
+                 unconfigured_default_warnings + plain_http_printer_warnings(printers)
       warnings.each { |message| record WARN, message }
       record OK, ticket_printers_summary(printers) if warnings.empty?
     rescue StandardError => e
       record WARN, "ticket printers not checked (#{e.class}: #{first_line(e.message)})"
+    end
+
+    # A service reached over plain http:// sends the tktprint password and the
+    # patron names on every ticket unencrypted. This machine and single-label
+    # hosts (a Docker network's service name) are exempt. Printers that share
+    # one service are reported once, by the first label. A URL that does not
+    # parse is left to the print client to report.
+    def plain_http_printer_warnings(printers)
+      exposed = ([TicketPrinters.default] + printers).select { |printer| plain_http_off_machine?(printer.service) }
+      exposed.uniq(&:service).map do |printer|
+        "ticket printer service for #{printer.label} uses http:// — the tktprint password crosses the " \
+          'network unencrypted; put HTTPS in front of tktprint and use an https:// service in config/ticket_print.yml'
+      end
+    end
+
+    def plain_http_off_machine?(service)
+      uri = URI.parse(service.to_s)
+      host = uri.host.to_s
+      uri.scheme == 'http' && host.include?('.') && LOOPBACK_HOSTS.exclude?(host)
+    rescue URI::InvalidURIError
+      false
     end
 
     def malformed_printer_warnings

@@ -19,7 +19,10 @@
 #   - Keep a handle the same in every environment, and never rename one a venue
 #     already stores: the venue would fall back to the default printer.
 #   - After editing, run `rake setup:doctor`: it lists stored handles this file does
-#     not define, printers with no service, and services still set to CHANGE_ME.
+#     not define, printers with no service, services still set to CHANGE_ME, and
+#     http:// services on another machine.
+#   - Use https:// for any service on another machine: the URL's password is sent
+#     with every request. tktprint's README shows how to put HTTPS in front of it.
 development:
   # tktprint's web container on the site_default Docker network (./bin/start-all.sh).
   # Running stagemgr outside Docker: http://stagemgr:CHANGE_ME@localhost:3000
