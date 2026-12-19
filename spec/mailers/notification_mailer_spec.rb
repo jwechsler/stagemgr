@@ -159,7 +159,7 @@ RSpec.describe NotificationMailer, type: :mailer do
       run_counts = counts.merge(spouse_updated: 2, spouse_unchanged: 3, cleared_absent: 6)
       body = described_class.donor_levels_imported(upload, run_counts).body.encoded
 
-      expect(body).to include("Spouses given their partner's donor level: 5",
+      expect(body).to include("Spouses given their partner's donor level: 2", 'Spouses unchanged: 3',
                               'Customers cleared because they were not in the file: 6')
       expect(body).not_to include('Spouse levels not checked')
     end

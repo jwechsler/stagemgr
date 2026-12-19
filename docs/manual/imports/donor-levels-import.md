@@ -171,13 +171,17 @@ like the one above.
 
 ### Completion Email
 
-Every time the import finishes, Stagemgr emails the person who uploaded the
-file (for the nightly import, the supervisor-notifications user) with the
+When an import changes or finds something, Stagemgr emails the person who
+uploaded the file (for the nightly import, the supervisor-notifications
+user). An import whose rows were all unchanged, with nothing else to report,
+sends no email: every count other than constituents in the file, unchanged
+rows and unchanged spouses is zero. The email gives the
 file name and its counts: constituents in the file, customer records updated
 and update errors, then unchanged rows, rows without an
 `External constituent ID`, organisations (not synced), rows matched by
 `LGL Constituent ID`, unlinked LGL
 constituents sent to LGL matching, spouses given their partner's donor level,
+spouses unchanged,
 and customers cleared because they were not in the file (or, when the spouses
 could not be checked, a line saying absent customers were not cleared). When there is a result file it is attached; otherwise the email says no
 rows had errors.
@@ -252,7 +256,8 @@ In this example:
    **Last donor levels import** rows show whether the nightly import is
    running. If the dates stop advancing, tell your administrator.
 
-3. **Read the completion email.** It arrives after every import. When it
+3. **Read the completion email.** It arrives when an import changed or found
+   something; a night with nothing to report sends none. When it
    reports update errors, open the attached result file. A row with no
    matching customer usually means the constituent's
    `External constituent ID` in LGL is wrong; correct it in LGL.

@@ -548,6 +548,27 @@ RSpec.describe LglDonorImport do
       expect(last_mail.body.encoded).to include('No rows had errors', 'Update errors: 0')
     end
 
+    it 'sends nothing when every row was unchanged and nothing else happened' do
+      address = FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Gold')
+
+      expect { run("#{address.id},Ann,Gold,") }.not_to(change { ActionMailer::Base.deliveries.size })
+    end
+
+    it 'emails when the only news is a customer cleared for being absent from the file' do
+      present = FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Gold')
+      FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Silver')
+
+      expect { run("#{present.id},Ann,Gold,") }.to change { ActionMailer::Base.deliveries.size }.by(1)
+      expect(last_mail.body.encoded).to include('Customers cleared because they were not in the file: 1')
+    end
+
+    it 'counts unchanged spouses as no news and a newly levelled spouse as news' do
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouse_unchanged: 4))).to be false
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouse_updated: 1))).to be true
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 8, in_review: 1))).to be true
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouses_not_checked: 1))).to be true
+    end
+
     it 'sends nothing and does not raise when the upload has no user' do
       address = FactoryBot.create(:address)
       file_store = filestore_for("#{header}\n#{address.id},Ann,Gold,\n")

@@ -14,7 +14,8 @@
   %li
     Unlinked LGL constituents sent to LGL matching: #{@counts[:sent_to_matching]}
     (their tiers load on the next import once linked)
-  %li Spouses given their partner's donor level: #{@counts[:spouse_updated] + @counts[:spouse_unchanged]}
+  %li Spouses given their partner's donor level: #{@counts[:spouse_updated]}
+  %li Spouses unchanged: #{@counts[:spouse_unchanged]}
   - if LglDonorImport.spouses_not_checked?(@counts)
     %li Spouse levels not checked: LGL error; absent customers were not cleared
   - else

@@ -83,6 +83,10 @@ class LglDonorImport < ImportIssuesReport
   }.freeze
   # Outcomes whose LGL id goes to LGL matching: the tag fallback found nobody.
   MATCHING_OUTCOMES = %i[blank_id unmatched].freeze
+  # A run with any of these above zero (or any error) sends the completion
+  # email; rows read and rows unchanged alone do not.
+  REPORTED_COUNTS = %i[updated cleared blank_id organisation by_lgl_id sent_to_matching spouse_updated
+                       cleared_absent spouses_not_checked].freeze
 
   @queue = :import
 
@@ -307,6 +311,17 @@ class LglDonorImport < ImportIssuesReport
       return
     end
 
+    unless worth_reporting?(counts)
+      Rails.logger.info("LglDonorImport: FileStore #{filestore.id} changed nothing; no completion email sent")
+      return
+    end
+
     NotificationMailer.donor_levels_imported(filestore, counts, result_file).deliver_now
+  end
+
+  # True when the run did or found anything beyond reading the rows and
+  # leaving them unchanged: the completion email is sent only then.
+  def self.worth_reporting?(counts)
+    REPORTED_COUNTS.any? { |key| counts[key].to_i.positive? } || error_count(counts).positive?
   end
 end
