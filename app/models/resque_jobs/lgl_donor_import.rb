@@ -25,16 +25,24 @@ require 'csv'
 # customer with a tier who was not in the file has both tiers cleared, so the
 # file is the complete list of current donors.
 #
-# Rows without an External constituent ID that no LGL ID tag resolves
-# (organisations, and constituents not yet copied into Stagemgr) are skipped and
-# only counted. The LGL ids of those skipped rows and of the unmatched ones are
-# handed, once the file has loaded and when LGL is enabled, to one
-# LglBackfillLinks match job, which matches them to EXISTING customers only:
-# each is linked (one email + last name match) or reviewed (several), and a
-# constituent with no customer is never created by the import (organisations
-# and email-only names would become junk customers; the poll and
-# `rake lgl:replicate` create). Whatever it links gets its tiers on the next
-# nightly import.
+# Organisations are never synced. The file has no is-organisation column, so
+# a row without an External constituent ID whose LGL id LGL matching has found
+# to be an organisation (Lgl::KnownOrganisations) is skipped and counted as
+# :organisation, and is neither a blank-id row nor sent to matching. An
+# organisation is recognised from the nightly run after matching first saw it.
+#
+# Other rows without an External constituent ID that no LGL ID tag resolves
+# (constituents not yet copied into Stagemgr, and organisations matching has
+# not seen yet) are skipped and only counted. The LGL ids of those skipped rows
+# and of the unmatched ones are handed, once the file has loaded and when LGL
+# is enabled, to one LglBackfillLinks match job, which matches them to
+# EXISTING customers only: each is linked (one email + last name match) or
+# reviewed (several), an organisation is remembered and never linked, and a
+# constituent with no customer is never created by the import (email-only
+# names would become junk customers; the poll and `rake lgl:replicate`
+# create). Whatever it links gets its tiers on the next nightly import, and
+# the donors it cannot place are listed on the LGL Sync page
+# (Lgl::UnplacedDonors); an import with no ids to send empties that list.
 #
 # The result file lists only the rows that have an entry in the Error column
 # (an id that is not a number, a number that matches no customer and whose LGL
@@ -109,7 +117,7 @@ class LglDonorImport < ImportIssuesReport
 
   def self.import_row(row, columns, seen_ids)
     raw_id = row[columns[ID_HEADER]].to_s.strip
-    return import_by_lgl_id(row, columns, seen_ids, [:blank_id, nil]) if raw_id.empty?
+    return import_blank_id(row, columns, seen_ids) if raw_id.empty?
     return outcome_with_message(:bad_id) unless raw_id.match?(/\A\d+\z/)
 
     address = Address.find_by(id: raw_id.to_i, placeholder: [false, nil])
@@ -119,6 +127,14 @@ class LglDonorImport < ImportIssuesReport
   rescue StandardError => e
     Rails.logger.error("LglDonorImport: row failed - #{e.message}")
     [:error, ImportIssuesReport.format_exception(e)]
+  end
+
+  # A row without an External constituent ID: :organisation (skipped) when
+  # its LGL id is a known organisation, else matched by LGL ID tag.
+  def self.import_blank_id(row, columns, seen_ids)
+    return [:organisation, nil] if Lgl::KnownOrganisations.include?(lgl_id(row, columns))
+
+    import_by_lgl_id(row, columns, seen_ids, [:blank_id, nil])
   end
 
   # A row whose External constituent ID is blank or matches no customer,
@@ -157,9 +173,15 @@ class LglDonorImport < ImportIssuesReport
   end
 
   # Enqueues one link-only LglBackfillLinks match job for +lgl_ids+ when LGL is
-  # enabled; returns how many ids were sent (0 when none, or on failure).
+  # enabled; returns how many ids were sent (0 when none, or on failure). With
+  # none to send, every donor is placed, so Lgl::UnplacedDonors is emptied.
   def self.send_to_matching(lgl_ids)
-    return 0 if lgl_ids.empty? || !Lgl.enabled?
+    return 0 unless Lgl.enabled?
+
+    if lgl_ids.empty?
+      Lgl::UnplacedDonors.clear
+      return 0
+    end
 
     Resque.enqueue(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, lgl_ids)
     lgl_ids.size
@@ -206,7 +228,7 @@ class LglDonorImport < ImportIssuesReport
   def self.summary(counts)
     "Donor levels: #{counts[:rows]} rows; updated #{counts[:updated]}, unchanged #{counts[:unchanged]}, " \
       "cleared #{counts[:cleared]}, matched by LGL ID #{counts[:by_lgl_id]}, no id #{counts[:blank_id]}, " \
-      "errors #{error_count(counts)}; sent #{counts[:sent_to_matching]} to LGL matching; " \
+      "organisations (not synced) #{counts[:organisation]}, errors #{error_count(counts)}; sent #{counts[:sent_to_matching]} to LGL matching; " \
       "cleared #{counts[:cleared_absent]} absent customers"
   end
 

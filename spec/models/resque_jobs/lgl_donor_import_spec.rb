@@ -37,7 +37,7 @@ RSpec.describe LglDonorImport do
 
     expect(tiers(address)).to eq(%w[Gold Silver])
     expect(notes).to eq('Donor levels: 1 rows; updated 1, unchanged 0, cleared 0, matched by LGL ID 0, no id 0, ' \
-                        'errors 0; sent 0 to LGL matching; cleared 0 absent customers')
+                        'organisations (not synced) 0, errors 0; sent 0 to LGL matching; cleared 0 absent customers')
   end
 
   it 'finds headers whatever their case, spacing or byte-order mark' do
@@ -104,7 +104,7 @@ RSpec.describe LglDonorImport do
        ['Gone', 'No customer with this External constituent ID'],
        ['Ph', 'No customer with this External constituent ID']]
     )
-    expect(notes).to include('cleared 0, matched by LGL ID 0, no id 1, errors 3;')
+    expect(notes).to include('cleared 0, matched by LGL ID 0, no id 1, organisations (not synced) 0, errors 3;')
     expect(tiers(placeholder)).to eq([nil, nil])
   end
 
@@ -160,7 +160,7 @@ RSpec.describe LglDonorImport do
       notes = run(',900050,Ann,Gold,Silver', head: lgl_header).notes
 
       expect(tiers(address)).to eq(%w[Gold Silver])
-      expect(notes).to include('updated 1,', 'matched by LGL ID 1, no id 0, errors 0;', 'cleared 0 absent customers')
+      expect(notes).to include('updated 1,', 'matched by LGL ID 1, no id 0, organisations (not synced) 0, errors 0;', 'cleared 0 absent customers')
       expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
     end
 
@@ -173,13 +173,13 @@ RSpec.describe LglDonorImport do
       expect([tiers(first), tiers(second)]).to eq([[nil, nil], [nil, nil]])
       expect(result_rows.pluck('Error'))
         .to eq(["LGL Constituent ID is on customers #{first.id}, #{second.id}: merge them"])
-      expect(notes).to include('matched by LGL ID 0, no id 0, errors 1;')
+      expect(notes).to include('matched by LGL ID 0, no id 0, organisations (not synced) 0, errors 1;')
     end
 
     it 'skips a row whose LGL id is on no customer without an error' do
       notes = run(',900050,Example Foundation,Gold,Gold', head: lgl_header).notes
 
-      expect(notes).to include('matched by LGL ID 0, no id 1, errors 0;')
+      expect(notes).to include('matched by LGL ID 0, no id 1, organisations (not synced) 0, errors 0;')
       expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
     end
 
@@ -189,7 +189,7 @@ RSpec.describe LglDonorImport do
       notes = run(',abc,Ann,Gold,Gold', head: lgl_header).notes
 
       expect(tiers(address)).to eq([nil, nil])
-      expect(notes).to include('no id 1, errors 0;')
+      expect(notes).to include('no id 1, organisations (not synced) 0, errors 0;')
     end
 
     it 'falls back to the LGL id when the External constituent ID matches no customer' do
@@ -198,7 +198,7 @@ RSpec.describe LglDonorImport do
       notes = run('999999999,900050,Moved,Gold,Silver', head: lgl_header).notes
 
       expect(tiers(address)).to eq(%w[Gold Silver])
-      expect(notes).to include('updated 1,', 'matched by LGL ID 1, no id 0, errors 0;')
+      expect(notes).to include('updated 1,', 'matched by LGL ID 1, no id 0, organisations (not synced) 0, errors 0;')
       expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
     end
 
@@ -206,7 +206,7 @@ RSpec.describe LglDonorImport do
       notes = run('999999999,900050,Gone,Gold,Gold', head: lgl_header).notes
 
       expect(result_rows.pluck('Error')).to eq(['No customer with this External constituent ID'])
-      expect(notes).to include('matched by LGL ID 0, no id 0, errors 1;')
+      expect(notes).to include('matched by LGL ID 0, no id 0, organisations (not synced) 0, errors 1;')
     end
 
     it 'reports an unmatched External constituent ID whose LGL id is on several customers' do
@@ -218,7 +218,7 @@ RSpec.describe LglDonorImport do
       expect([tiers(first), tiers(second)]).to eq([[nil, nil], [nil, nil]])
       expect(result_rows.pluck('Error'))
         .to eq(["LGL Constituent ID is on customers #{first.id}, #{second.id}: merge them"])
-      expect(notes).to include('matched by LGL ID 0, no id 0, errors 1;')
+      expect(notes).to include('matched by LGL ID 0, no id 0, organisations (not synced) 0, errors 1;')
     end
 
     it 'does not fall back to the LGL id when the External constituent ID is not a number' do
@@ -228,7 +228,7 @@ RSpec.describe LglDonorImport do
 
       expect(tiers(address)).to eq([nil, nil])
       expect(result_rows.pluck('Error')).to eq(['External constituent ID is not a number'])
-      expect(notes).to include('matched by LGL ID 0, no id 0, errors 1;')
+      expect(notes).to include('matched by LGL ID 0, no id 0, organisations (not synced) 0, errors 1;')
     end
 
     it 'does not match a placeholder customer tagged with the LGL id' do
@@ -237,7 +237,7 @@ RSpec.describe LglDonorImport do
       notes = run(',900050,Ph,Gold,Gold', head: lgl_header).notes
 
       expect(tiers(placeholder)).to eq([nil, nil])
-      expect(notes).to include('matched by LGL ID 0, no id 1, errors 0;')
+      expect(notes).to include('matched by LGL ID 0, no id 1, organisations (not synced) 0, errors 0;')
     end
 
     it 'counts LGL-id matches in the completion email' do
@@ -268,14 +268,14 @@ RSpec.describe LglDonorImport do
 
         expect(result_rows.pluck('Error')).to eq([review_error])
         expect([tiers(first), tiers(second)]).to eq([[nil, nil], [nil, nil]])
-        expect(notes).to include('no id 0, errors 1;')
+        expect(notes).to include('no id 0, organisations (not synced) 0, errors 1;')
       end
 
       it 'names the customers to merge when the External constituent ID matches no customer' do
         notes = run('999999999,900050,Twin,Gold,Silver', head: lgl_header).notes
 
         expect(result_rows.pluck('Error')).to eq([review_error])
-        expect(notes).to include('no id 0, errors 1;')
+        expect(notes).to include('no id 0, organisations (not synced) 0, errors 1;')
       end
 
       it 'counts the row as an update error in the completion email' do
@@ -317,13 +317,65 @@ RSpec.describe LglDonorImport do
         expect(notes).to include('sent 0 to LGL matching;')
       end
 
+      describe 'a known organisation' do
+        before { Lgl::KnownOrganisations.add(%w[900070]) }
+
+        it 'counts a blank-id row with a known organisation LGL id as an organisation and does not send it' do
+          notes = run(',900070,Example Foundation,Gold,', ',900050,Person,Gold,', head: lgl_header).notes
+
+          expect(Resque).to have_received(:enqueue).with(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, %w[900050]).once
+          expect(notes).to include('no id 1, organisations (not synced) 1, errors 0; sent 1 to LGL matching;')
+          expect(ActionMailer::Base.deliveries.last.body.encoded).to include('Organisations (not synced): 1')
+        end
+
+        it 'still imports a row with an External constituent ID whose LGL id is a known organisation' do
+          address = FactoryBot.create(:address)
+
+          notes = run("#{address.id},900070,Ann,Gold,Silver", head: lgl_header).notes
+
+          expect(tiers(address)).to eq(%w[Gold Silver])
+          expect(notes).to include('updated 1,', 'no id 0, organisations (not synced) 0, errors 0;')
+        end
+      end
+
       it 'sends nothing when LGL is disabled' do
         allow(Lgl).to receive(:enabled?).and_return(false)
 
         notes = run(',900050,Org,Gold,', head: lgl_header).notes
 
         expect(Resque).not_to have_received(:enqueue).with(LglBackfillLinks, any_args)
-        expect(notes).to include('no id 1, errors 0; sent 0 to LGL matching;')
+        expect(notes).to include('no id 1, organisations (not synced) 0, errors 0; sent 0 to LGL matching;')
+      end
+
+      describe 'the donors with no customer list' do
+        before do
+          Lgl::UnplacedDonors.replace([{ lgl_id: '900099', name: 'Pat Earlier', outcome: :no_contact,
+                                         recorded_at: Time.zone.local(2026, 12, 1, 14, 30) }])
+        end
+
+        it 'is emptied by an import with nothing to send to matching' do
+          address = FactoryBot.create(:address)
+
+          run("#{address.id},,Ann,Gold,Silver", head: lgl_header)
+
+          expect(Lgl::UnplacedDonors.all).to eq([])
+        end
+
+        it 'is left for the match job by an import that sends ids to matching' do
+          run(',900050,Person,Gold,', head: lgl_header)
+
+          expect(Resque).to have_received(:enqueue).with(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, %w[900050])
+          expect(Lgl::UnplacedDonors.all.map(&:lgl_id)).to eq(%w[900099])
+        end
+
+        it 'is left alone when LGL is disabled' do
+          allow(Lgl).to receive(:enabled?).and_return(false)
+          address = FactoryBot.create(:address)
+
+          run("#{address.id},,Ann,Gold,Silver", head: lgl_header)
+
+          expect(Lgl::UnplacedDonors.all.map(&:lgl_id)).to eq(%w[900099])
+        end
       end
 
       it 'still finishes the import, sending 0, when the enqueue fails' do

@@ -98,3 +98,5 @@
                   %td{ title: (row.reason if row.summary) }= row.summary || lgl_review_reason_html(row.reason)
                   %td= row.flagged_at&.to_formatted_s(:short_date_and_time)
                   %td= lgl_review_merge_button(row)
+
+      = render 'unplaced_donors', donors: @unplaced_donors

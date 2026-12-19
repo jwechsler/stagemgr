@@ -103,9 +103,17 @@ and the column's name.
   Matching links the constituent to an existing customer with the same email
   and last name (and then sets its External constituent ID in LGL), or flags
   an [LGL Review](../customers/lgl-sync.md#the-lgl-review-tag) when several
-  customers match. It never creates a customer: organisations and constituents
-  not yet in Stagemgr stay as they are. A linked constituent's tiers load on
-  the next nightly import.
+  customers match. It never creates a customer: constituents not yet in
+  Stagemgr stay as they are. A linked constituent's tiers load on the next
+  nightly import. Donors matching cannot place are listed under **Donors with
+  no customer** on the [LGL Sync page](../customers/lgl-sync.md#the-sync-status-page),
+  with the reason, so they can be fixed in LGL.
+- **Organisations are not synced.** The file has no organisation column, so
+  the import recognises an organisation by its LGL id once LGL matching has
+  seen it: from the second nightly run on, a row with a blank
+  `External constituent ID` whose LGL id matching found to be an organisation
+  is skipped, counted as an organisation, and not sent to matching again.
+  Matching re-checks each organisation about once a month.
 - **Blank tier cells clear the tier.** A matched row with an empty
   `TG Tier This Fiscal` leaves that customer with no current-year tier.
 - **The file is the complete list of current donors.** After the whole file
@@ -140,11 +148,11 @@ Merging the named customers on the
 [Merge customers page](../customers/merging-duplicates.md#the-merge-customers-page)
 and then clicking **Re-sync** lets the next import match the row.
 
-Matched rows (including those matched by LGL id) and rows with a blank
-`External constituent ID` whose LGL id is on no customer (organisations, and
-constituents not yet in Stagemgr) are counted but not listed, unless the LGL
-id is waiting on an LGL Review like the one above. Organisations never become
-Stagemgr customers, so they are always counted this way.
+Matched rows (including those matched by LGL id), organisation rows, and
+rows with a blank `External constituent ID` whose LGL id is on no customer
+(constituents not yet in Stagemgr, and organisations matching has not seen
+yet) are counted but not listed, unless the LGL id is waiting on an LGL Review
+like the one above.
 
 ### Completion Email
 
@@ -152,7 +160,8 @@ Every time the import finishes, Stagemgr emails the person who uploaded the
 file (for the nightly import, the supervisor-notifications user) with the
 file name and its counts: constituents in the file, customer records updated
 and update errors, then unchanged rows, rows without an
-`External constituent ID`, rows matched by `LGL Constituent ID`, unlinked LGL
+`External constituent ID`, organisations (not synced), rows matched by
+`LGL Constituent ID`, unlinked LGL
 constituents sent to LGL matching, and customers cleared because they were not in the
 file. When there is a result file it is attached; otherwise the email says no
 rows had errors.
@@ -160,7 +169,7 @@ rows had errors.
 The Imports page shows a summary line for each run, for example:
 
 ```text
-Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, errors 2; sent 5 to LGL matching; cleared 6 absent customers
+Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL ID 12, no id 43, organisations (not synced) 4, errors 2; sent 5 to LGL matching; cleared 6 absent customers
 ```
 
 | Count | Meaning |
@@ -169,7 +178,8 @@ Donor levels: 1250 rows; updated 40, unchanged 1150, cleared 3, matched by LGL I
 | unchanged | Matched customers whose tiers were already correct |
 | cleared | Matched customers whose row had both tiers blank |
 | matched by LGL ID | Rows whose `External constituent ID` is blank or matches no customer, matched through a customer's LGL ID tag (also counted as updated, unchanged or cleared) |
-| no id | Rows with a blank `External constituent ID` that no LGL ID tag resolved |
+| no id | Rows with a blank `External constituent ID` that no LGL ID tag resolved, other than known organisations |
+| organisations (not synced) | Rows with a blank `External constituent ID` whose LGL id LGL matching found to be an organisation; skipped and not sent to matching |
 | errors | Rows with an entry in the Error column: a number that matches no customer and whose LGL id is on no customer, an id that is not a number, an LGL id on several customers, an LGL id waiting on an LGL Review merge, or a row that could not be saved |
 | sent to LGL matching | Distinct LGL ids from rows no customer could be found for, handed to LGL sync's matching (0 when LGL sync is off) |
 | absent customers | Customers with a tier who were not in the file and had both tiers cleared |
@@ -203,10 +213,11 @@ In this example:
 - Customer 3302 (Sarah Johnson) has both tiers cleared.
 - Ana Lopez has no customer number in LGL; the customer tagged LGL ID 900104
   gets Silver last year and Gold this year.
-- Example Foundation is an organisation with no customer number, and no
-  customer carries its LGL id. It is counted as a row without an id and is not listed in the result file.
-  It is also sent to LGL matching, which finds no customer and changes
-  nothing.
+- Example Foundation is an organisation with no customer number. The first
+  night it appears it is counted as a row without an id and sent to LGL
+  matching, which links nothing and remembers it as an organisation. From the
+  next night on it is counted as an organisation (not synced) and not sent
+  to matching. It is never listed in the result file.
 - Every other customer who has a tier has both tiers cleared, because they
   are not in the file.
 

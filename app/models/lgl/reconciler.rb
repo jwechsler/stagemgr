@@ -10,6 +10,9 @@ module Lgl
   # address other than the constituent's own id (otherwise "junk");
   # T = the live addresses tagged LGL ID = constituent id.
   #
+  #   organisation (is_org)   -> :org_skipped before anything else, in every
+  #                              mode: nothing is tagged, pulled, merged,
+  #                              reviewed, replicated or enqueued
   #   E live, T == [E]        -> linked: pull newer LGL name / preferred street /
   #                              phone into E (Lgl::ContactPull; never under
   #                              local_only)
@@ -88,6 +91,8 @@ module Lgl
     # RateLimited) is re-raised so the calling job fails; anything else is
     # logged and counted, so one bad record never stops a run.
     def apply(constituent)
+      return :org_skipped if Lgl.organisation?(constituent)
+
       lgl_id = constituent['id'].to_s
       external = self.class.live_external_address(constituent)
       tagged = tagged_addresses(lgl_id)

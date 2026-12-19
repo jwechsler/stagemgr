@@ -1,0 +1,23 @@
+%fieldset.fieldset
+  %legend Donors with no customer (#{number_with_delimiter(donors.size)})
+  - if donors.empty?
+    %p Every donor in the donor levels report has a customer.
+  - else
+    %p
+      These donors are in the LGL donor levels report but have no Stagemgr customer, so their donor level is
+      not shown anywhere in Stagemgr. In LGL, add an email or street address, or enter the customer's number
+      as the External constituent ID. The list is refreshed by each donor levels import.
+    %table
+      %thead
+        %tr
+          %th Donor
+          %th LGL constituent
+          %th Reason
+          %th Found
+      %tbody
+        - donors.each do |donor|
+          %tr
+            %td= donor.name.present? ? link_to(donor.name, admin_addresses_path(search: donor.name)) : nil
+            %td= lgl_constituent_id_link(donor.lgl_id)
+            %td= donor.reason
+            %td= donor.recorded_at&.to_formatted_s(:short_date_and_time)

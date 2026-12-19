@@ -60,6 +60,15 @@ RSpec.describe Lgl::ContactPull do
     expect(address.reload.attributes.values_at('line1', 'phone')).to eq(['1 Main St', '773-555-0100'])
   end
 
+  it 'pulls nothing from an organisation, even a linked one with newer details' do
+    street['street'] = '6924 N Sheridan Rd'
+    phone['number'] = '312-555-0199'
+    constituent['is_org'] = true
+
+    expect(pull.apply!).to eq([])
+    expect(address.reload.attributes.values_at('line1', 'phone', 'updated_at')).to eq(['1 Main St', '773-555-0100', stamp])
+  end
+
   it 'pulls a newer preferred phone' do
     phone['number'] = '312-555-0199'
     expect(pull.apply!).to eq([:phone])

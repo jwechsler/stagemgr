@@ -44,7 +44,7 @@ module Lgl
 
     # Why the constituent is never replicated, or nil.
     def self.skip_reason(constituent)
-      return :org_skipped if constituent['is_org'] == true
+      return :org_skipped if Lgl.organisation?(constituent)
       return :no_contact if emails(constituent).empty? && Array(constituent['street_addresses']).empty?
       return :no_name if full_name(constituent).empty?
 

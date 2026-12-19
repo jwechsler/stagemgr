@@ -127,7 +127,7 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
     let(:counts) do
       { rows: 9, updated: 3, cleared: 1, unchanged: 2, unmatched: 1, bad_id: 1, blank_id: 1, in_review: 1,
-        sent_to_matching: 2 }
+        organisation: 4, sent_to_matching: 2 }
     end
 
     it 'sends the uploader the counts, saying no rows had errors when there is no result file' do
@@ -138,7 +138,8 @@ RSpec.describe NotificationMailer, type: :mailer do
       expect(mail.subject).to eq('Donor levels import complete')
       expect(body).to include('donors.csv', 'Constituents in file: 9', 'Customer records updated: 4',
                               'Update errors: 3', 'Unchanged: 2', 'not in the file: 0', 'No rows had errors',
-                              'Unlinked LGL constituents sent to LGL matching: 2')
+                              'Unlinked LGL constituents sent to LGL matching: 2',
+                              'Organisations (not synced): 4')
       expect(mail.attachments).to be_empty
     end
 
