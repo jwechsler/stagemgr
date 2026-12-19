@@ -41,6 +41,16 @@ Locations, Venues and Scanner devices now live together under **Options > Buildi
 
 ————————
 
+## The donors Stagemgr couldn't find
+
+**Before:** every morning the "Donor levels import complete" email told me that 2 rows had no customer and 2 had been sent off to matching. Every morning. It never said who. They turned out to be two donors LGL had no email or address for, so Stagemgr had nothing to match them on, and no page anywhere named them.
+
+**Now:** the LGL Sync page (Options > System Config > LGL Sync) has a **Donors with no customer** list, under LGL Review. Each row has the donor's name, a link to their record in LGL, and the reason. Click the name and you land on our customer list already searched for that person. The fix happens in LGL: add an email that matches the customer, or type the customer's number into External constituent ID. The row drops off after the next import. Stagemgr never creates a customer from this list; it only tells you who is missing.
+
+Also: **organisations in LGL are no longer synced at all.** Foundations don't buy tickets :)
+
+————————
+
 ## Behind the scenes
 
 The health check I run on the server now knows about ticket printers: it tells me when a venue points at a printer that doesn't exist, and nags me about any printer we talk to without encryption, which at the moment is all of them. That's next. Geeky details on request.
