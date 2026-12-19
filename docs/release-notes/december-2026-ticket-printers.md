@@ -41,6 +41,16 @@ Locations, Venues and Scanner devices now live together under **Options > Buildi
 
 ————————
 
+## The account page adds it up for you
+
+**Before:** the page you land on after logging in showed a week of daily sales and a chart of net sales by week. To know what a show had made so far, you added up the bars.
+
+**Now:** under the chart there's a **Net Sales to Date** table: one line per show with its net so far (sales less processing fees), a total, and the date it runs through. It covers the same shows as the chart, and it includes the current week, which the chart leaves out until the week is over. Each company sees its own shows; we see ours.
+
+The dollar columns on that page also line up on the right now, the way money should.
+
+————————
+
 ## The donors Stagemgr couldn't find
 
 **Before:** every morning the "Donor levels import complete" email told me that 2 rows had no customer and 2 had been sent off to matching. Every morning. It never said who. They turned out to be two donors LGL had no email or address for, so Stagemgr had nothing to match them on, and no page anywhere named them.
