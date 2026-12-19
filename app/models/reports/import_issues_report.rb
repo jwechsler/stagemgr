@@ -20,6 +20,17 @@ class ImportIssuesReport < SimpleReport
     end
   end
 
+  # True when the upload lacks a required header. The upload's notes then name
+  # every missing header and the import must stop before touching anything.
+  def self.refused_for_missing_headers?(filestore, known_headers, required)
+    missing = ImportHeaders.missing(ImportHeaders.from_file(filestore.path, known_headers), required)
+    return false if missing.empty?
+
+    filestore.notes = "Error: #{ImportHeaders.missing_message(missing)}"
+    filestore.save
+    true
+  end
+
   # Formats an exception into a single-line description suitable for the
   # per-row Error column. Includes the exception class so users can tell
   # validation failures from runtime/state-machine errors at a glance.

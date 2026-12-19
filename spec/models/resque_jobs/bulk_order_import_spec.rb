@@ -155,4 +155,41 @@ RSpec.describe BulkOrderImport do
     end.not_to change(TicketOrder, :count)
     expect(result_rows.first['Error']).to include("Unknown ticket class 'NOSUCH'")
   end
+
+  describe 'a file missing a required column' do
+    def refused_notes(csv)
+      file_store = filestore_for(csv)
+      expect do
+        described_class.perform(file_store.id, production.theater_id, FactoryBot.create(:cash_payment_type).id.to_s,
+                                false)
+      end.not_to change(TicketOrder, :count)
+      file_store.reload.notes
+    end
+
+    it 'refuses a file without PerformanceCode before processing any row' do
+      notes = refused_notes(<<~CSV)
+        TicketClass,Seating,FullName,EmailAddress
+        #{ticket_class.class_code},"#{locations(seat_assignments.first(1)).first}",Casey Patron,patron@example.com
+      CSV
+
+      expect(notes).to eq('Error: Missing required column: PerformanceCode')
+      expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
+    end
+
+    it 'refuses a file without TicketClass before processing any row' do
+      notes = refused_notes(<<~CSV)
+        PerformanceCode,Seating,FullName,EmailAddress
+        #{performance.performance_code},"#{locations(seat_assignments.first(1)).first}",Casey Patron,patron@example.com
+      CSV
+
+      expect(notes).to eq('Error: Missing required column: TicketClass')
+      expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
+    end
+
+    it 'names both columns when both are missing' do
+      notes = refused_notes("FullName,EmailAddress\nCasey Patron,patron@example.com\n")
+
+      expect(notes).to eq('Error: Missing required columns: PerformanceCode, TicketClass')
+    end
+  end
 end

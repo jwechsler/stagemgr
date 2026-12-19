@@ -80,8 +80,8 @@ through the customer's LGL ID tag; see [How It Works](#how-it-works).
 
 Header names are matched regardless of capitals, but the spaces must be
 there. If any of the three required headers is missing, the import stops before changing
-anything; the Imports page shows `Donor levels import failed: missing column`
-and the column's name.
+anything; the Imports page shows `Error: Missing required column` and the
+name of every missing column.
 
 ---
 

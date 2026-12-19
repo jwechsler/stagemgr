@@ -93,13 +93,18 @@ class LglDonorImport < ImportIssuesReport
     lookup = header_row.compact.each_with_object({}) do |header, found|
       found[ImportHeaders.canonical(header, KNOWN_HEADERS)] ||= header
     end
-    columns = REQUIRED_HEADERS.index_with { |name| lookup[name] }
-    missing = columns.select { |_name, header| header.nil? }.keys
-    return columns.merge(LGL_ID_HEADER => lookup[LGL_ID_HEADER]) if missing.empty?
+    missing = ImportHeaders.missing(lookup.keys, REQUIRED_HEADERS)
+    refuse_missing_headers(filestore, missing) if missing.any?
 
-    filestore.notes = "Donor levels import failed: missing column #{missing.join(', ')}"
+    REQUIRED_HEADERS.index_with { |name| lookup[name] }.merge(LGL_ID_HEADER => lookup[LGL_ID_HEADER])
+  end
+
+  # Raises so the job stops before any donor tier is set or cleared.
+  def self.refuse_missing_headers(filestore, missing)
+    message = ImportHeaders.missing_message(missing)
+    filestore.notes = "Error: #{message}"
     filestore.save
-    raise ArgumentError, filestore.notes
+    raise ArgumentError, message
   end
 
   def self.import_rows(filestore, columns, problems)

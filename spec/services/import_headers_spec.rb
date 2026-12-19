@@ -48,4 +48,57 @@ RSpec.describe ImportHeaders do
       expect(rows.first.to_h).to eq('PerformanceCode' => 'PRD0101', 'Seating' => 'A1,A2', 'Notes' => 'hello')
     end
   end
+
+  describe '.missing' do
+    let(:required) { %w[PerformanceCode TicketClass Seating] }
+
+    it 'lists the absent required headers in the order they are required' do
+      expect(described_class.missing(%w[Notes TicketClass], required)).to eq(%w[PerformanceCode Seating])
+    end
+
+    it 'ignores nil headers from blank header cells' do
+      expect(described_class.missing([nil, 'Seating', nil], required)).to eq(%w[PerformanceCode TicketClass])
+    end
+
+    it 'is empty when every required header is present' do
+      expect(described_class.missing(%w[Seating Notes TicketClass PerformanceCode], required)).to eq([])
+    end
+  end
+
+  describe '.missing_message' do
+    it 'uses the singular for one missing column' do
+      expect(described_class.missing_message(%w[TicketClass])).to eq('Missing required column: TicketClass')
+    end
+
+    it 'uses the plural and names every missing column' do
+      expect(described_class.missing_message(%w[PerformanceCode TicketClass Seating]))
+        .to eq('Missing required columns: PerformanceCode, TicketClass, Seating')
+    end
+  end
+
+  describe '.from_file' do
+    def file_with(content)
+      file = Tempfile.new(['headers', '.csv'])
+      file.write(content)
+      file.close
+      tempfiles << file
+      file.path
+    end
+
+    def tempfiles
+      @tempfiles ||= []
+    end
+
+    after { tempfiles.each(&:unlink) }
+
+    it 'returns the canonical headers of the first row' do
+      path = file_with("\uFEFF performancecode ,SEATING,,Notes\nPRD0101,A1,,hello\n")
+
+      expect(described_class.from_file(path, known)).to eq(['PerformanceCode', 'Seating', nil, 'Notes'])
+    end
+
+    it 'returns an empty list for an empty file' do
+      expect(described_class.from_file(file_with(''), known)).to eq([])
+    end
+  end
 end

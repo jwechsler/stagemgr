@@ -104,7 +104,7 @@ RSpec.describe SeatGeometryImport do
 
         expect(result.importable?).to be false
         expect(result.missing_headers).to contain_exactly('sequence', 'width')
-        expect(result.problem_message).to include('sequence', 'width')
+        expect(result.problem_message).to start_with('Missing required columns: sequence, width.')
       end
 
       it 'creates and changes no seats' do

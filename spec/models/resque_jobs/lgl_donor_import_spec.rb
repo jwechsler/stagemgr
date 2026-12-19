@@ -53,8 +53,21 @@ RSpec.describe LglDonorImport do
     file_store = filestore_for("External constituent ID,TG Tier Last Fiscal\n1,Gold\n")
 
     expect { described_class.perform(file_store.id) }.to raise_error(ArgumentError, /TG Tier This Fiscal/)
-    expect(file_store.reload.notes).to eq('Donor levels import failed: missing column TG Tier This Fiscal')
+    expect(file_store.reload.notes).to eq('Error: Missing required column: TG Tier This Fiscal')
     expect(tiers(donor)).to eq([nil, 'Gold'])
+  end
+
+  it 'names every missing column and clears nothing when two are missing' do
+    donor = FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Silver',
+                                        donor_tier_for_current_fiscal_year: 'Gold')
+    file_store = filestore_for("External constituent ID,First Name\n#{donor.id},Ann\n")
+
+    expect { described_class.perform(file_store.id) }
+      .to raise_error(ArgumentError, 'Missing required columns: TG Tier Last Fiscal, TG Tier This Fiscal')
+    expect(file_store.reload.notes)
+      .to eq('Error: Missing required columns: TG Tier Last Fiscal, TG Tier This Fiscal')
+    expect(tiers(donor)).to eq(%w[Silver Gold])
+    expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
   end
 
   it 'leaves an unchanged customer untouched' do

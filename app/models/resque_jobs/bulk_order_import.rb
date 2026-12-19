@@ -37,10 +37,15 @@ require 'csv'
 class BulkOrderImport < OrderImport
   include NotifyOnCompletion
 
+  # A file without these columns is refused before any row is processed.
+  REQUIRED_HEADERS = %w[PerformanceCode TicketClass].freeze
+
   @queue = :import
 
   def self.perform(filestore_id, theater_id, payment_type_id, add_to_email_list)
     filestore = FileStore.find(filestore_id)
+    return if refused_for_missing_headers?(filestore, BULK_ORDER_HEADERS, REQUIRED_HEADERS)
+
     filestore.notes = 'Importing Orders'
     problems = BulkOrderImportIssues.new(filestore.user.id)
     begin

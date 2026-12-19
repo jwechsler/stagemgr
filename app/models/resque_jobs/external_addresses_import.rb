@@ -77,10 +77,8 @@ class ExternalAddressesImport
     CSV.foreach(filestore.path) do |row|
       if headers.nil?
         headers = ImportHeaders.positions(row, HEADERS)
-
-        HEADERS.each do |t|
-          raise "Missing required header #{t}" if headers[t].nil?
-        end
+        missing = ImportHeaders.missing(headers.keys, HEADERS)
+        raise ImportHeaders.missing_message(missing) if missing.any?
 
         external_id_idx = headers['ExternalId'] - 1
         first_name_idx = headers['FirstName'] - 1

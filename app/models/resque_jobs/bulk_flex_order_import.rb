@@ -24,6 +24,9 @@ require 'csv'
 class BulkFlexOrderImport < ImportIssuesReport
   include NotifyOnCompletion
 
+  # A file without this column is refused before any row is processed.
+  REQUIRED_HEADERS = %w[FlexPassOffer].freeze
+
   @queue = :import
 
   # send_confirmation_emails defaults to nil so jobs already queued in Redis with
@@ -32,6 +35,8 @@ class BulkFlexOrderImport < ImportIssuesReport
   def self.perform(filestore_id, theater_id, payment_type_id, send_confirmation_emails = nil)
     suppress_receipt = !ActiveModel::Type::Boolean.new.cast(send_confirmation_emails)
     filestore = FileStore.find(filestore_id)
+    return if refused_for_missing_headers?(filestore, BULK_ORDER_HEADERS, REQUIRED_HEADERS)
+
     filestore.notes = 'Importing flex pass orders'
     filestore.save
 

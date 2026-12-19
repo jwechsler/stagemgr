@@ -85,7 +85,7 @@ class SeatGeometryImport
       return read_error if read_error
       return if missing_headers.empty?
 
-      "The geometry file is missing required column(s): #{missing_headers.join(', ')}. " \
+      "#{ImportHeaders.missing_message(missing_headers)}. " \
         "Nothing was imported. Required columns: #{REQUIRED_HEADERS.join(', ')}."
     end
 
@@ -171,7 +171,7 @@ class SeatGeometryImport
   end
 
   def missing_headers
-    REQUIRED_HEADERS - @headers
+    ImportHeaders.missing(@headers, REQUIRED_HEADERS)
   end
 
   def empty_file_result

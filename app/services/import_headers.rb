@@ -1,3 +1,5 @@
+require 'csv'
+
 # Matches CSV import headers ignoring case and surrounding whitespace.
 #
 # A header is cleaned first: anything outside ASCII (a byte order mark on the
@@ -7,6 +9,9 @@
 #
 #   CSV.foreach(path, headers: true, header_converters: ImportHeaders.converter(HEADERS))
 #   ImportHeaders.canonical(' seating ', %w[Seating]) # => "Seating"
+#
+# An import refuses a file missing a required header before it imports or
+# changes anything, and records "Error: #{missing_message(...)}" in its notes.
 module ImportHeaders
   ASCII_ONLY = { invalid: :replace, undef: :replace, replace: '' }.freeze
 
@@ -30,5 +35,23 @@ module ImportHeaders
   # A lambda for CSV's header_converters: option.
   def self.converter(known_headers)
     ->(header) { canonical(header, known_headers) }
+  end
+
+  # The canonical headers of a file's first row; empty for an empty file.
+  def self.from_file(path, known_headers)
+    header_row = CSV.open(path, &:shift) || []
+    header_row.map { |header| canonical(header, known_headers) }
+  end
+
+  # The required headers absent from an already-canonicalised header list,
+  # in the order they are required.
+  def self.missing(headers, required)
+    required - headers.compact
+  end
+
+  # The one message every import gives for a file missing required headers;
+  # it names every missing header.
+  def self.missing_message(missing)
+    "Missing required #{'column'.pluralize(missing.size)}: #{missing.join(', ')}"
   end
 end

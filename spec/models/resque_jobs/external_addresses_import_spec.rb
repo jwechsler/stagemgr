@@ -109,4 +109,13 @@ RSpec.describe ExternalAddressesImport do
 
     expect(Address.find_by(full_name: 'Casey Patron').email).to eq('first@example.com')
   end
+
+  it 'refuses a file missing several headers, naming all of them, and imports nothing' do
+    head = header_row.split(',') - %w[MiddleName2 Phone Tag2]
+    file_store = filestore_for("#{head.join(',')}\nEXT-3,,,,Casey Patron,,,,,casey@example.com,,,,,,,,\n")
+
+    expect { described_class.perform(file_store.id, theater.id) }.not_to change(Address, :count)
+
+    expect(file_store.reload.notes).to eq('Error: Missing required columns: MiddleName2, Phone, Tag2')
+  end
 end
