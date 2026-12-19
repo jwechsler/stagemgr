@@ -38,6 +38,12 @@ To fulfill a single order:
 
 This is the typical workflow when a patron arrives at will-call and presents their name or confirmation number.
 
+### Fulfill without printing
+
+On a ticket order's page, **Fulfill Order** sends the tickets to the venue's printer, and the order becomes Fulfilled once the printer accepts them. Next to it, **Fulfill without printing** marks the order Fulfilled straight away and sends nothing to the printer. It asks you to confirm first.
+
+Use it when you hand over tickets without the printer: the printer is down and you are working from the **Download** list of [Printing Tickets](printing-tickets.md#getting-the-list-as-a-file), or the venue is set to the [CSV list](printing-tickets.md#venues-set-to-csv-list). It works at any venue, for Processed and Unclaimed orders. Like **Fulfill Order**, it is not offered on a [digital ticket](digital-tickets.md) order.
+
 ---
 
 ## Batch Fulfillment (fulfill_selected)

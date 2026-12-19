@@ -57,6 +57,42 @@ RSpec.describe Venue, type: :model do
     end
   end
 
+  describe 'ticket printer' do
+    it 'saves a blank ticket printer as nil' do
+      venue = FactoryBot.create(:venue, ticket_printer: '')
+
+      expect(venue.reload.ticket_printer).to be_nil
+    end
+
+    it 'saves a whitespace-only ticket printer as nil' do
+      venue = FactoryBot.create(:venue, ticket_printer: "  \t ")
+
+      expect(venue.reload.ticket_printer).to be_nil
+    end
+
+    it 'keeps a ticket printer handle stripped of surrounding whitespace' do
+      venue = FactoryBot.create(:venue, ticket_printer: ' second_counter ')
+
+      expect(venue.reload.ticket_printer).to eq('second_counter')
+    end
+
+    it 'accepts and saves a ticket printer handle the config does not define' do
+      Rails.configuration.x.tktprint = { 'service' => 'http://tktprint.test:3000', 'printers' => {} }
+      venue = FactoryBot.build(:venue, ticket_printer: 'not_in_this_config')
+
+      expect(venue).to be_valid
+      venue.save!
+      expect(venue.reload.ticket_printer).to eq('not_in_this_config')
+    end
+
+    it 'does not inherit a printer from its location' do
+      venue = FactoryBot.create(:venue, ticket_printer: nil)
+
+      expect(venue.location).not_to respond_to(:ticket_printer)
+      expect(venue.reload.ticket_printer).to be_nil
+    end
+  end
+
   describe 'when visit blocks name the venue' do
     let(:sibling) { FactoryBot.create(:venue, location: venue.location) }
     let(:annex) { FactoryBot.create(:location) }
@@ -88,6 +124,21 @@ RSpec.describe Venue, type: :model do
 
       expect(sibling.update(location: annex)).to be true
       expect(sibling.reload.location).to eq(annex)
+    end
+  end
+
+  describe 'scanner devices' do
+    it "clears its scanner devices' venue when destroyed, so they admit every venue" do
+      studio = FactoryBot.create(:venue, name: 'Studio One')
+      expect(studio.visit_blocks).to be_empty
+      lobby = FactoryBot.create(:scanner_device, name: 'Lobby phone', venue: studio)
+      other = FactoryBot.create(:scanner_device, name: 'Other phone', venue: venue)
+
+      expect(studio.destroy).to be_truthy
+
+      expect(Venue.exists?(studio.id)).to be false
+      expect(lobby.reload.venue_id).to be_nil
+      expect(other.reload.venue_id).to eq(venue.id)
     end
   end
 

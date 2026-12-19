@@ -3,6 +3,7 @@
     <%= f.input :name %>
     <%= f.input :ordinal_sort %>
     <%= f.association :location, collection: Location.order(:name), label_method: :standalone_name, required: true, include_blank: true %>
+    <%= f.input :ticket_printer, label: 'Ticket printer', collection: venue_ticket_printer_options(@venue), include_blank: false, selected: @venue.ticket_printer.to_s, hint: Admin::VenuesHelper::VENUE_TICKET_PRINTER_HINT %>
     <%= f.button :submit %>
 
 <%- end %>

@@ -3,7 +3,7 @@
 !!! info "Required Role"
     **Administrator** or **Box Office** can create and edit locations and their visit information. Theater users have no access.
 
-**Navigation:** Options > Locations
+**Navigation:** Options > Building > Locations
 
 ## What Is a Location?
 
@@ -22,7 +22,7 @@ A venue at any other location counts as **external**. On the public now-playing 
 
 ## Creating a Location
 
-1. Go to **Options > Locations**
+1. Go to **Options > Building > Locations**
 2. Click **New Location**
 3. Fill in the fields:
 
@@ -50,7 +50,7 @@ The location's address is not added to the email automatically. If patrons shoul
 
 ### Adding a Block
 
-1. Open the location from **Options > Locations**
+1. Open the location from **Options > Building > Locations**
 2. Click **Add block**
 3. Fill in the form:
 
@@ -69,7 +69,7 @@ New blocks are added at the end of the list.
 
 Choose **Only:** under **Applies to** and tick the venues the block is for -- for example, a note about the stairs that applies to an upstairs room only. Patrons of the other venues at the location do not receive it. A block set to **All venues** also applies to venues added to the location later.
 
-Each venue's page (**Options > Venues**, then the venue) lists the blocks its patrons receive, under **Visit information patrons receive**.
+Each venue's page (**Options > Building > Venues**, then the venue) lists the blocks its patrons receive, under **Visit information patrons receive**.
 
 ### The Built-In Seating and Admission Block
 

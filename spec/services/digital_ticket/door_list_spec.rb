@@ -98,6 +98,64 @@ RSpec.describe DigitalTicket::DoorList do
     expect(three).to eq(one)
   end
 
+  describe 'for one venue' do
+    let(:studio_two) { FactoryBot.create(:venue, location: door_location, name: 'Studio Two') }
+    let(:studio_two_production) do
+      FactoryBot.create(:production, theater: door_theater, venue: studio_two, name: 'Studio Two Play',
+                                     production_class: Production::PRIMETIME)
+    end
+    let(:studio_two_performance) { door_performance(studio_two_production) }
+
+    before do
+      FactoryBot.create(:visit_block, :digital_ticket, location: door_location, venues: [studio_two])
+    end
+
+    it "lists only that venue's performances and tickets and names the venue" do
+      here = door_order(performance: performance)
+      there = door_order(performance: studio_two_performance)
+
+      result = described_class.for(door_date, venue: door_venue)
+
+      expect(result[:venue]).to eq(door_venue.name)
+      expect(result[:performances].pluck(:id)).to eq([performance.id])
+      expect(result[:tickets].pluck(:order_id)).to eq([here.id])
+      expect(result.to_json).not_to include(Digest::SHA256.hexdigest(there.ticket_token))
+    end
+
+    it "lists the other venue's performances and tickets for that venue" do
+      door_order(performance: performance)
+      there = door_order(performance: studio_two_performance)
+
+      result = described_class.for(door_date, venue: studio_two)
+
+      expect(result[:venue]).to eq('Studio Two')
+      expect(result[:performances].pluck(:id)).to eq([studio_two_performance.id])
+      expect(result[:tickets].pluck(:order_id)).to eq([there.id])
+    end
+
+    it 'lists every venue and has no venue key without one' do
+      here = door_order(performance: performance)
+      there = door_order(performance: studio_two_performance)
+
+      result = described_class.for(door_date, venue: nil)
+
+      expect(result).not_to have_key(:venue)
+      expect(result[:performances].pluck(:id)).to contain_exactly(performance.id, studio_two_performance.id)
+      expect(result[:tickets].pluck(:order_id)).to contain_exactly(here.id, there.id)
+    end
+
+    it 'gives empty lists for a venue with no performances that day' do
+      door_order(performance: performance)
+      empty_venue = FactoryBot.create(:venue, location: door_location, name: 'Studio Three')
+
+      result = described_class.for(door_date, venue: empty_venue)
+
+      expect(result[:venue]).to eq('Studio Three')
+      expect(result[:performances]).to eq([])
+      expect(result[:tickets]).to eq([])
+    end
+  end
+
   describe 'with a pretend time set' do
     let(:pretend_date) { door_date + 90.days }
     let(:pretend_time) { Time.zone.local(pretend_date.year, pretend_date.month, pretend_date.day, 13) }

@@ -28,7 +28,7 @@ class Report
 
   def save_report_as_csv(file_path, filestore = nil)
     csv_string = CSV.generate do |csv|
-      csv << headers
+      csv << header_labels
       if data.is_a? Hash
         # if simple array, then dump array into csv
         data.each do |key, rows|
@@ -46,6 +46,12 @@ class Report
       end
     end
     write_file_data(file_path, filestore, csv_string)
+  end
+
+  # The CSV header row. The headers themselves are the row keys; a report
+  # whose file should read differently overrides this.
+  def header_labels
+    headers
   end
 
   def write_file_data(file_path, filestore, data)

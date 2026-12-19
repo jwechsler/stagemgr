@@ -11,6 +11,7 @@
         %thead
           %tr
             %th Name
+            %th Venue
             %th State
             %th Last seen
             %th Scans today
@@ -20,6 +21,7 @@
           - @scanner_devices.each do |device|
             %tr{ class: ("scanner-devices__row--revoked" if device.revoked?) }
               %td= link_to device.name, admin_scanner_device_path(device)
+              %td= scanner_device_venue(device)
               %td= scanner_device_state(device)
               %td= scanner_device_time(device.last_seen_at)
               %td= @scans_today.fetch(device.id, 0)

@@ -45,7 +45,7 @@ See [Reports](reports/reports-overview.md) for all available reports, or [Import
 | Import mailing list data | **Options > Import data** |
 | Manage staff users | **Options > Administer Users** |
 | Configure payment types | **Options > Manage Payment Types** |
-| Create a seat map | **Options > Venues**, then select a venue |
+| Create a seat map | **Options > Building > Venues**, then select a venue |
 
 ## Manual Organization
 

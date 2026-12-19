@@ -1,0 +1,12 @@
+= content_for :title do
+  Edit #{@scanner_device.name_was}
+= content_for :breadcrumbs do
+  - device_crumb = { label: @scanner_device.name_was, path: admin_scanner_device_path(@scanner_device) }
+  - crumbs = [{ label: "Scanner devices", path: admin_scanner_devices_path }, device_crumb, { label: "Edit" }]
+  = render "shared/components/breadcrumb", items: crumbs
+
+.grid-x.grid-padding-x
+  .small-12.cell
+    %h2 Edit #{@scanner_device.name_was}
+    %p Changing the venue keeps the phone paired. It picks up the new venue the next time it refreshes its list.
+    = render "form", device: @scanner_device, submit_label: "Save device"

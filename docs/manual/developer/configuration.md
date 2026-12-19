@@ -27,11 +27,90 @@ produces. `bin/docker-entrypoint` runs it on every container start.
 |---|---|---|
 | `config/database.yml` | Active Record | Every value is environment-driven; the same file works native, in Docker and in CI |
 | `config/server.yml` | `config/environments/{development,production}.rb` | The main deployment file, documented below |
-| `config/ticket_print.yml` | `config.x.tktprint` | Ticket-printing service URL, per environment |
+| `config/ticket_print.yml` | `TicketPrinters` (via `config.x.tktprint`) | Ticket-printing service URL and optional named printers, per environment ([named printers](#named-ticket-printers)) |
 | `config/schedule.yml` | resque-scheduler | Already tracked, so `setup:config` leaves it alone |
 | `config/membership_card_spec.yml` | `MembershipCards::Spec` | Member ID card geometry ([spec](membership-card-spec.md)); edit the copy to tune placement without touching the tracked example |
 | `config/my_emma_credentials.yml` | **nothing** | A dead legacy file. MyEmma credentials come from `MY_EMMA_*` or credentials |
 | `.env` | dotenv (development, test) and `docker compose` | |
+
+### Named ticket printers
+
+`config/ticket_print.yml` sets one `service:` per environment, the default
+printer. An optional `printers:` map names more:
+
+```yaml
+production:
+  service: "https://stagemgr:CHANGE_ME@ticket.example.org"
+  printers:
+    main_box_office:
+      label: "Main Box Office"          # uses the service: above
+    second_counter:
+      label: "Second Counter"
+      service: "https://stagemgr:CHANGE_ME@second-counter.example.org"
+```
+
+- Each key is a **handle**, stored on a venue as its **Ticket printer**
+  (`venues.ticket_printer`, set under Admin → Venues). An order prints on the
+  printer of the venue where its show plays. A printer stands for a box office:
+  a place with a machine running tktprint. Two venues in one building can name
+  different printers.
+- `label` is what the admin shows; `service` is optional and defaults to the
+  top-level `service:`.
+- A blank handle, or one this environment's file does not define, prints on the
+  default printer (logged as a warning). The handle stays stored, so a copy of
+  production data keeps its settings; in development every named printer can
+  share the one local tktprint so such a copy still prints to the virtual printer.
+- Malformed entries are ignored with a logged warning and fall back to the default.
+- A printer whose service resolves to blank prints nothing. Print on the
+  Print Tickets report queues the reservation list for its venues on the
+  report queue (`TicketReservationsExport`) in place of a print job, and fulfills no
+  order. A `PrintBatchJob` that reaches such a printer (an order fulfilled
+  from its page) raises.
+- `csv_list` is a reserved handle, always available whatever this file says:
+  a venue set to **CSV list (no printing)** under Admin → Venues never prints.
+  Print Tickets queues its list, and a `PrintBatchJob` for it marks its
+  Processed orders Fulfilled without contacting tktprint, so fulfilling an
+  order from its page works. An entry named `csv_list` in this file is
+  ignored and reported by `setup:doctor`.
+- **Download** on the Print Tickets report, for any printer, queues
+  `TicketReservationsExport` with every Processed or Fulfilled order for the day at
+  that printer's venues, paper or digital, and changes no order.
+- A print job that raises, or leaves any order unprinted, records the time
+  in Redis (`TicketPrintFailures`, through `Resque.redis`, one key per
+  printer, expiring after 12 hours); the Reports page shows a notice per
+  printer until a print job to that printer succeeds. Only the time is
+  stored, never the error or the service URL.
+- After the Reports page loads, it asks `GET /admin/reports/ticket_printer_status`
+  (`TicketPrinterStatus`), which probes each picker printer's service once
+  per distinct URL, in parallel, with a 2-second timeout: a GET of an unknown
+  print batch (`/print_batches/stagemgr-reachability-check.json`), which
+  creates nothing. Any reply counts as up (404 is the usual one); 401 or 403
+  means tktprint rejected the credentials in the service URL; no reply
+  means not responding. The page shows a notice for each problem.
+
+Keep a handle the same in every environment and do not rename one a venue
+already stores; the venue would fall back to the default printer.
+
+`setup:doctor` warns for:
+
+- each handle stored on a venue that this environment does not define, naming
+  the venues, e.g. `ticket printer 'x' is not defined in config/ticket_print.yml
+  — venue A will print on the default printer`;
+- each named printer with no service of its own and no default, and the
+  default printer when it has no service and venues use it: Print Tickets
+  queues the CSV list of reservations for those venues instead of printing,
+  and fulfills no order;
+- a service that still contains the example file's `CHANGE_ME` password;
+- a service reached over plain `http://` on another machine, which sends the
+  tktprint password unencrypted (this machine and a Docker network's service
+  name, such as `tktprint_web`, are exempt);
+- a `printers:` block or entry that is not a mapping, and an entry named
+  `csv_list`, each of which is ignored.
+
+With no warnings, its summary line also counts the venues set to CSV list.
+
+It does not contact tktprint, and it never prints a service URL, which carries
+the tktprint password.
 
 ### The rest of the `setup:` namespace
 
@@ -376,7 +455,7 @@ The four building facts -- `street_address`, `city_state_zip`,
 **home location** in the database when it has a value, and from this block
 otherwise, key by key. `setup:theater` (and so the wizard) creates the home
 location, named after the default theater, when the first venue is set up;
-fill in its address and pickup details under **Options > Locations**
+fill in its address and pickup details under **Options > Building > Locations**
 ([Locations](../setup/locations.md)).
 
 !!! warning "The house's name is not a key here"

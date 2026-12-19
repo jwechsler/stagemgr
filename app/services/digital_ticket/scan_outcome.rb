@@ -12,6 +12,9 @@ module DigitalTicket
       TicketScan::SEE_BOX_OFFICE => 'Send to box office',
       TicketScan::NOT_VALID => 'Not a valid ticket'
     }.freeze
+    # wrong_performance's message when the scanning device's venue is not the
+    # ticket's.
+    ANOTHER_VENUE_MESSAGE = 'Ticket is for another venue'
 
     attr_reader :result, :order, :ticket_scan
 
@@ -27,14 +30,18 @@ module DigitalTicket
     end
 
     # A wrong-performance answer names the ticket's own performance, so the
-    # usher can tell the patron which day and time it is for.
+    # usher can tell the patron which day and time it is for. When the
+    # scanning device is assigned to a venue and the ticket is for a
+    # different one, it names that venue too.
     def message
       text = MESSAGES.fetch(result)
       performance = order&.performance
       return text unless result == TicketScan::WRONG_PERFORMANCE && performance
 
-      "#{text}: #{performance.performance_date.to_formatted_s(:numeric_date)} " \
-        "at #{performance.performance_at.to_formatted_s(:hour_min).strip}"
+      venue = other_venue(performance)
+      return "#{ANOTHER_VENUE_MESSAGE}: #{venue.name}, #{performance_when(performance)}" if venue
+
+      "#{text}: #{performance_when(performance)}"
     end
 
     def to_h
@@ -51,6 +58,21 @@ module DigitalTicket
     end
 
     private
+
+    def performance_when(performance)
+      "#{performance.performance_date.to_formatted_s(:numeric_date)} " \
+        "at #{performance.performance_at.to_formatted_s(:hour_min).strip}"
+    end
+
+    # The ticket's venue when the scanning device is assigned a different
+    # one, otherwise nil.
+    def other_venue(performance)
+      device_venue_id = ticket_scan&.scanner_device&.venue_id
+      venue = performance.production&.venue
+      return nil if device_venue_id.nil? || venue.nil? || venue.id == device_venue_id
+
+      venue
+    end
 
     def order_details
       performance = order.performance

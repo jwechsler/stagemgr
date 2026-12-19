@@ -212,15 +212,34 @@ class Admin::ReportsController < Admin::ApplicationController
     redirect_to admin_reports_path
   end
 
+  # Prints one ticket printer's unfulfilled tickets at a time, never every
+  # printer at once: a printer is a box office, and someone has to stand at it
+  # to watch the job. Download queues the list of every reservation for the
+  # printer's venues, fulfilled or not, as a report (TicketReservationsExport) and
+  # changes no order: the emergency path when a printer is down. Print on the
+  # CSV list, or on a printer with no print service, queues that same list
+  # and nothing else; staff mark orders fulfilled by hand on the order page.
   def fulfill_tickets
     @through_day = params[:through_day].to_date
-    @headers, @report_data = build_fulfill_labels(@through_day)
-    if Rails.configuration.x.tktprint['service'].blank?
-      send_report_as_csv('ticket_labels', @headers, @report_data)
-    else
-      flash[:notice] = "Tickets printed for #{@through_day}"
-      redirect_to admin_reports_path
+    printer = fulfill_printer
+    if printer.nil?
+      flash[:error] = 'Choose a ticket printer to print tickets for.'
+      return redirect_to admin_reports_path
     end
+
+    flash[:notice] = if params[:download_csv].present? || !printer.configured?
+                       queue_reservation_list(printer)
+                     else
+                       print_unfulfilled_tickets(printer)
+                     end
+    redirect_to admin_reports_path
+  end
+
+  # GET: JSON for the Reports page, which asks after it loads so a print
+  # service that does not answer never slows the page. Messages only, never
+  # a service URL.
+  def ticket_printer_status
+    render json: { problems: ticket_printer_status_messages }
   end
 
   def production_sales_by_performance
@@ -413,68 +432,78 @@ class Admin::ReportsController < Admin::ApplicationController
     send_data csv_string, type: 'text/csv', filename: "#{title}.csv", disposition: 'attachment'
   end
 
-  def build_fulfill_labels(through_date)
-    orders = TicketOrder.joins(:performance).joins(performance: :production).joins(:address).includes(:ticket_line_items).where(
-      "orders.status = ? and performances.status = 'Active' and performances.performance_date <= ? and performances.performance_date > ? and productions.status in (?)",
-      Order::PROCESSED, through_date, through_date - 1.day, Production.visible_statuses
-    ).where(digital_ticket: false).order('performances.performance_date, productions.production_code, performances.performance_code, addresses.last_name')
+  # The printer the Print Tickets report prints for: the named printer (or
+  # the CSV list) whose handle is params[:printer], or the default printer
+  # when it is blank. nil when it names no printer this environment defines.
+  def fulfill_printer
+    return TicketPrinters.default if params[:printer].blank?
 
-    orders = orders.sort_by do |o|
-      [o.performance.performance_code,
-       (o.hold_under.blank? ? o.address.last_name : Address.parse_name(o.hold_under).last).downcase]
+    TicketPrinters.named(params[:printer])
+  end
+
+  def fulfill_through_text
+    @through_day.to_formatted_s(:numeric_date)
+  end
+
+  # Queues the list of every reservation for printer's venues and returns the
+  # flash text. Never fulfills anything.
+  def queue_reservation_list(printer)
+    return no_venue_text(printer) unless TicketPrinters.venues_for(printer).exists?
+
+    order_ids = TicketReservationsReport.list_order_ids(@through_day, printer)
+    return "No reservations for #{printer.label} through #{fulfill_through_text}" if order_ids.empty?
+
+    queue_ticket_reservations(order_ids)
+    "#{reservation_list_preamble(printer)}#{ticket_reservations_queued_text}#{reservation_list_suffix(printer)}"
+  end
+
+  def reservation_list_preamble(printer)
+    through = fulfill_through_text
+    if params[:download_csv].present?
+      "Your ticket list for #{printer.label} through #{through} "
+    elsif printer.csv_list?
+      "#{printer.label}: your ticket list through #{through} "
+    else
+      "#{printer.label} has no print service. Your ticket list through #{through} "
     end
-    report = []
-    headers = %i[reserved_under performance_code tickets order_id profile member_id first_time
-                 last_24_months donor]
-    order_ids_to_fulfill = []
+  end
 
-    orders.each do |o|
-      next unless o.contains_tickets?
+  # Print that falls back to the list says so, since staff expect Print to
+  # fulfill.
+  def reservation_list_suffix(printer)
+    params[:download_csv].present? || printer.configured? ? '' : ' No orders were fulfilled.'
+  end
 
-      logger.info("Queueing order #{o.id} for fulfillment")
-      is_donor = o.address.is_donor?
+  # Prints printer's unfulfilled paper tickets and returns the flash text.
+  def print_unfulfilled_tickets(printer)
+    return no_venue_text(printer) unless TicketPrinters.venues_for(printer).exists?
 
-      last24 = o.address.performances_attended(2.years.ago)
-      member_id = if !o.membership_payments.empty?
-                    o.membership_payments.to_a.map do |mp|
-                      mp.membership.member_code
-                    end.join(',') + ' '
-                  else
-                    ''
-                  end
-      attendance_code = member_id
-      attendance_code += o.address.first_time_paying?(o) ? 'N' : 'R'
-      #          attendance_code += ("%03d" % last24).reverse
-      attendance_code += 'A' if is_donor
-      if o.hold_under.blank?
-        ticket_name = o.address.last_name.to_s + (o.address.last_name.blank? || o.address.first_name.blank? ? '' : ', ') + (o.address.first_name.blank? ? '' : o.address.first_name.first)
-      else
-        # parse_name returns [full_name, first, middle, last].
-        _, f_name, _, l_name = Address.parse_name(o.hold_under)
-        ticket_name = l_name.to_s + (l_name.blank? || f_name.blank? ? '' : ', ') + (f_name.blank? ? '' : f_name.first)
-      end
+    order_ids = TicketReservationsReport.order_ids(@through_day, printer)
+    return "No unfulfilled tickets for #{printer.label} through #{fulfill_through_text}" if order_ids.empty?
 
-      report << { reserved_under: ticket_name,
-                  performance_code: o.performance.performance_code,
-                  tickets: o.ticket_detail_description,
-                  profile: attendance_code,
-                  order_id: o.id,
-                  member_id: member_id,
-                  first_time: o.address.first_time_paying?(o),
-                  last_24_months: last24,
-                  donor: is_donor }
+    queue_bulk_printing(order_ids)
+    "Tickets through #{fulfill_through_text} sent to #{printer.label}"
+  end
 
-      # Collect order IDs for batch printing
-      order_ids_to_fulfill << o.id
-    end
+  # A printer no venue uses: the picker hides it, so only a stale form or a
+  # hand-built request gets here.
+  def no_venue_text(printer)
+    "No venue is set to #{printer.label}."
+  end
 
-    # Queue all orders for batch printing instead of synchronous transition
-    unless order_ids_to_fulfill.empty?
-      batch_id = PrintingService.print_orders(order_ids_to_fulfill, batch_type: :bulk)
-      logger.info("Queued #{order_ids_to_fulfill.length} orders for printing in batch #{batch_id}")
-    end
+  # The Print Tickets report's list goes to the report queue like any other
+  # export. Ids and the user id only: never the printer or its service URL.
+  def queue_ticket_reservations(order_ids)
+    Resque.enqueue(TicketReservationsExport, order_ids, current_user.id)
+  end
 
-    [headers, report]
+  def ticket_reservations_queued_text
+    "is queued for generation. You'll receive notification when the process is complete."
+  end
+
+  def queue_bulk_printing(order_ids)
+    batch_ids = PrintingService.print_orders(order_ids, batch_type: :bulk)
+    logger.info("Queued #{order_ids.length} orders for printing in batch #{batch_ids.join(', ')}")
   end
 
   def build_production_sales_by_performance(productions, include_classes = true, perfs = nil)

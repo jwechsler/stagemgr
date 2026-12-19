@@ -1,5 +1,8 @@
 class BatchPrintingService
   class << self
+    # Queues the orders for printing. Returns false when there are none, else
+    # the batch ids PrintingService created (one per printer the orders'
+    # locations name).
     def create_and_process_batch(orders)
       return false if orders.empty?
 
@@ -43,8 +46,8 @@ class BatchPrintingService
       end
     end
 
-    def check_batch_status(batch_id)
-      response = PrintBatchJob.send(:tktprint_request, :get, "print_batches/#{batch_id}")
+    def check_batch_status(batch_id, printer = TicketPrinters.default)
+      response = TicketPrintClient.new(printer).get("print_batches/#{batch_id}")
 
       if response.success?
         JSON.parse(response.body)
