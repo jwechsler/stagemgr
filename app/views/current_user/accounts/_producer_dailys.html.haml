@@ -35,3 +35,22 @@
               %td= number_to_currency(theater_sales_data[:total_gross_sales]-theater_sales_data[:total_processing_fee])
     .cell.small-12.medium-4
       = column_chart weekly_sales_data, xtitle: "Week of", ytitle: "Net Sales"
+      - if net_to_date.present?
+        %h6 Net Sales to Date
+        %table
+          %thead
+            %tr
+              %th Production
+              %th.text-center Net $
+          %tbody
+            - net_to_date.each do |row|
+              %tr
+                %td= row[:production].name
+                %td.text-right= number_to_currency(row[:net])
+          - if net_to_date.size > 1
+            %tfoot
+              %tr
+                %td Total
+                %td.text-right= number_to_currency(net_to_date.sum { |row| row[:net] })
+        %p.help-text
+          Through #{net_to_date.pluck(:through).max.to_formatted_s(:numeric_date)}
