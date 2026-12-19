@@ -51,6 +51,18 @@ Also: **organisations in LGL are no longer synced at all.** Foundations don't bu
 
 ————————
 
+## Imports stop caring how you capitalize
+
+**Before:** I uploaded the designer comps for Dead Outlaw previews as a bulk order: five performances, seventeen seats each. Every row came back "Seats do not match tickets in order (17 required)". Seventeen seats listed, seventeen required. The column was headed `seating` instead of `Seating`, so the importer never saw a single seat.
+
+**Now:** every import on the Imports page reads its headers without caring about capitals or stray spaces. If a column it needs really is missing, the file is refused before anything is imported, and the Status column names every missing column. All of the imports say it the same way.
+
+The two oldest imports, TRG and mailing cards, were rebuilt to work like bulk orders: one bad row no longer stops the file halfway, and each run gives you a result file with an Error column.
+
+While in there I found that a mailing card with no email could overwrite the name and address of some unrelated customer who also had no email on file. It doesn't any more.
+
+————————
+
 ## Behind the scenes
 
 The health check I run on the server now knows about ticket printers: it tells me when a venue points at a printer that doesn't exist, and nags me about any printer we talk to without encryption, which at the moment is all of them. That's next. Geeky details on request.
