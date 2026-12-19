@@ -1,6 +1,9 @@
 require 'csv'
 
 class MailingCardImport
+  # Matched ignoring case and surrounding whitespace (ImportHeaders).
+  HEADERS = %w[FirstName LastName FullName Address1 Address2 Address3 City State Zip Email HomePhone].freeze
+
   @queue = :import
 
   # find address from import_row
@@ -28,11 +31,7 @@ class MailingCardImport
       filestore.save
       CSV.foreach(filestore.path) do |row|
         if headers.nil?
-          _index = 0
-          headers = Hash[row.map do |header|
-            _index += 1
-            [header, _index]
-          end]
+          headers = ImportHeaders.positions(row, HEADERS)
           first_name_idx = headers['FirstName'] - 1
           last_name_idx = headers['LastName'] - 1
           full_name_idx = headers['FullName'] - 1

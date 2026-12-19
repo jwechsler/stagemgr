@@ -79,6 +79,14 @@ class ImportIssuesReport < SimpleReport
     cleaned.presence || 'import'
   end
 
+  # Every header the bulk order/flex imports and imported_address read,
+  # matched through ImportHeaders.
+  BULK_ORDER_HEADERS = %w[
+    ExternalId Id ProductionCode PerformanceCode Seating NumberOfTickets TicketClass
+    FlexPassOffer Code FirstName MiddleName LastName FullName EmailAddress Phone
+    Address Address2 City State ZipCode Tag1 TagValue1 Tag2 TagValue2
+  ].freeze
+
   def self.new_address_tag(theater_id, address, tag_label, tag_value)
     sub_tag = AddressTag.new
     sub_tag.address = address

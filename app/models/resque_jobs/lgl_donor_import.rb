@@ -60,6 +60,7 @@ class LglDonorImport < ImportIssuesReport
   CURRENT_HEADER = 'TG Tier This Fiscal'.freeze
   REQUIRED_HEADERS = [ID_HEADER, LAST_HEADER, CURRENT_HEADER].freeze
   LGL_ID_HEADER = 'LGL Constituent ID'.freeze
+  KNOWN_HEADERS = (REQUIRED_HEADERS + [LGL_ID_HEADER]).freeze
   CSV_OPTIONS = { encoding: 'bom|utf-8' }.freeze
   CLEAR_BATCH_SIZE = 1000
   TIER_COLUMNS = %i[donor_tier_for_last_fiscal_year donor_tier_for_current_fiscal_year].freeze
@@ -88,10 +89,13 @@ class LglDonorImport < ImportIssuesReport
   # file lacks it), to the file's own spelling of it.
   def self.header_columns(filestore)
     header_row = CSV.open(filestore.path, **CSV_OPTIONS, &:shift) || []
-    lookup = header_row.compact.index_by { |header| header.strip.downcase }
-    columns = REQUIRED_HEADERS.index_with { |name| lookup[name.downcase] }
+    # First column wins when two clean to the same header, as in every import.
+    lookup = header_row.compact.each_with_object({}) do |header, found|
+      found[ImportHeaders.canonical(header, KNOWN_HEADERS)] ||= header
+    end
+    columns = REQUIRED_HEADERS.index_with { |name| lookup[name] }
     missing = columns.select { |_name, header| header.nil? }.keys
-    return columns.merge(LGL_ID_HEADER => lookup[LGL_ID_HEADER.downcase]) if missing.empty?
+    return columns.merge(LGL_ID_HEADER => lookup[LGL_ID_HEADER]) if missing.empty?
 
     filestore.notes = "Donor levels import failed: missing column #{missing.join(', ')}"
     filestore.save

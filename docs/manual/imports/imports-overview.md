@@ -89,7 +89,7 @@ All import files must meet these requirements:
 
 ### Preparing Your CSV
 
-1. **Use the exact header names** listed in each import type's documentation. Headers are case-sensitive.
+1. **Use the header names** listed in each import type's documentation. Capitals and spaces around a header do not matter (`seating` works as `Seating`), but the spelling and any spaces inside the name must match. If a file has the same header twice, the first column is used.
 2. **Include all required headers** even if some cells are empty. The import checks for the presence of the header row.
 3. **Save as CSV** from Excel or Google Sheets using "Save As" or "Download as" CSV format.
 4. **Remove formatting** -- CSV files should not contain merged cells, formulas, or special formatting.

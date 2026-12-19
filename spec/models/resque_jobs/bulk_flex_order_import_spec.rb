@@ -77,4 +77,16 @@ RSpec.describe BulkFlexOrderImport do
       expect { run(true) }.to change { confirmation_task_count }.by(1)
     end
   end
+
+  it 'reads headers whatever their case or surrounding spaces' do
+    csv = <<~CSV
+      flexpassoffer, FULLNAME ,emailaddress
+      #{offer.name},Casey Patron,patron@example.com
+    CSV
+    payment_type = FactoryBot.create(:cash_payment_type)
+
+    expect { described_class.perform(filestore_for(csv).id, theater.id, payment_type.id.to_s) }
+      .to change(FlexPassOrder, :count).by(1)
+    expect(FlexPassOrder.last.address.email).to eq('patron@example.com')
+  end
 end

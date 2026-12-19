@@ -62,7 +62,7 @@ The import identifies customers in this priority order:
 | Scenario | Behavior |
 |----------|----------|
 | **Seating column populated** | The system assigns the listed seats. The number of tickets equals the number of seats listed, regardless of `NumberOfTickets`. |
-| **Seating column empty** | The system creates a general admission order using the `NumberOfTickets` value. |
+| **Seating column empty** | The system creates a general admission order using the `NumberOfTickets` value. For a reserved seating production the row fails with `Seating is required` in its `Error` column, unless the ticket class does not hold seats. |
 
 The import validates seat availability and prevents double-booking. If a requested seat is already assigned, the row will fail and appear in the result file with the conflict described in its `Error` column.
 

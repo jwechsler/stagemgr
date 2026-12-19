@@ -1,5 +1,6 @@
 require 'csv'
 # Imports a csv file into seating.  The subscriber records must already exist.  Like other imports, headers are very important
+# Headers are matched ignoring case and surrounding whitespace.
 #
 # == Allowed Headers
 #
@@ -45,7 +46,7 @@ class BulkFlexOrderImport < ImportIssuesReport
       external_address_ids = AddressTag.where("tag_label = 'External Id' and theater_id = :theater_id and address_id is not null", theater_id: theater_id).pluck(:tag_value, :address_id).to_h # Get a list of all addresses with these external tags
       payment_type = payment_type_id.blank? ? nil : PaymentType.find(payment_type_id.to_i)
 
-      CSV.foreach(filestore.path, headers: true) do |row|
+      CSV.foreach(filestore.path, headers: true, header_converters: ImportHeaders.converter(BULK_ORDER_HEADERS)) do |row|
         puts("As Hash #{row.to_hash.to_yaml}")
         total += 1
         begin

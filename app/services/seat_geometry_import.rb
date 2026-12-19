@@ -46,10 +46,9 @@ class SeatGeometryImport
     'feature' => :feature
   }.freeze
 
-  # Header names are compared with anything outside ASCII removed (a byte
-  # order mark on the first header) and surrounding whitespace trimmed.
-  ASCII_ONLY = { invalid: :replace, undef: :replace, replace: '' }.freeze
-  HEADER_CONVERTER = ->(header) { header.to_s.encode(Encoding::US_ASCII, **ASCII_ONLY).strip }
+  # Header names are matched ignoring case, surrounding whitespace and anything
+  # outside ASCII (a byte order mark on the first header); see ImportHeaders.
+  HEADER_CONVERTER = ImportHeaders.converter(REQUIRED_HEADERS + OPTIONAL_HEADERS)
 
   # The skipped-row list travels in the flash, which lives in the cookie
   # session, so only the first few rows are listed.

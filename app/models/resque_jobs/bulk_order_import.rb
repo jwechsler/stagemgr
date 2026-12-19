@@ -8,6 +8,9 @@ require 'csv'
 #
 # == Allowed Headers
 #
+# Headers are matched ignoring case and surrounding whitespace ("seating" works
+# as "Seating").
+#
 # ExternalId      :  An alphanumeric value attached to an address with this record called "ExternalId"
 # Id              :  The address ID (supercedes ExternalId if present)
 # ProductionCode  :  Production Code for ticket class associations
@@ -19,7 +22,7 @@ require 'csv'
 # MiddleName      :  User middle name
 # LastName        :  User last name
 # FullName        :  If present, overwrites the above name values
-# EmailAddress1   :  Email address
+# EmailAddress    :  Email address
 # Phone           :  Contact phone number
 # Address         :  street address
 # Address2        :  street address line 2
@@ -60,7 +63,7 @@ class BulkOrderImport < OrderImport
       external_address_ids = AddressTag.where("tag_label = 'External Id' and theater_id = :theater_id and address_id is not null", theater_id: theater_id).pluck(:tag_value, :address_id).to_h # Get a list of all addresses with the theaters external tags
       payment_type = payment_type_id.blank? ? nil : PaymentType.find(payment_type_id.to_i)
 
-      CSV.foreach(filestore.path, headers: true) do |row|
+      CSV.foreach(filestore.path, headers: true, header_converters: ImportHeaders.converter(BULK_ORDER_HEADERS)) do |row|
         total += 1
         begin
           Order.transaction do
@@ -80,7 +83,13 @@ class BulkOrderImport < OrderImport
             puts("IMPORT: Performance allocations: #{o.performance.ticket_class_allocations.count}")
             ticket_class = TicketClass.find_by(production_id: o.performance.production_id,
                                                class_code: row['TicketClass'])
+            raise "Unknown ticket class '#{row['TicketClass']}'" if ticket_class.nil?
+
             if row['Seating'].blank?
+              production = o.performance.production
+              if production.has_reserved_seating? && ticket_class.holds_seats?
+                raise "Seating is required: #{production.name} has reserved seating"
+              end
               raise 'NumberOfTickets required for non-reserved seating' if row['NumberOfTickets'].to_i == 0
 
               o.ticket_line_items.build(ticket_count: row['NumberOfTickets'].to_i, ticket_class: ticket_class)

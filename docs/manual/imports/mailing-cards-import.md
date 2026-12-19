@@ -35,7 +35,7 @@ Use this import after collecting signup cards at a show or event to digitize the
 | `HomePhone` | Phone number |
 
 !!! warning "Different Header Names"
-    Note that this import uses different header names than the TRG Arts import. For example, `Address1` instead of `Address`, `State` instead of `StateCode`, `Zip` instead of `PostalCode`, and `Email` instead of `EmailAddress1`. Use the exact headers listed above.
+    Note that this import uses different header names than the TRG Arts import. For example, `Address1` instead of `Address`, `State` instead of `StateCode`, `Zip` instead of `PostalCode`, and `Email` instead of `EmailAddress1`. Use the headers listed above.
 
 ## How It Works
 

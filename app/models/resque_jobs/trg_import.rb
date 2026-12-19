@@ -1,5 +1,9 @@
 require 'csv'
 class TrgImport
+  # Matched ignoring case and surrounding whitespace (ImportHeaders); all expected.
+  HEADERS = %w[FirstName LastName Prefix FullName Address City StateCode PostalCode Zip4 EmailAddress1
+               HomePhone].freeze
+
   @queue = :import
 
   def self.perform(filestore_id, production_id)
@@ -23,13 +27,8 @@ class TrgImport
     filestore.save
     CSV.foreach(filestore.path) do |row|
       if headers.nil?
-        _index = 0
-        headers = Hash[row.map do |header|
-          _index += 1
-          [header, _index]
-        end]
-        %w[FirstName LastName Prefix FullName Address City StateCode PostalCode Zip4 EmailAddress1
-           HomePhone].each do |t|
+        headers = ImportHeaders.positions(row, HEADERS)
+        HEADERS.each do |t|
           raise "Missing expected header #{t}" if headers[t].nil?
         end
         first_name_idx = headers['FirstName'] - 1
