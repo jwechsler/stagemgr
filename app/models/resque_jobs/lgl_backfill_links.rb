@@ -36,7 +36,7 @@
 # MATCH_MODE: REPLICATE_MODE limited to the given LGL ids (strings) and
 # link-only: a constituent is linked to an existing customer or reviewed, never
 # created (counted as :not_created). LglDonorImport enqueues it with the rows it
-# could not place. Without ids it does nothing: never a full scan. Every
+# could not place and the donors' spouses with no customer. Without ids it does nothing: never a full scan. Every
 # given id that LGL reports as an organisation is remembered in
 # Lgl::KnownOrganisations, so the next import leaves it out. Every given id
 # left without a customer (Lgl::UnplacedDonors::OUTCOMES: no email or street,

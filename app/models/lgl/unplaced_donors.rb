@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 module Lgl
-  # The donors LGL matching (LglBackfillLinks MATCH_MODE) could not give a
-  # Stagemgr customer, stored in Redis (shared by web and workers) as one JSON
-  # list with no expiry, for the LGL Sync page. Each real matching run replaces
-  # the list; a donor levels import with nothing to send to matching clears it.
+  # The donors, and donors' spouses, LGL matching (LglBackfillLinks
+  # MATCH_MODE) could not give a Stagemgr customer, stored in Redis (shared by
+  # web and workers) as one JSON list with no expiry, for the LGL Sync page.
+  # Each real matching run replaces the list; a donor levels import with
+  # nothing to send to matching clears it.
   #
   # Redis errors are logged and swallowed: the list then reads as empty, and
   # neither the job nor the page fails because of it.
@@ -17,7 +18,9 @@ module Lgl
       no_contact: 'No email or street address in LGL',
       no_name: 'No name in LGL',
       invalid_email: 'The email address in LGL is not valid',
-      not_created: "No customer has this donor's email and last name"
+      # Link-only matching found no customer: either LGL has no email (only a
+      # street address) or no customer has its email and last name.
+      not_created: 'No email in LGL that a customer with the same last name has'
     }.freeze
 
     Entry = Data.define(:lgl_id, :name, :outcome, :recorded_at) do
