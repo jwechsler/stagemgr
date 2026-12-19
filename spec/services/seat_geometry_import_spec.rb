@@ -68,6 +68,27 @@ RSpec.describe SeatGeometryImport do
       expect(geometry(seat('AA1'))).to eq(['AA', 1, 10, 20, 5, 6, nil])
     end
 
+    it 'reads headers whatever their case' do
+      result = import(<<~CSV).call
+        LOCATION,Row,Sequence,Origin-X,ORIGIN-Y,Width,Height,Feature,Zone
+        AA1,AA,1,10,20,5,6,wheelchair,B
+      CSV
+
+      expect(result.missing_headers).to be_empty
+      expect(result.imported_count).to eq(1)
+      expect(geometry(seat('AA1'))).to eq(['AA', 1, 10, 20, 5, 6, 'wheelchair'])
+      expect(seat('AA1').zone).to eq('B')
+    end
+
+    it 'does not report a required header given in a different case as missing' do
+      result = import(<<~CSV).check
+        location,ROW,origin-x,origin-y,Height,FEATURE,Sequence
+        AA1,AA,10,10,5,,1
+      CSV
+
+      expect(result.missing_headers).to contain_exactly('width')
+    end
+
     context 'when required headers are missing' do
       let(:existing) { FactoryBot.create(:seat, seat_map: seat_map, location: 'AA1', row: 'AA', seat_number: 1, origin_x: 1) }
       let(:importer) do
@@ -83,7 +104,7 @@ RSpec.describe SeatGeometryImport do
 
         expect(result.importable?).to be false
         expect(result.missing_headers).to contain_exactly('sequence', 'width')
-        expect(result.problem_message).to include('sequence', 'width')
+        expect(result.problem_message).to start_with('Missing required columns: sequence, width.')
       end
 
       it 'creates and changes no seats' do

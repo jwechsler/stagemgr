@@ -20,6 +20,17 @@ class ImportIssuesReport < SimpleReport
     end
   end
 
+  # True when the upload lacks a required header. The upload's notes then name
+  # every missing header and the import must stop before touching anything.
+  def self.refused_for_missing_headers?(filestore, known_headers, required)
+    missing = ImportHeaders.missing(ImportHeaders.from_file(filestore.path, known_headers), required)
+    return false if missing.empty?
+
+    filestore.notes = "Error: #{ImportHeaders.missing_message(missing)}"
+    filestore.save
+    true
+  end
+
   # Formats an exception into a single-line description suitable for the
   # per-row Error column. Includes the exception class so users can tell
   # validation failures from runtime/state-machine errors at a glance.
@@ -78,6 +89,14 @@ class ImportIssuesReport < SimpleReport
     cleaned = base.gsub(/[^A-Za-z0-9-]+/, '_').gsub(/\A_+|_+\z/, '')
     cleaned.presence || 'import'
   end
+
+  # Every header the bulk order/flex imports and imported_address read,
+  # matched through ImportHeaders.
+  BULK_ORDER_HEADERS = %w[
+    ExternalId Id ProductionCode PerformanceCode Seating NumberOfTickets TicketClass
+    FlexPassOffer Code FirstName MiddleName LastName FullName EmailAddress Phone
+    Address Address2 City State ZipCode Tag1 TagValue1 Tag2 TagValue2
+  ].freeze
 
   def self.new_address_tag(theater_id, address, tag_label, tag_value)
     sub_tag = AddressTag.new

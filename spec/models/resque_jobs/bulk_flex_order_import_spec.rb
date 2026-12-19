@@ -77,4 +77,28 @@ RSpec.describe BulkFlexOrderImport do
       expect { run(true) }.to change { confirmation_task_count }.by(1)
     end
   end
+
+  it 'reads headers whatever their case or surrounding spaces' do
+    csv = <<~CSV
+      flexpassoffer, FULLNAME ,emailaddress
+      #{offer.name},Casey Patron,patron@example.com
+    CSV
+    payment_type = FactoryBot.create(:cash_payment_type)
+
+    expect { described_class.perform(filestore_for(csv).id, theater.id, payment_type.id.to_s) }
+      .to change(FlexPassOrder, :count).by(1)
+    expect(FlexPassOrder.last.address.email).to eq('patron@example.com')
+  end
+
+  it 'refuses a file without FlexPassOffer before processing any row' do
+    file_store = filestore_for("FullName,EmailAddress\nCasey Patron,patron@example.com\n")
+    payment_type = FactoryBot.create(:cash_payment_type)
+
+    expect { described_class.perform(file_store.id, theater.id, payment_type.id.to_s) }
+      .not_to change(FlexPassOrder, :count)
+
+    expect(file_store.reload.notes).to eq('Error: Missing required column: FlexPassOffer')
+    expect(Address.where(email: 'patron@example.com')).to be_empty
+    expect(FileStore.where(worker: FileStore::REPORT)).to be_empty
+  end
 end
