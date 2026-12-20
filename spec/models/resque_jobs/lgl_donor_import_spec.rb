@@ -37,7 +37,8 @@ RSpec.describe LglDonorImport do
 
     expect(tiers(address)).to eq(%w[Gold Silver])
     expect(notes).to eq('Donor levels: 1 rows; updated 1, unchanged 0, cleared 0, matched by LGL ID 0, no id 0, ' \
-                        'organisations (not synced) 0, errors 0; sent 0 to LGL matching; cleared 0 absent customers')
+                        'organisations (not synced) 0, errors 0; sent 0 to LGL matching; ' \
+                        "spouses given their partner's level: updated 0, unchanged 0; cleared 0 absent customers")
   end
 
   it 'finds headers whatever their case, spacing or byte-order mark' do
@@ -299,8 +300,12 @@ RSpec.describe LglDonorImport do
     end
 
     describe 'sending unplaced rows to LGL matching' do
+      # A client whose listing has no spouses, so these examples take the
+      # normal (not failed) spouse pass.
+      let(:lgl_client) { instance_double(Lgl::Client, constituents_with_relationships: []) }
+
       before do
-        allow(Lgl).to receive(:enabled?).and_return(true)
+        allow(Lgl).to receive_messages(enabled?: true, client: lgl_client)
         allow(Resque).to receive(:enqueue)
         allow(Resque).to receive(:enqueue_in)
       end
@@ -311,6 +316,7 @@ RSpec.describe LglDonorImport do
         expect(Resque).to have_received(:enqueue)
           .with(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, %w[900050 900051]).once
         expect(notes).to include('sent 2 to LGL matching;')
+        expect(notes).not_to include('spouse levels not checked')
         expect(ActionMailer::Base.deliveries.last.body.encoded)
           .to include('Unlinked LGL constituents sent to LGL matching: 2')
       end
@@ -401,6 +407,130 @@ RSpec.describe LglDonorImport do
         expect(Rails.logger).to have_received(:error).with(/could not send 1 LGL ids to matching/)
       end
     end
+
+    describe "giving linked spouses the donor's level" do
+      let(:listing) { [] }
+      let(:lgl_client) { instance_double(Lgl::Client, constituents_with_relationships: listing) }
+
+      before do
+        allow(Lgl).to receive_messages(enabled?: true, client: lgl_client)
+        allow(Resque).to receive(:enqueue)
+        allow(Resque).to receive(:enqueue_in)
+      end
+
+      def constituent(id, spouse_id = nil, external: nil, is_org: false)
+        relationships = []
+        if spouse_id
+          relationships << { 'id' => 1, 'relationship_type_id' => 97, 'constituent_id' => id.to_i,
+                             'related_constituent_id' => spouse_id.to_i, 'name' => 'Spouse/Partner' }
+        end
+        listing << { 'id' => id.to_i, 'external_constituent_id' => external, 'is_org' => is_org,
+                     'relationships' => relationships }
+      end
+
+      it "gives a tagged spouse not in the file the donor's tiers and does not clear them as absent" do
+        donor = tag(FactoryBot.create(:address), '900050')
+        spouse = tag(FactoryBot.create(:address), '900051')
+        constituent('900050', '900051')
+        constituent('900051', '900050')
+
+        notes = run("#{donor.id},900050,Abe,Gold,Silver", head: lgl_header).notes
+
+        expect(tiers(spouse)).to eq(%w[Gold Silver])
+        expect(tiers(donor)).to eq(%w[Gold Silver])
+        expect(notes).to end_with("spouses given their partner's level: updated 1, unchanged 0; " \
+                                  'cleared 0 absent customers')
+      end
+
+      it 'leaves a spouse with their own row on their own tiers' do
+        donor = tag(FactoryBot.create(:address), '900050')
+        spouse = tag(FactoryBot.create(:address), '900051')
+        constituent('900050', '900051')
+        constituent('900051', '900050')
+
+        notes = run("#{donor.id},900050,Abe,Gold,Gold", "#{spouse.id},900051,Candice,Bronze,Bronze",
+                    head: lgl_header).notes
+
+        expect(tiers(donor)).to eq(%w[Gold Gold])
+        expect(tiers(spouse)).to eq(%w[Bronze Bronze])
+        expect(notes).to include("spouses given their partner's level: updated 0, unchanged 0;")
+      end
+
+      it 'clears the inherited tiers of a spouse whose donor is no longer in the file' do
+        other = FactoryBot.create(:address)
+        spouse = tag(FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Gold',
+                                                 donor_tier_for_current_fiscal_year: 'Silver'), '900051')
+        constituent('900050', '900051')
+
+        notes = run("#{other.id},,Ann,Gold,", head: lgl_header).notes
+
+        expect(tiers(spouse)).to eq([nil, nil])
+        expect(notes).to end_with('cleared 1 absent customers')
+      end
+
+      it 'sends a spouse with no customer to matching with the unplaced donor rows' do
+        donor = tag(FactoryBot.create(:address), '900050')
+        constituent('900050', '900051')
+        constituent('900051', '900050')
+
+        notes = run("#{donor.id},900050,Abe,Gold,", ',900060,Pat,Silver,', head: lgl_header).notes
+
+        expect(Resque).to have_received(:enqueue)
+          .with(LglBackfillLinks, LglBackfillLinks::MATCH_MODE, match_array(%w[900060 900051])).once
+        expect(notes).to include('sent 2 to LGL matching;')
+      end
+
+      it 'never creates a customer for a donor or spouse' do
+        donor = tag(FactoryBot.create(:address), '900050')
+        constituent('900050', '900051')
+        constituent('900051', '900050')
+        constituent('900060', '900061')
+
+        expect { run("#{donor.id},900050,Abe,Gold,", ',900060,Pat,Silver,', head: lgl_header) }
+          .not_to change(Address, :count)
+      end
+
+      it 'still completes but clears no absent customer when the spouse pass hits an LGL error' do
+        allow(lgl_client).to receive(:constituents_with_relationships).and_raise(Lgl::Error, 'rate limited')
+        allow(Rails.logger).to receive(:error)
+        donor = tag(FactoryBot.create(:address), '900050')
+        absent = FactoryBot.create(:address, donor_tier_for_current_fiscal_year: 'Bronze')
+
+        notes = run("#{donor.id},900050,Abe,Gold,Silver", head: lgl_header).notes
+
+        expect(tiers(donor)).to eq(%w[Gold Silver])
+        expect(tiers(absent)).to eq([nil, 'Bronze'])
+        expect(notes).to end_with('sent 0 to LGL matching; ' \
+                                  'spouse levels not checked: LGL error; absent customers were not cleared')
+        body = ActionMailer::Base.deliveries.last.body.encoded
+        expect(body).to include('Spouse levels not checked: LGL error; absent customers were not cleared')
+        expect(body).not_to include('Customers cleared because they were not in the file')
+      end
+
+      it 'counts spouses in the completion email' do
+        donor = tag(FactoryBot.create(:address), '900050')
+        tag(FactoryBot.create(:address), '900051')
+        constituent('900050', '900051')
+
+        run("#{donor.id},900050,Abe,Gold,Silver", head: lgl_header)
+
+        expect(ActionMailer::Base.deliveries.last.body.encoded)
+          .to include("Spouses given their partner's donor level: 1")
+      end
+    end
+
+    it 'skips the spouse pass and clears absent customers as before when LGL is disabled' do
+      allow(Lgl).to receive(:client)
+      donor = tag(FactoryBot.create(:address), '900050')
+      absent = tag(FactoryBot.create(:address, donor_tier_for_current_fiscal_year: 'Bronze'), '900051')
+
+      notes = run("#{donor.id},900050,Abe,Gold,Silver", head: lgl_header).notes
+
+      expect(Lgl).not_to have_received(:client)
+      expect(tiers(absent)).to eq([nil, nil])
+      expect(notes).to end_with("spouses given their partner's level: updated 0, unchanged 0; " \
+                                'cleared 1 absent customers')
+    end
   end
 
   describe 'completion email' do
@@ -429,6 +559,27 @@ RSpec.describe LglDonorImport do
 
       expect(last_mail.attachments).to be_empty
       expect(last_mail.body.encoded).to include('No rows had errors', 'Update errors: 0')
+    end
+
+    it 'sends nothing when every row was unchanged and nothing else happened' do
+      address = FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Gold')
+
+      expect { run("#{address.id},Ann,Gold,") }.not_to(change { ActionMailer::Base.deliveries.size })
+    end
+
+    it 'emails when the only news is a customer cleared for being absent from the file' do
+      present = FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Gold')
+      FactoryBot.create(:address, donor_tier_for_last_fiscal_year: 'Silver')
+
+      expect { run("#{present.id},Ann,Gold,") }.to change { ActionMailer::Base.deliveries.size }.by(1)
+      expect(last_mail.body.encoded).to include('Customers cleared because they were not in the file: 1')
+    end
+
+    it 'counts unchanged spouses as no news and a newly levelled spouse as news' do
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouse_unchanged: 4))).to be false
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouse_updated: 1))).to be true
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 8, in_review: 1))).to be true
+      expect(described_class.worth_reporting?(Hash.new(0).merge(rows: 9, unchanged: 9, spouses_not_checked: 1))).to be true
     end
 
     it 'sends nothing and does not raise when the upload has no user' do

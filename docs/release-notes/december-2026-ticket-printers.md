@@ -61,6 +61,16 @@ Also: **organisations in LGL are no longer synced at all.** Foundations don't bu
 
 ————————
 
+## Donor levels follow spouses
+
+**Before:** a donor level lived on one customer record. If the gift was in one partner's name and the other partner made the reservation, the house report showed an ordinary patron and we greeted them like one.
+
+**Now:** when two people are linked as Spouse/Partner in LGL, the nightly import gives the donor's level to the partner's customer record too. It has to be a real link between two LGL records; a spouse who is only a name typed on the donor's record doesn't count, because there's nobody to give the level to. If both partners are donors in their own right, each keeps their own level. A partner with no customer record shows up on the **Donors with no customer** list like anyone else.
+
+And the email itself got quieter. "Donor levels import complete" now only arrives when the import actually did or found something. A night where every row was unchanged sends nothing, which should be most nights.
+
+————————
+
 ## Imports stop caring how you capitalize
 
 **Before:** I uploaded the designer comps for Dead Outlaw previews as a bulk order: five performances, seventeen seats each. Every row came back "Seats do not match tickets in order (17 required)". Seventeen seats listed, seventeen required. The column was headed `seating` instead of `Seating`, so the importer never saw a single seat.

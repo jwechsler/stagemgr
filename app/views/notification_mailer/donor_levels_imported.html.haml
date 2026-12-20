@@ -14,7 +14,12 @@
   %li
     Unlinked LGL constituents sent to LGL matching: #{@counts[:sent_to_matching]}
     (their tiers load on the next import once linked)
-  %li Customers cleared because they were not in the file: #{@counts[:cleared_absent]}
+  %li Spouses given their partner's donor level: #{@counts[:spouse_updated]}
+  %li Spouses unchanged: #{@counts[:spouse_unchanged]}
+  - if LglDonorImport.spouses_not_checked?(@counts)
+    %li Spouse levels not checked: LGL error; absent customers were not cleared
+  - else
+    %li Customers cleared because they were not in the file: #{@counts[:cleared_absent]}
 %p
   - if @result_file
     The attached file
