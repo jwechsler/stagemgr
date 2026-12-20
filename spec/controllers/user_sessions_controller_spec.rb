@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-# UserSessionsController#destroy is the representative caller of
+# UserSessionsController#destroy is one caller of
 # ApplicationController#redirect_back_or_default, which redirects to
 # session[:return_to] (stored by #require_login as a path) or the default.
 RSpec.describe UserSessionsController, type: :controller do
