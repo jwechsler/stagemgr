@@ -66,7 +66,8 @@ When no production is selected:
 - Contact records are updated with corrected addresses
 - If a production is selected, contacts are marked as attendees for reporting and marketing
 - No ticket orders or financial records are created
-- If a fatal error halts the import, the imports page status note records the failure (this importer does not produce a per-row result file — see [Result File](imports-overview.md#result-file) for the importers that do)
+- Each row is imported on its own: a row that cannot be processed is rolled back and the rest still import
+- A result file (`trg_import_results_<your-file-name>.csv`) listing every row, with an `Error` column populated for any that failed, is emailed to you when one or more rows could not be processed. See [Result File](imports-overview.md#result-file)
 
 ## Example CSV
 

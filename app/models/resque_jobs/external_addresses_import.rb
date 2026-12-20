@@ -37,6 +37,11 @@ require 'csv'
 # the matched or created record retagged to the row's (new) External ID.
 
 class ExternalAddressesImport
+  # Matched ignoring case and surrounding whitespace (ImportHeaders); all required.
+  HEADERS = %w[ExternalId FirstName MiddleName LastName FullName FirstName2 MiddleName2 LastName2
+               FullName2 EmailAddress1 EmailAddress2 Phone Address Address2 City StateCode
+               PostalCode Tag1 TagValue1 Tag2 TagValue2].freeze
+
   @queue = :import
 
   def self.perform(filestore_id, theater_id, refresh_external_ids = false)
@@ -71,48 +76,9 @@ class ExternalAddressesImport
     external_address_ids = external_id_lookup(theater_id, refresh_external_ids)
     CSV.foreach(filestore.path) do |row|
       if headers.nil?
-        _index = 0
-        headers = Hash[row.map do |header|
-          _index += 1
-          [header, _index]
-        end]
-        headers.keys.each do |key|
-          encoding_options = {
-            invalid: :replace, # Replace invalid byte sequences
-            undef: :replace, # Replace anything not defined in ASCII
-            replace: '', # Use a blank for those replacements
-            universal_newline: true # Always break lines with \n
-          }
-          # Keyword splat required: under Ruby 3 a positional options hash is
-          # treated as a source encoding and raises TypeError, which the
-          # blanket rescue below turned into a silent no-op import.
-          stripped_key = key.encode(Encoding.find('ASCII'), **encoding_options)
-          headers[stripped_key] = headers.delete(key)
-        end
-
-        %w[ExternalId
-           FirstName
-           MiddleName
-           LastName
-           FullName
-           FirstName2
-           MiddleName2
-           LastName2
-           FullName2
-           EmailAddress1
-           EmailAddress2
-           Phone
-           Address
-           Address2
-           City
-           StateCode
-           PostalCode
-           Tag1
-           TagValue1
-           Tag2
-           TagValue2].each do |t|
-          raise "Missing required header #{t}" if headers[t].nil?
-        end
+        headers = ImportHeaders.positions(row, HEADERS)
+        missing = ImportHeaders.missing(headers.keys, HEADERS)
+        raise ImportHeaders.missing_message(missing) if missing.any?
 
         external_id_idx = headers['ExternalId'] - 1
         first_name_idx = headers['FirstName'] - 1

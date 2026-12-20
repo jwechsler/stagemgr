@@ -45,7 +45,7 @@ See [Background Jobs](../advanced/background-jobs.md) for more about how backgro
 
 ### Result File
 
-Every import that supports per-row error reporting (Bulk Orders, Flex Pass Orders, Donor Levels) produces a **result file** when it finishes. The result file mirrors your original upload row-for-row and adds a single `Error` column:
+Every import that supports per-row error reporting (Bulk Orders, Flex Pass Orders, Donor Levels, TRG Arts, Mailing List Signup Cards) produces a **result file** when it finishes. The result file mirrors your original upload row-for-row and adds a single `Error` column:
 
 - Successful rows have a blank `Error` cell.
 - Failed rows have a description of what went wrong (for example, `ActiveRecord::RecordInvalid: Validation failed: There are only 0 reservations remaining for the 2026-05-08 performance at 07:00pm.`).
@@ -57,6 +57,8 @@ The result file is named after your upload, with a prefix that identifies the im
 | Bulk Orders | `order_import_results_<your-file-name>.csv` |
 | Flex Pass Orders | `flex_pass_import_results_<your-file-name>.csv` |
 | Donor Levels | `donor_import_results_<your-file-name>.csv` |
+| TRG Arts | `trg_import_results_<your-file-name>.csv` |
+| Mailing List Signup Cards | `mailing_card_import_results_<your-file-name>.csv` |
 
 The `<your-file-name>` portion is your original upload's name with the extension stripped and any spaces, parentheses, ampersands, or other special characters collapsed to a single underscore. Two users (or repeated runs) uploading the same filename produce separate result files — nothing is overwritten.
 
@@ -89,8 +91,8 @@ All import files must meet these requirements:
 
 ### Preparing Your CSV
 
-1. **Use the exact header names** listed in each import type's documentation. Headers are case-sensitive.
-2. **Include all required headers** even if some cells are empty. The import checks for the presence of the header row.
+1. **Use the header names** listed in each import type's documentation. Capitals and spaces around a header do not matter (`seating` works as `Seating`), but the spelling and any spaces inside the name must match. If a file has the same header twice, the first column is used.
+2. **Include all required headers** even if some cells are empty. A file missing a required header is refused before anything is imported, and the Imports page shows `Error: Missing required column…` naming every missing column.
 3. **Save as CSV** from Excel or Google Sheets using "Save As" or "Download as" CSV format.
 4. **Remove formatting** -- CSV files should not contain merged cells, formulas, or special formatting.
 

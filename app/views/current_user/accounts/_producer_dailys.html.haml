@@ -12,7 +12,7 @@
             %th Production
             %th Total Tickets
             %th Total Comps
-            %th Net $
+            %th.text-center Net $
         %tbody
           - last_index = 0
           - rate_of_sales.each_with_index do |rate_of_sale, index|
@@ -23,7 +23,7 @@
               %td= rate_of_sale.production.name
               %td= rate_of_sale.total_single_tickets
               %td= rate_of_sale.total_complimentary_tickets
-              %td= number_to_currency(rate_of_sale.gross_sales-rate_of_sale.processing_fees)
+              %td.text-right= number_to_currency(rate_of_sale.gross_sales-rate_of_sale.processing_fees)
         %tfoot
           - theater_sales_data.select{|t| current_user.is_theater_user? ? true : t[:producing]}.each_with_index do |theater_sales_data, index|
             %tr{ class: ((index+last_index).even? ? 'even' : 'odd') }
@@ -32,6 +32,26 @@
               %td
               %td= theater_sales_data[:total_tickets]
               %td= theater_sales_data[:total_comps]
-              %td= number_to_currency(theater_sales_data[:total_gross_sales]-theater_sales_data[:total_processing_fee])
+              - theater_net = theater_sales_data[:total_gross_sales] - theater_sales_data[:total_processing_fee]
+              %td.text-right= number_to_currency(theater_net)
     .cell.small-12.medium-4
       = column_chart weekly_sales_data, xtitle: "Week of", ytitle: "Net Sales"
+      - if net_to_date.present?
+        %h6 Net Sales to Date
+        %table
+          %thead
+            %tr
+              %th Production
+              %th.text-center Net $
+          %tbody
+            - net_to_date.each do |row|
+              %tr
+                %td= row[:production].name
+                %td.text-right= number_to_currency(row[:net])
+          - if net_to_date.size > 1
+            %tfoot
+              %tr
+                %td Total
+                %td.text-right= number_to_currency(net_to_date.sum { |row| row[:net] })
+        %p.help-text
+          Through #{net_to_date.pluck(:through).max.to_formatted_s(:numeric_date)}
