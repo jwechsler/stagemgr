@@ -40,22 +40,26 @@
            text: 'Fulfill Selected',
            action: function(e, dt, node, config) {
              var ids = $.map(dt.rows({selected:true}).data(), function(r) { return r.order_id });
-             $.ajax({
-               url: '#{fulfill_selected_admin_orders_path}',
-               dataType: 'json',
-               data: {ids: ids},
-               type: "POST",
-               success: function(data) {
-                 var skipped = $.grep(Object.values(data), function(r) { return r.skipped === 'digital'; }).length;
-                 var notice = $('#fulfill-selected-notice');
-                 if (skipped > 0) {
-                   notice.text(skipped + ' digital ticket order(s) skipped; ' +
-                               'they are fulfilled by scanning at the door.').removeClass('hide');
-                 } else {
-                   notice.addClass('hide').text('');
+             // Asked first so a stray click does not send tickets to the printer.
+             revealConfirm('Fulfill selected orders?', { confirmText: 'Fulfill' }).then(function(confirmed) {
+               if (!confirmed) { return; }
+               $.ajax({
+                 url: '#{fulfill_selected_admin_orders_path}',
+                 dataType: 'json',
+                 data: {ids: ids},
+                 type: "POST",
+                 success: function(data) {
+                   var skipped = $.grep(Object.values(data), function(r) { return r.skipped === 'digital'; }).length;
+                   var notice = $('#fulfill-selected-notice');
+                   if (skipped > 0) {
+                     notice.text(skipped + ' digital ticket order(s) skipped; ' +
+                                 'they are fulfilled by scanning at the door.').removeClass('hide');
+                   } else {
+                     notice.addClass('hide').text('');
+                   }
+                   dt.draw();
                  }
-                 dt.draw();
-               }
+               });
              });
            }
          }
