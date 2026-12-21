@@ -4365,7 +4365,8 @@
 <li>Contact records are updated with corrected addresses</li>
 <li>If a production is selected, contacts are marked as attendees for reporting and marketing</li>
 <li>No ticket orders or financial records are created</li>
-<li>If a fatal error halts the import, the imports page status note records the failure (this importer does not produce a per-row result file — see <a href="../imports-overview/#result-file">Result File</a> for the importers that do)</li>
+<li>Each row is imported on its own: a row that cannot be processed is rolled back and the rest still import</li>
+<li>A result file (<code>trg_import_results_&lt;your-file-name&gt;.csv</code>) listing every row, with an <code>Error</code> column populated for any that failed, is emailed to you when one or more rows could not be processed. See <a href="../imports-overview/#result-file">Result File</a></li>
 </ul>
 <h2 id="example-csv">Example CSV<a class="headerlink" href="#example-csv" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>FirstName,LastName,Prefix,FullName,Address,City,StateCode,PostalCode,Zip4,EmailAddress1,HomePhone

@@ -602,6 +602,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ticket-printer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ticket Printer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#visit-information-patrons-receive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4204,7 +4215,7 @@
 <p class="admonition-title">Required Role</p>
 <p><strong>Administrator</strong> or <strong>Box Office</strong> can create and edit venues.</p>
 </div>
-<p><strong>Navigation:</strong> Options &gt; Venues</p>
+<p><strong>Navigation:</strong> Options &gt; Building &gt; Venues</p>
 <h2 id="what-is-a-venue">What Is a Venue?<a class="headerlink" href="#what-is-a-venue" title="Permanent link">&para;</a></h2>
 <p>A <strong>venue</strong> is a physical performance space -- a specific room or stage where performances take place. Unlike theaters (which represent companies), venues represent the actual spaces. Examples:</p>
 <ul>
@@ -4217,7 +4228,7 @@
 <h2 id="creating-a-venue">Creating a Venue<a class="headerlink" href="#creating-a-venue" title="Permanent link">&para;</a></h2>
 <p><img alt="The venues list showing all available performance spaces" src="../../assets/images/screenshots/setup-venues-list.png" /></p>
 <ol>
-<li>Go to <strong>Options &gt; Venues</strong></li>
+<li>Go to <strong>Options &gt; Building &gt; Venues</strong></li>
 <li>Click <strong>New Venue</strong></li>
 <li>Fill in the fields:</li>
 </ol>
@@ -4238,18 +4249,28 @@
 <tr>
 <td><strong>Location</strong></td>
 <td>Yes</td>
-<td>The building the venue is in. Create the location first under <strong>Options &gt; Locations</strong> if it is not listed.</td>
+<td>The building the venue is in. Create the location first under <strong>Options &gt; Building &gt; Locations</strong> if it is not listed.</td>
 </tr>
 <tr>
 <td><strong>Ordinal Sort</strong></td>
 <td>Yes</td>
 <td>A number controlling the display order of venues in dropdown menus and lists. Lower numbers appear first.</td>
 </tr>
+<tr>
+<td><strong>Ticket printer</strong></td>
+<td>No</td>
+<td>The box office whose printer prints this venue's tickets. See <a href="#ticket-printer">Ticket Printer</a>.</td>
+</tr>
 </tbody>
 </table>
 <ol>
 <li>Click <strong>Create Venue</strong></li>
 </ol>
+<h2 id="ticket-printer">Ticket Printer<a class="headerlink" href="#ticket-printer" title="Permanent link">&para;</a></h2>
+<p>A venue's <strong>Ticket printer</strong> chooses the box office its tickets print at: a place with a machine running the ticket printing service. Orders for shows in the venue print there, whether from the batch print, <strong>Fulfill selected</strong> or one order at a time. <strong>Default printer</strong> (the setting when none is chosen) uses the main ticket printer.</p>
+<p>The setting belongs to the venue, not its location, so two venues in one building can print at different box offices.</p>
+<p>The list offers <strong>Default printer</strong>, every printer named in the ticket printing setup, and <strong>CSV list (no printing)</strong>. A printer the setup does not name here is listed as "(not configured here — prints to the default)": its tickets print on the default printer, and the setting is kept when you save. The venue page shows the ticket printer under the location, and the Venues list shows it in the <strong>Printer</strong> column.</p>
+<p><strong>CSV list (no printing)</strong> is for a venue that works from a list instead of printed tickets, such as a check-in list at the door. Nothing ever prints for it: Print Tickets queues the list of its reservations, and staff mark each order fulfilled by hand from the order page. See <a href="../../house-management/printing-tickets/#venues-set-to-csv-list">Venues set to CSV list</a>. Choose it deliberately; a printer that is only down for a while does not need it, since <strong>Download</strong> on the Print Tickets report gives the same list for any printer.</p>
 <h2 id="visit-information-patrons-receive">Visit Information Patrons Receive<a class="headerlink" href="#visit-information-patrons-receive" title="Permanent link">&para;</a></h2>
 <p>A venue's page lists, in order, the <a href="../locations/#visit-information-blocks">visit information blocks</a> its patrons receive in their confirmation and reminder emails: the blocks of its location that apply to all venues there, plus any limited to this venue. The blocks are edited on the location page; follow <strong>Edit these on the location page</strong>.</p>
 <p>Above the list, <strong>Digital tickets</strong> reads <strong>offered</strong> (with a link to the digital ticket block that applies) or <strong>not offered</strong>. A <a href="../locations/#the-non-digital-ticket-block">non-digital ticket block</a> that applies to the venue is listed as "(Non-digital ticket: shown only with box office pickup orders)". See <a href="../../house-management/digital-tickets/">Digital Tickets</a>.</p>
@@ -4258,7 +4279,7 @@
 <p>A venue without any seat maps can still host general admission productions -- the production's capacity is set manually in that case.</p>
 <p>See <a href="../seat-maps/">Seat Maps</a> for instructions on creating seat maps.</p>
 <h2 id="editing-and-deleting-venues">Editing and Deleting Venues<a class="headerlink" href="#editing-and-deleting-venues" title="Permanent link">&para;</a></h2>
-<p>From the <strong>Options &gt; Venues</strong> list, use the <strong>Edit</strong> link to modify a venue's name, location or sort order. Use <strong>Destroy</strong> to remove a venue.</p>
+<p>From the <strong>Options &gt; Building &gt; Venues</strong> list, use the <strong>Edit</strong> link to modify a venue's name, location, sort order or ticket printer. Use <strong>Destroy</strong> to remove a venue.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Deleting a venue will fail if any productions are currently assigned to it. Reassign or delete those productions first.</p>

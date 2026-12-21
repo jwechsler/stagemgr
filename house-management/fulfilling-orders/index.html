@@ -2421,6 +2421,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Fulfilling Individual Orders">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fulfill-without-printing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fulfill without printing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4301,6 +4318,9 @@
 <li>The order status changes to <strong>Fulfilled</strong> immediately.</li>
 </ol>
 <p>This is the typical workflow when a patron arrives at will-call and presents their name or confirmation number.</p>
+<h3 id="fulfill-without-printing">Fulfill without printing<a class="headerlink" href="#fulfill-without-printing" title="Permanent link">&para;</a></h3>
+<p>On a ticket order's page, <strong>Fulfill Order</strong> sends the tickets to the venue's printer, and the order becomes Fulfilled once the printer accepts them. Next to it, <strong>Fulfill without printing</strong> marks the order Fulfilled straight away and sends nothing to the printer. It asks you to confirm first.</p>
+<p>Use it when you hand over tickets without the printer: the printer is down and you are working from the <strong>Download</strong> list of <a href="../printing-tickets/#getting-the-list-as-a-file">Printing Tickets</a>, or the venue is set to the <a href="../printing-tickets/#venues-set-to-csv-list">CSV list</a>. It works at any venue, for Processed and Unclaimed orders. Like <strong>Fulfill Order</strong>, it is not offered on a <a href="../digital-tickets/">digital ticket</a> order.</p>
 <hr />
 <h2 id="batch-fulfillment-fulfill_selected">Batch Fulfillment (fulfill_selected)<a class="headerlink" href="#batch-fulfillment-fulfill_selected" title="Permanent link">&para;</a></h2>
 <p>For efficiency during busy check-in periods, you can fulfill multiple orders at once:</p>
@@ -4308,6 +4328,7 @@
 <li>Navigate to the orders list for the performance.</li>
 <li>Select the checkbox next to each order you want to fulfill.</li>
 <li>Click <strong>Fulfill Selected</strong>.</li>
+<li>It asks <strong>Fulfill selected orders?</strong> Click <strong>Fulfill</strong> to go ahead, or <strong>Cancel</strong> to leave the orders as they are.</li>
 <li>All selected orders transition from Processed to Fulfilled.</li>
 </ol>
 <table>

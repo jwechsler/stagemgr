@@ -4336,7 +4336,7 @@ Season Seating show.</p>
 </ul>
 <p>See <a href="../../advanced/background-jobs/">Background Jobs</a> for more about how background processing works in Stagemgr.</p>
 <h3 id="result-file">Result File<a class="headerlink" href="#result-file" title="Permanent link">&para;</a></h3>
-<p>Every import that supports per-row error reporting (Bulk Orders, Flex Pass Orders, Donor Levels) produces a <strong>result file</strong> when it finishes. The result file mirrors your original upload row-for-row and adds a single <code>Error</code> column:</p>
+<p>Every import that supports per-row error reporting (Bulk Orders, Flex Pass Orders, Donor Levels, TRG Arts, Mailing List Signup Cards) produces a <strong>result file</strong> when it finishes. The result file mirrors your original upload row-for-row and adds a single <code>Error</code> column:</p>
 <ul>
 <li>Successful rows have a blank <code>Error</code> cell.</li>
 <li>Failed rows have a description of what went wrong (for example, <code>ActiveRecord::RecordInvalid: Validation failed: There are only 0 reservations remaining for the 2026-05-08 performance at 07:00pm.</code>).</li>
@@ -4361,6 +4361,14 @@ Season Seating show.</p>
 <tr>
 <td>Donor Levels</td>
 <td><code>donor_import_results_&lt;your-file-name&gt;.csv</code></td>
+</tr>
+<tr>
+<td>TRG Arts</td>
+<td><code>trg_import_results_&lt;your-file-name&gt;.csv</code></td>
+</tr>
+<tr>
+<td>Mailing List Signup Cards</td>
+<td><code>mailing_card_import_results_&lt;your-file-name&gt;.csv</code></td>
 </tr>
 </tbody>
 </table>
@@ -4409,8 +4417,8 @@ Season Seating show.</p>
 </table>
 <h3 id="preparing-your-csv">Preparing Your CSV<a class="headerlink" href="#preparing-your-csv" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Use the exact header names</strong> listed in each import type's documentation. Headers are case-sensitive.</li>
-<li><strong>Include all required headers</strong> even if some cells are empty. The import checks for the presence of the header row.</li>
+<li><strong>Use the header names</strong> listed in each import type's documentation. Capitals and spaces around a header do not matter (<code>seating</code> works as <code>Seating</code>), but the spelling and any spaces inside the name must match. If a file has the same header twice, the first column is used.</li>
+<li><strong>Include all required headers</strong> even if some cells are empty. A file missing a required header is refused before anything is imported, and the Imports page shows <code>Error: Missing required column…</code> naming every missing column.</li>
 <li><strong>Save as CSV</strong> from Excel or Google Sheets using "Save As" or "Download as" CSV format.</li>
 <li><strong>Remove formatting</strong> -- CSV files should not contain merged cells, formulas, or special formatting.</li>
 </ol>

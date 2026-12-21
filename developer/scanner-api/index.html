@@ -4384,10 +4384,14 @@ included; the app sends every later request under it.</p>
 <p><code>201 Created</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">&quot;device_token&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;EXAMPLE-device-token-not-a-real-one-000000&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Lobby phone 1&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Lobby phone 1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;venue&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">&quot;server_time&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-12T18:02:11-06:00&quot;</span>
 <span class="p">}</span>
 </code></pre></div>
+<p><code>device.venue</code> is the name of the one venue the device is assigned to, or
+<code>null</code> when it admits tickets for every venue. A device with a venue admits
+only tickets for productions at that venue, and its door list holds only that
+venue's performances.</p>
 <p>A code that is unknown, already used, expired, or belongs to a revoked device
 gets <code>422</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">&quot;error&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pairing_failed&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;This pairing code is not valid. Ask an administrator for a new one.&quot;</span><span class="w"> </span><span class="p">}</span>
@@ -4395,7 +4399,7 @@ gets <code>422</code>:</p>
 <h2 id="get-status">GET /status<a class="headerlink" href="#get-status" title="Permanent link">&para;</a></h2>
 <p><code>200</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Lobby phone 1&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Lobby phone 1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;venue&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">&quot;server_time&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-12T18:02:40-06:00&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;api_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;pretend_time&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
@@ -4464,7 +4468,7 @@ usher needs the body. Only a malformed request is an error.</p>
 <tr>
 <td><code>wrong_performance</code></td>
 <td>Ticket is for another performance</td>
-<td>A digital, Processed order with <code>scanned_at</code> more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time.</td>
+<td>A valid order whose production is at a venue the device is not assigned to (see <code>device.venue</code>), checked before every outcome below except <code>not_valid</code>; or a digital, Processed order with <code>scanned_at</code> more than 90 minutes from the performance's start: another day, or another performance the same day. The message ends with the ticket's own performance date and time; when the device has a venue and the ticket's venue is a different one, the message is <code>Ticket is for another venue:</code> followed by that venue's name, date and time.</td>
 </tr>
 <tr>
 <td><code>see_box_office</code></td>
@@ -4508,6 +4512,20 @@ seat-holding tickets:</p>
 <span class="w">  </span><span class="nt">&quot;ticket_count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;production&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Sample Production&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;performance_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-13T19:30:00-06:00&quot;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A device assigned to one venue scanning a ticket for another venue gets
+<code>wrong_performance</code> with the ticket's venue named. The order is left
+unchanged:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;result&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wrong_performance&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ticket is for another venue: Studio Two, 12/12/2026 at 8:00PM&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;order_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4823</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;holder_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Pat Example&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;seating&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;general&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;ticket_count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;production&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Another Sample Production&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;performance_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-12T20:00:00-06:00&quot;</span>
 <span class="p">}</span>
 </code></pre></div>
 <p><code>seating</code> is <code>"reserved"</code> or <code>"general"</code>. <code>holder_name</code> is the order's
@@ -4619,7 +4637,10 @@ the phone apply the same 90-minute rule as a live scan. <code>200</code>:</p>
 <span class="p">}</span>
 </code></pre></div>
 <ul>
-<li><code>performances</code> lists today's active performances.</li>
+<li><code>performances</code> lists today's active performances. For a device assigned to
+  a venue, the top level carries <code>"venue": "&lt;venue name&gt;"</code> and <code>performances</code>
+  and <code>tickets</code> hold only that venue's performances and their orders; for a
+  device with no venue the <code>venue</code> key is absent and every venue is listed.</li>
 <li><code>tickets</code> lists every order on those performances that has ever been issued
   a ticket token, including orders since switched to pickup. A general
   admission entry has <code>ticket_count</code> in place of <code>seats</code>. A ticket's

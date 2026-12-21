@@ -2631,6 +2631,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#choosing-a-venue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing a Venue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#editing-a-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editing a Device
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pair-again" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4391,7 +4413,7 @@
 <h1 id="digital-tickets">Digital Tickets<a class="headerlink" href="#digital-tickets" title="Permanent link">&para;</a></h1>
 <div class="admonition info">
 <p class="admonition-title">Role: Box Office Staff, House Managers, Administrators</p>
-<p>Box office staff choose how an order's tickets are delivered and handle digital orders at the window. Administrators turn digital tickets on for a venue and manage the scanner devices ushers use at the door.</p>
+<p>Box office staff choose how an order's tickets are delivered, handle digital orders at the window and manage the scanner devices ushers use at the door. Administrators turn digital tickets on for a venue.</p>
 </div>
 <p>A <strong>digital ticket</strong> is a QR code emailed to the patron in place of tickets held at the box office. At the door, an usher scans the code with a paired phone running the Stagemgr Scan app, and the scan marks the order <strong>Fulfilled</strong>. Nothing is printed for a digital order, and the box office cannot fulfill one; only a door scan does.</p>
 <p>Digital tickets are per order: one code admits the whole order.</p>
@@ -4403,7 +4425,7 @@
 <h2 id="turning-digital-tickets-on-for-a-venue">Turning Digital Tickets On for a Venue<a class="headerlink" href="#turning-digital-tickets-on-for-a-venue" title="Permanent link">&para;</a></h2>
 <p>A venue offers digital tickets when a <strong>Digital ticket</strong> visit block applies to it. There is no separate switch.</p>
 <ol>
-<li>Go to <strong>Options &gt; Locations</strong> and open the location the venue belongs to.</li>
+<li>Go to <strong>Options &gt; Building &gt; Locations</strong> and open the location the venue belongs to.</li>
 <li>Click <strong>Add block</strong>.</li>
 <li>Choose the kind <strong>Digital ticket</strong>, give it a title (for example "Your digital ticket") and write the text patrons see above their code, such as "Show this code on your phone at the door."</li>
 <li>Under <strong>Applies to</strong>, choose <strong>All venues at</strong> the location, or <strong>Only</strong> the venues that should offer digital tickets.</li>
@@ -4481,8 +4503,8 @@
 <td>Skips it. A notice says how many digital ticket orders were skipped; "they are fulfilled by scanning at the door." Other selected orders are fulfilled as usual.</td>
 </tr>
 <tr>
-<td><strong>Print Tickets</strong> on the Reports page, and the ticket labels download</td>
-<td>Leaves it out. Digital orders are fulfilled by scanning at the door.</td>
+<td><strong>Print Tickets</strong> on the Reports page</td>
+<td><strong>Print</strong> leaves it out; digital orders are fulfilled by scanning at the door. <strong>Download</strong> lists it, with a check mark under <strong>Digital Ticket</strong>.</td>
 </tr>
 <tr>
 <td><strong>Fulfill Order</strong> on the order page</td>
@@ -4504,25 +4526,31 @@
 <hr />
 <h2 id="scanner-devices">Scanner Devices<a class="headerlink" href="#scanner-devices" title="Permanent link">&para;</a></h2>
 <div class="admonition info">
-<p class="admonition-title">Administrators only</p>
-<p>Only administrators can see the scanner devices page and add, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.</p>
+<p class="admonition-title">Box office staff and administrators</p>
+<p>Box office staff and administrators can see the scanner devices page and add, edit, pair or revoke devices. Ushers need no Stagemgr login: the paired phone is the credential.</p>
 </div>
-<p><strong>Navigation:</strong> Options &gt; Scanner devices</p>
-<p>A scanner device is one usher's phone. The list shows each device's <strong>Name</strong>, <strong>State</strong> (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was <strong>Last seen</strong>, and its <strong>Scans today</strong>.</p>
+<p><strong>Navigation:</strong> Options &gt; Building &gt; Scanner devices</p>
+<p>A scanner device is one usher's phone. The list shows each device's <strong>Name</strong>, its <strong>Venue</strong> (or All venues), <strong>State</strong> (Paired, Awaiting pairing until a time, Not paired, or Revoked), when it was <strong>Last seen</strong>, and its <strong>Scans today</strong>.</p>
 <p><img alt="Scanner devices list with Name, State, Last seen and Scans today columns, Pair again and Revoke buttons on each row, and the Add device button" src="../../assets/images/screenshots/digital-tickets-scanner-devices.png" /></p>
 <h3 id="adding-and-pairing-a-device">Adding and Pairing a Device<a class="headerlink" href="#adding-and-pairing-a-device" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Click <strong>Add device</strong>.</li>
-<li>Enter a <strong>Name</strong> that tells the phones apart, for example "Lobby phone 1", and click <strong>Add device</strong>.</li>
+<li>Enter a <strong>Name</strong> that tells the phones apart, for example "Lobby phone 1".</li>
+<li>Choose a <strong>Venue</strong> for a phone that works one room's door, for example "Studio Two". Leave it on <strong>All venues</strong> for a phone that covers every room. Click <strong>Add device</strong>.</li>
 <li>The pairing page shows a QR code. Open Stagemgr Scan on the phone and scan it.</li>
 </ol>
 <p>The pairing code works once and expires 15 minutes after it is shown; the page gives the expiry time. It is shown only once: reloading the page does not show it again. If it expires or the page is closed first, use <strong>Pair again</strong>.</p>
+<h3 id="choosing-a-venue">Choosing a Venue<a class="headerlink" href="#choosing-a-venue" title="Permanent link">&para;</a></h3>
+<p>A device assigned to a venue admits tickets for that venue only. A ticket for another venue gets <strong>Wrong performance</strong>, and the phone names the ticket's venue, date and time, so the usher can send the patron to the right door. A device on <strong>All venues</strong> admits tickets for every venue.</p>
+<p>For offline scanning, a phone keeps a list of the day's tickets. A device assigned to a venue holds only that venue's tickets; a device on All venues holds every venue's.</p>
+<h3 id="editing-a-device">Editing a Device<a class="headerlink" href="#editing-a-device" title="Permanent link">&para;</a></h3>
+<p>Click <strong>Edit</strong> on a device's row or its page to change its <strong>Name</strong> or <strong>Venue</strong>, then click <strong>Save device</strong>. The phone stays paired: there is no new pairing code to scan. It picks up a changed venue the next time it refreshes its list. A revoked device cannot be edited.</p>
 <h3 id="pair-again">Pair Again<a class="headerlink" href="#pair-again" title="Permanent link">&para;</a></h3>
 <p><strong>Pair again</strong> issues a new pairing code. Use it to set up a replacement phone, or when the first code expired. If the device is already paired, Stagemgr asks first: the phone paired now stops scanning at once.</p>
 <h3 id="revoking-a-device">Revoking a Device<a class="headerlink" href="#revoking-a-device" title="Permanent link">&para;</a></h3>
 <p><strong>Revoke</strong> stops the phone scanning immediately, for a lost phone or one that is leaving service. A revoked device cannot be paired again; add a new device instead. Devices are never deleted, so their scans remain in the record.</p>
 <h3 id="a-devices-page">A Device's Page<a class="headerlink" href="#a-devices-page" title="Permanent link">&para;</a></h3>
-<p>Click a device's name to see when it was added and by whom, when it was last seen, and its 50 most recent scans with the time, result, whether the scan was made offline, and the order.</p>
+<p>Click a device's name to see its venue, when it was added and by whom, when it was last seen, and its 50 most recent scans with the time, result, whether the scan was made offline, and the order.</p>
 <hr />
 <h2 id="what-a-scan-does">What a Scan Does<a class="headerlink" href="#what-a-scan-does" title="Permanent link">&para;</a></h2>
 <p>Each scan is judged by Stagemgr against the order as it stands at that moment:</p>
@@ -4539,6 +4567,11 @@
 <td><strong>Admitted</strong></td>
 <td>A digital order, Processed, scanned within 90 minutes of its performance's start time, before or after</td>
 <td>Marked <strong>Fulfilled</strong>, recorded as fulfilled digitally at the scan time. Nothing prints.</td>
+</tr>
+<tr>
+<td><strong>Wrong performance</strong> (another venue)</td>
+<td>The device is assigned to a venue and the ticket is for a different one. This check comes before Already admitted and See box office. The warning names the ticket's venue, date and time, for example "Ticket is for another venue: Studio Two, 12/18/2026 at 7:30PM"</td>
+<td>Nothing</td>
 </tr>
 <tr>
 <td><strong>Already admitted</strong></td>

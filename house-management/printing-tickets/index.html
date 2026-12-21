@@ -2452,6 +2452,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-printer-prints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which Printer Prints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#getting-the-list-as-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Getting the List as a File
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Getting the List as a File">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#venues-set-to-csv-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Venues set to CSV list
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-print-job-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a Print Job Fails
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#using-the-print-date-selector" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4268,8 +4318,8 @@
 <p><img alt="Reports page showing the Print Tickets section with date selector and Print button" src="../../assets/images/screenshots/house-batch-print.png" /></p>
 <p>The batch printing workflow follows these steps:</p>
 <ol>
-<li><strong>Select a date</strong> using the print date selector.</li>
-<li><strong>Queue the print job</strong> -- Stagemgr identifies all unfulfilled orders for performances through that date.</li>
+<li><strong>Select a ticket printer</strong> and <strong>a date</strong> using the print selectors.</li>
+<li><strong>Queue the print job</strong> -- Stagemgr identifies all unfulfilled orders for performances through that date in the venues that print on that printer.</li>
 <li><strong>Tickets are generated</strong> and sent to the ticket printer.</li>
 <li><strong>Orders are marked</strong> as having been printed.</li>
 </ol>
@@ -4281,6 +4331,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Printer selection</td>
+<td>Choose the ticket printer; only orders for shows in venues that print on it are included</td>
+</tr>
 <tr>
 <td>Date selection</td>
 <td>Choose the cutoff date; all performances on or before this date are included</td>
@@ -4299,6 +4353,79 @@
 </tr>
 </tbody>
 </table>
+<hr />
+<h2 id="which-printer-prints">Which Printer Prints<a class="headerlink" href="#which-printer-prints" title="Permanent link">&para;</a></h2>
+<p>Tickets print on the printer chosen for the show's venue: each order goes to the <strong>Ticket printer</strong> set on its <a href="../../setup/venues/">venue</a>, or to the default printer when the venue has none. This holds for the batch print, for <strong>Fulfill selected</strong>, and for orders printed one at a time.</p>
+<p>The Print Tickets report's <strong>Ticket printer</strong> pick list holds only the printers some venue prints on: the printers defined in the ticket printing setup that a venue is set to, then <strong>Default printer</strong>, then <strong>CSV list (no printing)</strong>. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the <strong>Print</strong> button is not shown and only <strong>Download</strong> is offered.</p>
+<hr />
+<h2 id="getting-the-list-as-a-file">Getting the List as a File<a class="headerlink" href="#getting-the-list-as-a-file" title="Permanent link">&para;</a></h2>
+<p><strong>Download</strong> queues a spreadsheet file, <code>ticket_reservations.csv</code>, listing every reservation for the chosen printer's venues on the chosen date, fulfilled or not, paper or digital. There is one row per order, in will-call order. Like other queued reports, it is generated in the background and you are notified when it is ready to download. Its columns:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reserved Under</td>
+<td>The order's hold-under name when it has one, else the buyer's name, as "Last, F"</td>
+</tr>
+<tr>
+<td>Performance Code</td>
+<td>The performance</td>
+</tr>
+<tr>
+<td>Tickets</td>
+<td>The tickets in the order</td>
+</tr>
+<tr>
+<td>Seats</td>
+<td>For reserved seating, the assigned seats, comma-separated; blank for general admission</td>
+</tr>
+<tr>
+<td>Order ID</td>
+<td>The order number</td>
+</tr>
+<tr>
+<td>Member ID</td>
+<td>The member codes of the memberships that paid for the order</td>
+</tr>
+<tr>
+<td>First Time</td>
+<td>Checked for a first-time buyer</td>
+</tr>
+<tr>
+<td>Donor</td>
+<td>Checked when the patron is a donor</td>
+</tr>
+<tr>
+<td>Fulfilled</td>
+<td>Checked when the order is already fulfilled</td>
+</tr>
+<tr>
+<td>Digital Ticket</td>
+<td>Checked when the order has digital tickets</td>
+</tr>
+</tbody>
+</table>
+<p>Producing the list never changes an order: nothing is printed and nothing is marked Fulfilled, so the list can be requested as often as you like. Use it when a printer is down, or to check the list before printing.</p>
+<p>Staff working from the list record each pickup on the order page with <strong>Fulfill without printing</strong>, at any venue. It marks the order Fulfilled and sends nothing to the printer. See <a href="../fulfilling-orders/#fulfill-without-printing">Fulfilling Orders</a>.</p>
+<ul>
+<li><strong>Print</strong> on a printer that has no print service queues the same list in place of a print job, and fulfills no order. Such a printer is marked <strong>(CSV download)</strong> in the pick list.</li>
+</ul>
+<h3 id="venues-set-to-csv-list">Venues set to CSV list<a class="headerlink" href="#venues-set-to-csv-list" title="Permanent link">&para;</a></h3>
+<p>A venue whose <strong>Ticket printer</strong> is set to <strong>CSV list (no printing)</strong> (see <a href="../../setup/venues/#ticket-printer">Venues</a>) never prints tickets. It works from the list instead, for example a check-in list at the door. For such a venue:</p>
+<ul>
+<li><strong>Print</strong> and <strong>Download</strong> both queue the list; no order is fulfilled.</li>
+<li>Staff working from the list mark each order fulfilled by hand: open the order and click <strong>Fulfill without printing</strong>. At such a venue <strong>Fulfill Order</strong> and <strong>Fulfill selected</strong> also mark orders Fulfilled without printing.</li>
+</ul>
+<p>Switching a venue to the CSV list is a deliberate change made by an administrator on the venue. When a printer is only down for a while, leave the venue alone and use <strong>Download</strong>.</p>
+<hr />
+<h2 id="when-a-print-job-fails">When a Print Job Fails<a class="headerlink" href="#when-a-print-job-fails" title="Permanent link">&para;</a></h2>
+<p>Printing runs in the background after you click <strong>Print</strong>, so a failure cannot show up straight away. When a print job to a printer fails, the Reports page shows a red notice above Print Tickets: "Printing to <em>printer</em> failed at <em>time</em>. Use Download to get the ticket list." The notice stays until a print job to that printer succeeds, or for twelve hours.</p>
+<p>The Reports page also checks each printer's print service when it opens, before you click <strong>Print</strong>. When one is not answering, a red notice above Print Tickets says "<em>printer</em> is not responding. Use Download to get the ticket list."; when it refuses Stagemgr's password, the notice says it rejected the password and asks an administrator to check its setup. The page itself does not wait for this check: the notices appear a moment after it loads. The check reaches the computer running the print service, not the printer itself, so a printer that is out of paper, jammed or switched off raises no notice.</p>
 <hr />
 <h2 id="using-the-print-date-selector">Using the Print Date Selector<a class="headerlink" href="#using-the-print-date-selector" title="Permanent link">&para;</a></h2>
 <p>The print date selector determines which performances are included in the batch print job:</p>
@@ -4437,7 +4564,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Venues without a printer</p>
-<p>A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer. With no printer service configured, running a print still fulfills those orders. Orders containing Digital/Physical or Physical Only tickets still need the printer.</p>
+<p>A venue that sells only Virtual or Other tickets (for example, streaming-only performances) doesn't need a ticket printer: fulfilling its orders, one at a time or with <strong>Fulfill selected</strong>, marks them Fulfilled without printing. A venue that works from a list rather than printed tickets is set to <a href="#venues-set-to-csv-list">CSV list</a>.</p>
 </div>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
@@ -4450,8 +4577,8 @@
 </thead>
 <tbody>
 <tr>
-<td>No tickets printing</td>
-<td>Verify the printer is powered on and connected to the tktprint service</td>
+<td>No tickets printing, or a "Printing to … failed" notice</td>
+<td>Verify the printer is powered on and connected to the tktprint service. To work the door meanwhile, use <strong>Download</strong> for the list of reservations and record pickups with <strong>Fulfill without printing</strong> on each order page</td>
 </tr>
 <tr>
 <td>Missing orders in print batch</td>

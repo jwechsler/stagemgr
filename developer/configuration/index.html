@@ -3755,6 +3755,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#named-ticket-printers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Named ticket printers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-rest-of-the-setup-namespace" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4299,8 +4310,8 @@ produces. <code>bin/docker-entrypoint</code> runs it on every container start.</
 </tr>
 <tr>
 <td><code>config/ticket_print.yml</code></td>
-<td><code>config.x.tktprint</code></td>
-<td>Ticket-printing service URL, per environment</td>
+<td><code>TicketPrinters</code> (via <code>config.x.tktprint</code>)</td>
+<td>Ticket-printing service URL and optional named printers, per environment (<a href="#named-ticket-printers">named printers</a>)</td>
 </tr>
 <tr>
 <td><code>config/schedule.yml</code></td>
@@ -4324,6 +4335,79 @@ produces. <code>bin/docker-entrypoint</code> runs it on every container start.</
 </tr>
 </tbody>
 </table>
+<h3 id="named-ticket-printers">Named ticket printers<a class="headerlink" href="#named-ticket-printers" title="Permanent link">&para;</a></h3>
+<p><code>config/ticket_print.yml</code> sets one <code>service:</code> per environment, the default
+printer. An optional <code>printers:</code> map names more:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">production</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://stagemgr:CHANGE_ME@ticket.example.org&quot;</span>
+<span class="w">  </span><span class="nt">printers</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">main_box_office</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Main</span><span class="nv"> </span><span class="s">Box</span><span class="nv"> </span><span class="s">Office&quot;</span><span class="w">          </span><span class="c1"># uses the service: above</span>
+<span class="w">    </span><span class="nt">second_counter</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Second</span><span class="nv"> </span><span class="s">Counter&quot;</span>
+<span class="w">      </span><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://stagemgr:CHANGE_ME@second-counter.example.org&quot;</span>
+</code></pre></div>
+<ul>
+<li>Each key is a <strong>handle</strong>, stored on a venue as its <strong>Ticket printer</strong>
+  (<code>venues.ticket_printer</code>, set under Admin → Venues). An order prints on the
+  printer of the venue where its show plays. A printer stands for a box office:
+  a place with a machine running tktprint. Two venues in one building can name
+  different printers.</li>
+<li><code>label</code> is what the admin shows; <code>service</code> is optional and defaults to the
+  top-level <code>service:</code>.</li>
+<li>A blank handle, or one this environment's file does not define, prints on the
+  default printer (logged as a warning). The handle stays stored, so a copy of
+  production data keeps its settings; in development every named printer can
+  share the one local tktprint so such a copy still prints to the virtual printer.</li>
+<li>Malformed entries are ignored with a logged warning and fall back to the default.</li>
+<li>A printer whose service resolves to blank prints nothing. Print on the
+  Print Tickets report queues the reservation list for its venues on the
+  report queue (<code>TicketReservationsExport</code>) in place of a print job, and fulfills no
+  order. A <code>PrintBatchJob</code> that reaches such a printer (an order fulfilled
+  from its page) raises.</li>
+<li><code>csv_list</code> is a reserved handle, always available whatever this file says:
+  a venue set to <strong>CSV list (no printing)</strong> under Admin → Venues never prints.
+  Print Tickets queues its list, and a <code>PrintBatchJob</code> for it marks its
+  Processed orders Fulfilled without contacting tktprint, so fulfilling an
+  order from its page works. An entry named <code>csv_list</code> in this file is
+  ignored and reported by <code>setup:doctor</code>.</li>
+<li><strong>Download</strong> on the Print Tickets report, for any printer, queues
+  <code>TicketReservationsExport</code> with every Processed or Fulfilled order for the day at
+  that printer's venues, paper or digital, and changes no order.</li>
+<li>A print job that raises, or leaves any order unprinted, records the time
+  in Redis (<code>TicketPrintFailures</code>, through <code>Resque.redis</code>, one key per
+  printer, expiring after 12 hours); the Reports page shows a notice per
+  printer until a print job to that printer succeeds. Only the time is
+  stored, never the error or the service URL.</li>
+<li>After the Reports page loads, it asks <code>GET /admin/reports/ticket_printer_status</code>
+  (<code>TicketPrinterStatus</code>), which probes each picker printer's service once
+  per distinct URL, in parallel, with a 2-second timeout: a GET of an unknown
+  print batch (<code>/print_batches/stagemgr-reachability-check.json</code>), which
+  creates nothing. Any reply counts as up (404 is the usual one); 401 or 403
+  means tktprint rejected the credentials in the service URL; no reply
+  means not responding. The page shows a notice for each problem.</li>
+</ul>
+<p>Keep a handle the same in every environment and do not rename one a venue
+already stores; the venue would fall back to the default printer.</p>
+<p><code>setup:doctor</code> warns for:</p>
+<ul>
+<li>each handle stored on a venue that this environment does not define, naming
+  the venues, e.g. <code>ticket printer 'x' is not defined in config/ticket_print.yml
+  — venue A will print on the default printer</code>;</li>
+<li>each named printer with no service of its own and no default, and the
+  default printer when it has no service and venues use it: Print Tickets
+  queues the CSV list of reservations for those venues instead of printing,
+  and fulfills no order;</li>
+<li>a service that still contains the example file's <code>CHANGE_ME</code> password;</li>
+<li>a service reached over plain <code>http://</code> on another machine, which sends the
+  tktprint password unencrypted (this machine and a Docker network's service
+  name, such as <code>tktprint_web</code>, are exempt);</li>
+<li>a <code>printers:</code> block or entry that is not a mapping, and an entry named
+  <code>csv_list</code>, each of which is ignored.</li>
+</ul>
+<p>With no warnings, its summary line also counts the venues set to CSV list.</p>
+<p>It does not contact tktprint, and it never prints a service URL, which carries
+the tktprint password.</p>
 <h3 id="the-rest-of-the-setup-namespace">The rest of the <code>setup:</code> namespace<a class="headerlink" href="#the-rest-of-the-setup-namespace" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5027,7 +5111,7 @@ printed empty. Anything with a <em>voice</em> to it belongs in a
 <strong>home location</strong> in the database when it has a value, and from this block
 otherwise, key by key. <code>setup:theater</code> (and so the wizard) creates the home
 location, named after the default theater, when the first venue is set up;
-fill in its address and pickup details under <strong>Options &gt; Locations</strong>
+fill in its address and pickup details under <strong>Options &gt; Building &gt; Locations</strong>
 (<a href="../../setup/locations/">Locations</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">The house's name is not a key here</p>
