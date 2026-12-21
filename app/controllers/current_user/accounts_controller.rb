@@ -1,4 +1,11 @@
 class CurrentUser::AccountsController < CurrentUser::ApplicationController
+  NET_TO_DATE_COLUMNS = [
+    'rate_of_sales.production_id',
+    'SUM(COALESCE(rate_of_sales.gross_sales, 0) - COALESCE(rate_of_sales.processing_fees, 0))',
+    'MAX(rate_of_sales.day_of_sale)'
+  ].map { |sql| Arel.sql(sql) }.freeze
+  private_constant :NET_TO_DATE_COLUMNS
+
   def show
     @user = current_user
     @rate_of_sales = RateOfSale.where(day_of_sale: 7.days.ago.to_date..Date.yesterday, production: @user.allowed_productions)
@@ -46,17 +53,8 @@ class CurrentUser::AccountsController < CurrentUser::ApplicationController
 
     # Weekly sales chart data — all historical weeks up through last Sunday
     last_sunday = Date.current.beginning_of_week(:monday) - 1.day
-    currently_producing = @user.allowed_productions
-                               .where(status: [Production::ACTIVE, Production::PRIVATE])
-                               .where('closing_at IS NULL OR closing_at >= ?', 30.days.ago.to_date)
-    weekly_raw = RateOfSale
-                 .where(production: currently_producing)
-                 .where('day_of_sale <= ?', last_sunday)
-    unless current_user.is_theater_user?
-      weekly_raw = weekly_raw.joins(production: :theater)
-                             .where(theaters: { theater_class: [Theater::DEFAULT, Theater::COPRO] })
-    end
-    @weekly_sales_data = weekly_raw
+    @weekly_sales_data = charted_rate_of_sales
+                         .where('day_of_sale <= ?', last_sunday)
                          .includes(:production)
                          .group_by(&:production)
                          .map do |production, sales|
@@ -80,6 +78,7 @@ class CurrentUser::AccountsController < CurrentUser::ApplicationController
                              end
                            { name: production.name, data: data }
                          end
+    @net_to_date = net_to_date
 
     # Inactive performances are hidden here just as they are from the HUD text
     # export (HouseCount.export_records), which applies the same sellable scope.
@@ -118,5 +117,31 @@ class CurrentUser::AccountsController < CurrentUser::ApplicationController
 
   def user_params
     params.permit(user: [:email, :password, :status, :is_administrator, :is_box_office_user, { theater_ids: [] }])
+  end
+
+  private
+
+  # The productions the weekly Net Sales chart covers: on sale (active or
+  # private) and not closed more than 30 days ago; a non-theater user sees only
+  # the default theater's own and co-produced shows. Every RateOfSale row for
+  # them, uncut by date, so the chart and the net-to-date table share one rule.
+  def charted_rate_of_sales
+    productions = @user.allowed_productions
+                       .where(status: [Production::ACTIVE, Production::PRIVATE])
+                       .where('closing_at IS NULL OR closing_at >= ?', 30.days.ago.to_date)
+    scope = RateOfSale.where(production: productions)
+    return scope if current_user.is_theater_user?
+
+    scope.joins(production: :theater)
+         .where(theaters: { theater_class: [Theater::DEFAULT, Theater::COPRO] })
+  end
+
+  # Net sales (gross less processing fees) to date per charted production,
+  # largest first: [{ production:, net:, through: }].
+  def net_to_date
+    sums = charted_rate_of_sales.group('rate_of_sales.production_id').pluck(*NET_TO_DATE_COLUMNS)
+    productions = Production.where(id: sums.map(&:first)).index_by(&:id)
+    sums.map { |id, net, through| { production: productions[id], net: net, through: through } }
+        .sort_by { |row| -row[:net] }
   end
 end

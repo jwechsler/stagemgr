@@ -33,9 +33,9 @@ RSpec.describe Ability, 'locations, venues, visit blocks and scanner devices' do
   end
 
   describe 'scanner devices' do
-    let(:granted) { %i[read create pair revoke] }
+    let(:granted) { %i[read create update pair revoke] }
 
-    it 'grants box office users read, create, pair and revoke' do
+    it 'grants box office users read, create, update, pair and revoke' do
       ability = FactoryBot.create(:user, is_box_office_user: true).ability
 
       granted.each do |action|
@@ -43,7 +43,7 @@ RSpec.describe Ability, 'locations, venues, visit blocks and scanner devices' do
       end
     end
 
-    it 'grants administrators read, create, pair and revoke' do
+    it 'grants administrators read, create, update, pair and revoke' do
       ability = FactoryBot.create(:admin_user).ability
 
       granted.each do |action|
@@ -51,9 +51,8 @@ RSpec.describe Ability, 'locations, venues, visit blocks and scanner devices' do
       end
     end
 
-    it 'grants nobody update or destroy, so devices stay for the scan log' do
+    it 'grants nobody destroy, so devices stay for the scan log' do
       [FactoryBot.create(:admin_user), FactoryBot.create(:user, is_box_office_user: true)].each do |user|
-        expect(user.ability.can?(:update, ScannerDevice)).to be false
         expect(user.ability.can?(:destroy, ScannerDevice)).to be false
       end
     end

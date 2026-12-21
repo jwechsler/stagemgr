@@ -127,7 +127,7 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
     let(:counts) do
       { rows: 9, updated: 3, cleared: 1, unchanged: 2, unmatched: 1, bad_id: 1, blank_id: 1, in_review: 1,
-        sent_to_matching: 2 }
+        organisation: 4, sent_to_matching: 2 }
     end
 
     it 'sends the uploader the counts, saying no rows had errors when there is no result file' do
@@ -138,7 +138,8 @@ RSpec.describe NotificationMailer, type: :mailer do
       expect(mail.subject).to eq('Donor levels import complete')
       expect(body).to include('donors.csv', 'Constituents in file: 9', 'Customer records updated: 4',
                               'Update errors: 3', 'Unchanged: 2', 'not in the file: 0', 'No rows had errors',
-                              'Unlinked LGL constituents sent to LGL matching: 2')
+                              'Unlinked LGL constituents sent to LGL matching: 2',
+                              'Organisations (not synced): 4')
       expect(mail.attachments).to be_empty
     end
 
@@ -152,6 +153,22 @@ RSpec.describe NotificationMailer, type: :mailer do
 
       expect(mail.attachments.map(&:filename)).to eq(['donor_import_results_donors.csv'])
       expect(mail.body.encoded).to include('lists the rows with errors')
+    end
+
+    it "counts the spouses given their partner's level, updated or unchanged, and the absent customers cleared" do
+      run_counts = counts.merge(spouse_updated: 2, spouse_unchanged: 3, cleared_absent: 6)
+      body = described_class.donor_levels_imported(upload, run_counts).body.encoded
+
+      expect(body).to include("Spouses given their partner's donor level: 2", 'Spouses unchanged: 3',
+                              'Customers cleared because they were not in the file: 6')
+      expect(body).not_to include('Spouse levels not checked')
+    end
+
+    it 'says spouse levels were not checked, and lists no cleared customers, when the spouse pass failed' do
+      body = described_class.donor_levels_imported(upload, counts.merge(spouses_not_checked: 1)).body.encoded
+
+      expect(body).to include('Spouse levels not checked: LGL error; absent customers were not cleared')
+      expect(body).not_to include('Customers cleared because they were not in the file')
     end
   end
 

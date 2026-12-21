@@ -40,6 +40,9 @@ module Lgl
     # The search endpoint returns contact lists only when expanded; the poll
     # hands these hashes to Lgl::ContactPull, which needs streets and phones.
     UPDATED_SINCE_EXPAND = 'email_addresses,street_addresses,phone_numbers'
+    # "Updated since" this lists every constituent: the search endpoint is
+    # the listing that takes `expand`.
+    EVERYONE_SINCE = Time.utc(1970, 1, 1)
     HTTP_NOT_FOUND = 404
     HTTP_TOO_MANY_REQUESTS = 429
 
@@ -103,6 +106,17 @@ module Lgl
 
       params = [['q[]', search_term('updated_from', time.utc.iso8601)], %w[sort date_updated],
                 ['expand', UPDATED_SINCE_EXPAND]]
+      each_page(SEARCH_PATH, params) { |page| page.fetch('items', []).each(&block) }
+    end
+
+    # Every constituent in the account with its relationships (each names the
+    # related_constituent_id), across all pages: about one request per
+    # thousand constituents. Returns an Enumerator without a block.
+    def constituents_with_relationships(&block)
+      return enum_for(:constituents_with_relationships) unless block
+
+      params = [['q[]', search_term('updated_from', EVERYONE_SINCE.iso8601)], %w[sort date_updated],
+                %w[expand relationships]]
       each_page(SEARCH_PATH, params) { |page| page.fetch('items', []).each(&block) }
     end
 

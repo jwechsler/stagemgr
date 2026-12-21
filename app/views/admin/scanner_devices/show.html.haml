@@ -8,6 +8,9 @@
   .small-12.medium-9.cell
     %h2= @scanner_device.name
     %p
+      %b Venue:
+      = scanner_device_venue(@scanner_device)
+      %br
       %b State:
       = scanner_device_state(@scanner_device)
       %br

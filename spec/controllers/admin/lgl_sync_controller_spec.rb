@@ -121,6 +121,47 @@ RSpec.describe Admin::LglSyncController, type: :controller do
       expect(response.body).not_to include(new_admin_address_merge_path)
     end
 
+    it 'lists the donors with no customer, linking each to LGL, with the reason and when it was found' do
+      allow(Lgl).to receive(:constituent_url) { |id| "https://example.littlegreenlight.com/constituents/#{id}" }
+      found_at = Time.zone.local(2026, 12, 1, 14, 30)
+      Lgl::UnplacedDonors.replace([
+                                    { lgl_id: '930008', name: 'Pat Silent', outcome: :no_contact, recorded_at: found_at },
+                                    { lgl_id: '930001', name: 'Pat Newcomer', outcome: :not_created, recorded_at: found_at }
+                                  ])
+
+      get :index
+
+      body = response.body
+      expect(body).to include('Donors with no customer (2)')
+      expect(body).to include(%(<a href="#{admin_addresses_path(search: 'Pat Silent')}">Pat Silent</a>),
+                              %(<a href="#{admin_addresses_path(search: 'Pat Newcomer')}">Pat Newcomer</a>))
+      expect(body).to include('No email or street address in LGL', 'No email in LGL that a customer with the same last name has')
+      expect(body).to include(
+        %(<a target="_blank" rel="noopener" href="https://example.littlegreenlight.com/constituents/930008">930008</a>),
+        %(<a target="_blank" rel="noopener" href="https://example.littlegreenlight.com/constituents/930001">930001</a>)
+      )
+      expect(body).to include(found_at.to_formatted_s(:short_date_and_time))
+      expect(body.index('Pat Newcomer')).to be < body.index('Pat Silent')
+      expect(body).not_to include('Every donor in the donor levels report has a customer.')
+    end
+
+    it 'shows the bare LGL id of a donor with no customer when the LGL web address is not configured' do
+      allow(Lgl).to receive(:constituent_url).and_return(nil)
+      Lgl::UnplacedDonors.replace([{ lgl_id: '930008', name: 'Pat Silent', outcome: :no_name, recorded_at: nil }])
+
+      get :index
+
+      expect(response.body).to match(%r{Pat Silent</a></td>\s*<td>930008</td>\s*<td>No name in LGL</td>})
+    end
+
+    it 'says every donor has a customer when the list is empty' do
+      get :index
+
+      expect(response.body).to include('Donors with no customer (0)',
+                                       'Every donor in the donor levels report has a customer.')
+      expect(response.body).not_to include('<th>Found</th>')
+    end
+
     it 'says the poll has not started yet and the sweep never ran when neither has run' do
       get :index
 

@@ -85,7 +85,7 @@ class ApplicationController < ActionController::Base
 
     respond_to do |format|
       format.html do
-        session[:return_to] = request.url
+        session[:return_to] = request.fullpath
         flash[:error] = 'You must be logged in to access this page'
         redirect_to new_user_session_path
       end
@@ -146,12 +146,15 @@ class ApplicationController < ActionController::Base
     elsif request.format == :json
       # don't store
     else
-      session[:return_to] = request.url
+      session[:return_to] = request.fullpath
     end
   end
 
+  # The stored location is taken out of the session before it is used, and a
+  # value on another host (a session from before the path-only rule, or a
+  # tampered one) is ignored: url_from returns nil for it, so the redirect
+  # falls back to default instead of raising on every later request.
   def redirect_back_or_default(default)
-    redirect_to(session[:return_to] || default)
-    session[:return_to] = nil
+    redirect_to(url_from(session.delete(:return_to)) || default)
   end
 end

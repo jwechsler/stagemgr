@@ -39,8 +39,13 @@ require 'resque-retry'
 #      review is cleared when N is gone (404): staff merged the two in LGL and
 #      it kept this one. That costs one more find, only when such a review
 #      exists.
-#   2. A constituent already carrying this address's id -> adopt it.
-#   3. Email -> Lgl::ConstituentResolver decides adopt / review / merge / create.
+#      A tagged constituent that is an organisation (Lgl.organisation?) is
+#      skipped with a log line: no LGL write, no pull, no review change, no
+#      gift history refresh, and the tag stays for a person to look at.
+#   2. A constituent already carrying this address's id -> adopt it (never an
+#      organisation: those are ignored here).
+#   3. Email -> Lgl::ConstituentResolver decides adopt / review / merge / create
+#      (organisations are never candidates).
 #      Merge: the email is on a constituent linked to a same-name twin, so LGL
 #      says the two are one person; Lgl::AddressMerger merges them (lowest id
 #      kept) and a fresh run for the keeper re-points LGL (queued by
@@ -162,6 +167,7 @@ class LglSyncAddressJob
       @dead_lgl_id = lgl_id
       return nil
     end
+    return organisation_skipped(constituent) if Lgl.organisation?(constituent)
 
     # Before pushed?: ContactPull checks LGL's external id as fetched, so a
     # constituent re-pointed by this run is never pulled from.
@@ -171,6 +177,14 @@ class LglSyncAddressJob
     clear_merged_review(constituent)
     refresh_gift_history if @pull_contact
     Outcome.new(action, constituent['id'], pulled.any? ? "tagged; pulled #{pulled.join(', ')}" : 'tagged')
+  end
+
+  # Organisations are never synced (Lgl.organisation?). The address keeps its
+  # tag: a person decides whether the link was wrong.
+  def organisation_skipped(constituent)
+    reason = 'tagged constituent is an organisation; not synced'
+    Rails.logger.info("[LGL] address ##{@address.id}: constituent #{constituent['id']} is an organisation; not synced")
+    Outcome.new(:skipped, constituent['id'], reason)
   end
 
   # The several-matches review asks "which of these customers is constituent
@@ -195,7 +209,7 @@ class LglSyncAddressJob
   end
 
   def sync_by_external_id
-    found = @client.search_by_external_id(@address.id)
+    found = @client.search_by_external_id(@address.id).reject { |constituent| Lgl.organisation?(constituent) }
     return nil if found.empty?
     return adopt(found.first, 'external id matches') if found.one?
 

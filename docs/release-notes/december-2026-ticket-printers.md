@@ -41,6 +41,48 @@ Locations, Venues and Scanner devices now live together under **Options > Buildi
 
 ————————
 
+## The account page adds it up for you
+
+**Before:** the page you land on after logging in showed a week of daily sales and a chart of net sales by week. To know what a show had made so far, you added up the bars.
+
+**Now:** under the chart there's a **Net Sales to Date** table: one line per show with its net so far (sales less processing fees), a total, and the date it runs through. It covers the same shows as the chart, and it includes the current week, which the chart leaves out until the week is over. Each company sees its own shows; we see ours.
+
+The dollar columns on that page also line up on the right now, the way money should.
+
+————————
+
+## The donors Stagemgr couldn't find
+
+**Before:** every morning the "Donor levels import complete" email told me that 2 rows had no customer and 2 had been sent off to matching. Every morning. It never said who. They turned out to be two donors LGL had no email or address for, so Stagemgr had nothing to match them on, and no page anywhere named them.
+
+**Now:** the LGL Sync page (Options > System Config > LGL Sync) has a **Donors with no customer** list, under LGL Review. Each row has the donor's name, a link to their record in LGL, and the reason. Click the name and you land on our customer list already searched for that person. The fix happens in LGL: add an email that matches the customer, or type the customer's number into External constituent ID. The row drops off after the next import. Stagemgr never creates a customer from this list; it only tells you who is missing.
+
+Also: **organisations in LGL are no longer synced at all.** Foundations don't buy tickets :)
+
+————————
+
+## Donor levels follow spouses
+
+**Before:** a donor level lived on one customer record. If the gift was in one partner's name and the other partner made the reservation, the house report showed an ordinary patron and we greeted them like one.
+
+**Now:** when two people are linked as Spouse/Partner in LGL, the nightly import gives the donor's level to the partner's customer record too. It has to be a real link between two LGL records; a spouse who is only a name typed on the donor's record doesn't count, because there's nobody to give the level to. If both partners are donors in their own right, each keeps their own level. A partner with no customer record shows up on the **Donors with no customer** list like anyone else.
+
+And the email itself got quieter. "Donor levels import complete" now only arrives when the import actually did or found something. A night where every row was unchanged sends nothing, which should be most nights.
+
+————————
+
+## Imports stop caring how you capitalize
+
+**Before:** I uploaded the designer comps for Dead Outlaw previews as a bulk order: five performances, seventeen seats each. Every row came back "Seats do not match tickets in order (17 required)". Seventeen seats listed, seventeen required. The column was headed `seating` instead of `Seating`, so the importer never saw a single seat.
+
+**Now:** every import on the Imports page reads its headers without caring about capitals or stray spaces. If a column it needs really is missing, the file is refused before anything is imported, and the Status column names every missing column. All of the imports say it the same way.
+
+The two oldest imports, TRG and mailing cards, were rebuilt to work like bulk orders: one bad row no longer stops the file halfway, and each run gives you a result file with an Error column.
+
+While in there I found that a mailing card with no email could overwrite the name and address of some unrelated customer who also had no email on file. It doesn't any more.
+
+————————
+
 ## Behind the scenes
 
 The health check I run on the server now knows about ticket printers: it tells me when a venue points at a printer that doesn't exist, and nags me about any printer we talk to without encryption, which at the moment is all of them. That's next. Geeky details on request.

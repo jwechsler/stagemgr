@@ -130,9 +130,9 @@ class Ability
     # Box office staff read venues and locations (seat maps, email previews,
     # links from other pages); only admins configure them (granted below).
     can :read, [Venue, Location]
-    # Options > Building > Scanner devices: pair and revoke usher phones. No
-    # update or destroy: devices are kept for the scan log.
-    can %i[read create pair revoke], ScannerDevice
+    # Options > Building > Scanner devices: pair, rename, assign a venue and
+    # revoke usher phones. No destroy: devices are kept for the scan log.
+    can %i[read create update pair revoke], ScannerDevice
     can :manage, VisitBlock
     can :cru, ServiceItemTemplate
     can :cru, SeatMap

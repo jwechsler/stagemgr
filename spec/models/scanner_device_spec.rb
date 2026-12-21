@@ -133,6 +133,32 @@ RSpec.describe ScannerDevice do
     end
   end
 
+  describe '#admits_venue?' do
+    let(:studio_one) { FactoryBot.create(:venue, name: 'Studio One') }
+    let(:studio_two) { FactoryBot.create(:venue, name: 'Studio Two') }
+
+    it 'admits every venue, and no venue at all, when the device has no venue' do
+      expect(device.venue).to be_nil
+
+      expect(device.admits_venue?(studio_one)).to be(true)
+      expect(device.admits_venue?(studio_two)).to be(true)
+      expect(device.admits_venue?(nil)).to be(true)
+    end
+
+    it 'admits its own venue when the device has one' do
+      device.update!(venue: studio_one)
+
+      expect(device.admits_venue?(studio_one)).to be(true)
+    end
+
+    it 'refuses another venue, and no venue at all, when the device has one' do
+      device.update!(venue: studio_one)
+
+      expect(device.admits_venue?(studio_two)).to be(false)
+      expect(device.admits_venue?(nil)).to be(false)
+    end
+  end
+
   describe '#seen!' do
     it 'writes last_seen_at when it is nil' do
       freeze_time do

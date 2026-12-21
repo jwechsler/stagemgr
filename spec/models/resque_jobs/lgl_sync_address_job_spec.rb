@@ -332,6 +332,26 @@ RSpec.describe LglSyncAddressJob do
       end
     end
 
+    it 'skips a tagged organisation: no write, pull, review change, refresh or fallback lookup, tag kept' do
+      org = constituent(900_050, external_id: '').merge('is_org' => true, 'first_name' => 'Other')
+      allow(client).to receive(:find).with('900050').and_return(org)
+      allow(client).to receive_messages(update: nil, create: nil)
+      allow(Lgl::ContactPull).to receive(:new)
+      address.lgl_review!('also constituent 3')
+
+      outcome = described_class.perform(address.id, described_class::MANUAL_TRIGGER)
+
+      expect(outcome.to_a).to eq([:skipped, 900_050, 'tagged constituent is an organisation; not synced'])
+      expect(client).not_to have_received(:update)
+      expect(client).not_to have_received(:create)
+      expect(client).not_to have_received(:search_by_external_id)
+      expect(client).not_to have_received(:search_by_email)
+      expect(Lgl::ContactPull).not_to have_received(:new)
+      expect(Lgl::GiftHistoryRefresh).not_to have_received(:refresh)
+      expect([address.lgl_id, address.lgl_review_reason]).to eq(['900050', 'also constituent 3'])
+      expect(address.first_name).to eq('Jane')
+    end
+
     it 'replaces a dead link with a constituent found by external id' do
       allow(client).to receive(:find).and_return(nil)
       allow(client).to receive(:search_by_external_id).with(address.id).and_return([constituent(900_060)])
@@ -388,6 +408,14 @@ RSpec.describe LglSyncAddressJob do
     expect(described_class.perform(address.id).action).to eq(:adopted)
     expect(address.lgl_id).to eq('900070')
     expect(address.lgl_review_reason).to be_nil
+  end
+
+  it 'ignores an organisation carrying the address id as external id' do
+    allow(client).to receive(:search_by_external_id).and_return([constituent(900_070).merge('is_org' => true)])
+    allow(client).to receive(:create).and_return({ 'id' => 900_123 })
+
+    expect(described_class.perform(address.id, described_class::MANUAL_TRIGGER).action).to eq(:created)
+    expect(address.lgl_id).to eq('900123')
   end
 
   it 'adopts by email, pushing the external id' do

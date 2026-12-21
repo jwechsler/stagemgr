@@ -228,7 +228,7 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
           expect { create_with(file) }.not_to change(&counts)
 
           expect(response).to render_template(:new)
-          expect(flash[:error]).to include('missing required column(s): sequence')
+          expect(flash[:error]).to include('Missing required column: sequence')
         end
 
         it 'imports the good rows and warns about the skipped lines' do
@@ -299,7 +299,7 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
         expect { update_with(file) }.not_to change(Seat, :count)
 
         expect(response).to render_template(:edit)
-        expect(flash[:error]).to include('missing required column(s): height')
+        expect(flash[:error]).to include('Missing required column: height')
         expect(seat_map.reload.label).to eq(original_label)
       end
 

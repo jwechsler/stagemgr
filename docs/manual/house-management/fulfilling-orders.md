@@ -53,7 +53,8 @@ For efficiency during busy check-in periods, you can fulfill multiple orders at 
 1. Navigate to the orders list for the performance.
 2. Select the checkbox next to each order you want to fulfill.
 3. Click **Fulfill Selected**.
-4. All selected orders transition from Processed to Fulfilled.
+4. It asks **Fulfill selected orders?** Click **Fulfill** to go ahead, or **Cancel** to leave the orders as they are.
+5. All selected orders transition from Processed to Fulfilled.
 
 | Batch Feature | Description |
 |---------------|-------------|

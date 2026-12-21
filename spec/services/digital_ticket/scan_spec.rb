@@ -336,6 +336,141 @@ RSpec.describe DigitalTicket::Scan do
     end
   end
 
+  # A device assigned to a venue admits only tickets for productions there;
+  # a ticket for another venue is wrong_performance before anything else.
+  describe 'a device assigned to a venue' do
+    let(:studio_two) do
+      FactoryBot.create(:venue, location: door_location, name: 'Studio Two').tap do |venue|
+        FactoryBot.create(:visit_block, :digital_ticket, location: door_location, venues: [venue])
+      end
+    end
+    let(:studio_two_production) do
+      FactoryBot.create(:production, theater: door_theater, venue: studio_two, name: 'Studio Two Play',
+                                     production_class: Production::PRIMETIME)
+    end
+    let(:venue_device) { FactoryBot.create(:scanner_device, name: 'Studio One Door', venue: door_venue) }
+    let(:elsewhere) { door_order(studio_two_production) }
+
+    def another_venue_message(order)
+      performance = order.performance
+      "Ticket is for another venue: Studio Two, #{performance.performance_date.strftime('%m/%d/%Y')} " \
+        "at #{performance.performance_at.strftime('%-l:%M%p')}"
+    end
+
+    it 'refuses a ticket for another venue inside the admission window' do
+      expect((elsewhere.performance.performance_at - Time.current).abs).to be <= described_class::ADMISSION_WINDOW
+
+      expect(scan(elsewhere.ticket_token, with: venue_device).result).to eq(TicketScan::WRONG_PERFORMANCE)
+    end
+
+    it 'refuses a ticket for another venue whose order is already Fulfilled, rather than already admitted' do
+      elsewhere.update!(status: Order::FULFILLED, fulfilled_via: 'digital', fulfilled_at: door_noon - 1.hour)
+
+      expect(scan(elsewhere.ticket_token, with: venue_device).result).to eq(TicketScan::WRONG_PERFORMANCE)
+    end
+
+    it 'refuses a ticket for another venue that would otherwise go to the box office' do
+      elsewhere.switch_to_pickup!
+
+      expect(scan(elsewhere.ticket_token, with: venue_device).result).to eq(TicketScan::WRONG_PERFORMANCE)
+    end
+
+    it 'leaves the order untouched and logs a wrong_performance scan for the device' do
+      elsewhere
+      before = elsewhere.reload.attributes.slice('status', 'fulfilled_at', 'fulfilled_via')
+
+      outcome = nil
+      expect { outcome = scan(elsewhere.ticket_token, with: venue_device) }.to change(TicketScan, :count).by(1)
+
+      expect(elsewhere.reload.attributes.slice('status', 'fulfilled_at', 'fulfilled_via')).to eq(before)
+      expect(elsewhere.status).to eq(Order::PROCESSED)
+      expect(outcome.ticket_scan).to have_attributes(scanner_device_id: venue_device.id, order_id: elsewhere.id,
+                                                     result: TicketScan::WRONG_PERFORMANCE)
+    end
+
+    it 'leaves an already Fulfilled order for another venue untouched' do
+      elsewhere.update!(status: Order::FULFILLED, fulfilled_via: 'digital', fulfilled_at: door_noon - 1.hour)
+      before = elsewhere.reload.attributes.slice('status', 'fulfilled_at', 'fulfilled_via')
+
+      scan(elsewhere.ticket_token, with: venue_device, offline: true, scanned_at: door_noon - 2.hours)
+
+      expect(elsewhere.reload.attributes.slice('status', 'fulfilled_at', 'fulfilled_via')).to eq(before)
+    end
+
+    it 'still refuses an unknown code as not valid' do
+      outcome = scan(SecureRandom.urlsafe_base64(24), with: venue_device)
+
+      expect(outcome.result).to eq(TicketScan::NOT_VALID)
+      expect(outcome.message).to eq('Not a valid ticket')
+    end
+
+    it 'still refuses a refunded ticket for another venue as not valid' do
+      elsewhere.update_column(:status, Order::REFUNDED)
+
+      expect(scan(elsewhere.ticket_token, with: venue_device).result).to eq(TicketScan::NOT_VALID)
+    end
+
+    it 'admits a ticket for its own venue inside the admission window' do
+      order = door_order
+
+      expect(scan(order.ticket_token, with: venue_device).result).to eq(TicketScan::ADMITTED)
+      expect(order.reload.status).to eq(Order::FULFILLED)
+    end
+
+    it 'leaves a device without a venue admitting a ticket at any venue' do
+      expect(device.venue).to be_nil
+
+      expect(scan(elsewhere.ticket_token).result).to eq(TicketScan::ADMITTED)
+      expect(elsewhere.reload.status).to eq(Order::FULFILLED)
+    end
+
+    describe 'the message' do
+      it 'names the other venue and the ticket date and time' do
+        outcome = scan(elsewhere.ticket_token, with: venue_device)
+
+        expect(outcome.message).to eq(another_venue_message(elsewhere))
+        expect(outcome.message)
+          .to match(%r{\ATicket is for another venue: Studio Two, \d{2}/\d{2}/\d{4} at \d{1,2}:\d{2}(AM|PM)\z})
+        expect(outcome.to_h[:message]).to eq(outcome.message)
+      end
+
+      it 'is the plain another-performance message from a device without a venue' do
+        curtain = elsewhere.performance.performance_at
+        travel_to(curtain + 3.hours)
+
+        outcome = scan(elsewhere.ticket_token)
+
+        expect(outcome.result).to eq(TicketScan::WRONG_PERFORMANCE)
+        expect(outcome.message).to start_with('Ticket is for another performance: ')
+        expect(outcome.message).not_to include('venue')
+      end
+
+      it 'is the plain another-performance message for its own venue outside the window' do
+        order = door_order
+        curtain = order.performance.performance_at
+        travel_to(curtain + 3.hours)
+
+        outcome = scan(order.ticket_token, with: venue_device)
+
+        expect(outcome.result).to eq(TicketScan::WRONG_PERFORMANCE)
+        expect(outcome.message).to eq("Ticket is for another performance: #{curtain.strftime('%m/%d/%Y')} " \
+                                      "at #{curtain.strftime('%-l:%M%p')}")
+      end
+
+      it 'is the same for a replayed scan with the same client_scan_id' do
+        first = scan(elsewhere.ticket_token, with: venue_device, client_scan_id: 'venue-1')
+
+        again = nil
+        expect { again = scan(elsewhere.ticket_token, with: venue_device, client_scan_id: 'venue-1') }
+          .not_to change(TicketScan, :count)
+
+        expect(again.result).to eq(TicketScan::WRONG_PERFORMANCE)
+        expect(again.message).to eq(first.message)
+        expect(again.message).to eq(another_venue_message(elsewhere))
+      end
+    end
+  end
+
   # A development setting: DigitalTicket.pretend_time stands in for the scan
   # time when judging the admission window, and nowhere else.
   describe 'with a pretend time set' do

@@ -140,6 +140,33 @@ RSpec.describe Lgl::Client do
     end
   end
 
+  describe '#constituents_with_relationships' do
+    it 'lists every constituent since 1970 with relationships expanded, across pages' do
+      spouse = { 'related_constituent_id' => 2, 'name' => 'Spouse/Partner' }
+      respond_with(
+        fake_response(200, { 'total_items' => 3, 'next_item' => 2,
+                             'items' => [{ 'id' => 1, 'relationships' => [spouse] }, { 'id' => 2 }] }),
+        fake_response(200, { 'total_items' => 3, 'next_item' => 3, 'items' => [{ 'id' => 3 }] })
+      )
+
+      constituents = client.constituents_with_relationships.to_a
+
+      expect(constituents.pluck('id')).to eq([1, 2, 3])
+      expect(constituents.first['relationships']).to eq([spouse])
+      expect(requests.size).to eq(2)
+      expect(requests.first[:uri].path).to eq('/api/v1/constituents/search')
+      expect(query_of(0)).to include(['q[]', 'updated_from=1970-01-01T00%3A00%3A00Z'], %w[expand relationships],
+                                     %w[limit 1000], %w[offset 0])
+      expect(query_of(1)).to include(%w[offset 2])
+    end
+
+    it 'returns an enumerator that sends no request until read' do
+      client.constituents_with_relationships
+
+      expect(requests).to be_empty
+    end
+  end
+
   describe '#each_constituent' do
     it 'yields every full constituent hash across pages of the plain listing' do
       respond_with(

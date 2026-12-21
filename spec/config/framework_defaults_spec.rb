@@ -31,4 +31,19 @@ RSpec.describe 'framework defaults' do
   it 'sets cookie SameSite protection to lax' do
     expect(Rails.application.config.action_dispatch.cookies_same_site_protection).to eq(:lax)
   end
+
+  # Set in config/application.rb, not new_framework_defaults_7_0.rb:
+  # rails-jquery-autocomplete loads ActionController::Base during
+  # Bundler.require, so the same line in an initializer silently did nothing.
+  it 'raises on open redirects from ActionController::Base' do
+    expect(ActionController::Base.raise_on_open_redirects).to be(true)
+  end
+
+  it 'makes button_to render a button element' do
+    expect(ActionView::Helpers::UrlHelper.button_to_generates_button_tag).to be(true)
+  end
+
+  it 'leaves the media attribute off stylesheet links that do not name one' do
+    expect(ActionView::Helpers::AssetTagHelper.apply_stylesheet_media_default).to be(false)
+  end
 end

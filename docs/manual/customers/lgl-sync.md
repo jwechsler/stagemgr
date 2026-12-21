@@ -91,7 +91,13 @@ constituent's **External constituent ID** in LGL to the customer number.
 
 Stagemgr leaves these constituents alone:
 
-- **Organisations.** Only individuals become customers.
+- **Organisations.** Organisations do not buy tickets, so they are never
+  synced in either direction: an organisation constituent never becomes,
+  links to, tags, reviews or updates a customer, and a customer never adopts,
+  links to or writes to an organisation, even when they share an email. A
+  customer that already carries an organisation's `LGL ID` keeps the tag, but
+  **Re-sync with LGL** and the automatic syncs skip it and write nothing; fix
+  the link by hand if it is wrong.
 - Constituents with **neither an email nor a street address**.
 - Constituents with no name, or with an email address Stagemgr does not
   accept. Correct the record in LGL; the change is picked up on the next poll.
@@ -333,6 +339,29 @@ The page shows:
       check the constituent in LGL before merging. After the merge the
       customer that remains is re-linked to the constituent and you return to
       this page.
+- The **Donors with no customer** list: the donors in the LGL donor levels
+  report, and the spouses linked to them in LGL (a **Spouse/Partner**
+  relationship to another constituent, not a spouse entered only as a name),
+  that LGL matching could not link to a Stagemgr customer, so their donor
+  level is not shown anywhere in Stagemgr (see
+  [Donor Levels Import](../imports/donor-levels-import.md)). Matching only
+  links to existing customers; it never creates one. Each donor levels import
+  refreshes the list, and it is empty once every donor and linked spouse has
+  a customer. Its columns:
+    - **Donor**: the constituent's name in LGL, linking to the Customers
+      list filtered by that name, so you can look for the customer whose
+      number belongs in LGL.
+    - **LGL constituent**: the constituent's number, linking to the
+      constituent in LGL when the LGL web address is configured.
+    - **Reason**: **No email or street address in LGL**, **No name in LGL**,
+      **The email address in LGL is not valid**, or **No email in LGL that a
+      customer with the same last name has** (LGL has no email, or no
+      customer shares its email and last name).
+    - **Found**: when LGL matching last found the donor without a customer.
+
+  To fix a donor, open it in LGL and add an email that matches the
+  customer, or enter the customer's number as its External constituent ID.
+  The next donor levels import picks up the change.
 
 Four buttons queue the same jobs that run on their own:
 

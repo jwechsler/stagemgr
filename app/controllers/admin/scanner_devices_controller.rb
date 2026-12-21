@@ -10,9 +10,10 @@ class Admin::ScannerDevicesController < Admin::ApplicationController
   PAIRING_PAYLOAD_VERSION = 1
 
   load_and_authorize_resource
+  before_action :refuse_revoked, only: %i[edit update]
 
   def index
-    @scanner_devices = @scanner_devices.order(Arel.sql('revoked_at IS NOT NULL'), :name)
+    @scanner_devices = @scanner_devices.includes(:venue).order(Arel.sql('revoked_at IS NOT NULL'), :name)
     @scans_today = TicketScan.where(scanner_device_id: @scanner_devices.map(&:id),
                                     scanned_at: Time.current.all_day)
                              .group(:scanner_device_id).count
@@ -25,12 +26,24 @@ class Admin::ScannerDevicesController < Admin::ApplicationController
 
   def new; end
 
+  def edit; end
+
   def create
     @scanner_device.created_by = current_user
     if @scanner_device.save
       render_pairing
     else
       render action: 'new', status: :unprocessable_entity
+    end
+  end
+
+  # Renames the device or moves it to another venue. The phone stays paired:
+  # it picks up a changed venue the next time it refreshes its door list.
+  def update
+    if @scanner_device.update(scanner_device_params)
+      redirect_to admin_scanner_device_path(@scanner_device), notice: "#{@scanner_device.name} was saved."
+    else
+      render action: 'edit', status: :unprocessable_entity
     end
   end
 
@@ -52,6 +65,12 @@ class Admin::ScannerDevicesController < Admin::ApplicationController
 
   private
 
+  def refuse_revoked
+    return unless @scanner_device.revoked?
+
+    redirect_to admin_scanner_device_path(@scanner_device), alert: 'A revoked device cannot be edited.'
+  end
+
   # Renders the pairing page for a freshly issued code. The raw code lives only
   # in this method's local variable and the QR image built from it: it is never
   # stored, flashed or put in a URL, and the response is marked no-store.
@@ -67,6 +86,6 @@ class Admin::ScannerDevicesController < Admin::ApplicationController
   end
 
   def scanner_device_params
-    params.require(:scanner_device).permit(:name)
+    params.require(:scanner_device).permit(:name, :venue_id)
   end
 end

@@ -78,7 +78,7 @@ RSpec.describe 'Scanner API v1', type: :request do
       get "#{api}/status", headers: auth, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json['device']).to eq('id' => device.id, 'name' => device.name)
+      expect(json['device']).to eq('id' => device.id, 'name' => device.name, 'venue' => nil)
       expect(json['api_version']).to eq(1)
       expect_zoned_time(json['server_time'])
       expect(device.reload.last_seen_at).to eq(Time.current)
@@ -113,7 +113,7 @@ RSpec.describe 'Scanner API v1', type: :request do
       post "#{api}/pairing", params: { pairing_token: code }, as: :json
 
       expect(response).to have_http_status(:created)
-      expect(json['device']).to eq('id' => unpaired.id, 'name' => unpaired.name)
+      expect(json['device']).to eq('id' => unpaired.id, 'name' => unpaired.name, 'venue' => nil)
       expect_zoned_time(json['server_time'])
       token = json['device_token']
       expect(token).to be_present
@@ -369,6 +369,89 @@ RSpec.describe 'Scanner API v1', type: :request do
       get "#{api}/door_list", as: :json
 
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'a device assigned to a venue' do
+    let(:studio_two) do
+      FactoryBot.create(:venue, location: door_location, name: 'Studio Two').tap do |venue|
+        FactoryBot.create(:visit_block, :digital_ticket, location: door_location, venues: [venue])
+      end
+    end
+    let(:studio_two_production) do
+      FactoryBot.create(:production, theater: door_theater, venue: studio_two, name: 'Studio Two Play',
+                                     production_class: Production::PRIMETIME)
+    end
+    let(:paired) { pair_device(FactoryBot.create(:scanner_device, name: 'Studio One Door', venue: door_venue)) }
+    let(:elsewhere) { door_order(studio_two_production) }
+
+    def another_venue_message(order)
+      performance = order.performance
+      "Ticket is for another venue: Studio Two, #{performance.performance_date.strftime('%m/%d/%Y')} " \
+        "at #{performance.performance_at.strftime('%-l:%M%p')}"
+    end
+
+    it 'names the venue in the pairing payload' do
+      unpaired = FactoryBot.create(:scanner_device, name: 'Studio Two Door', venue: studio_two)
+
+      post "#{api}/pairing", params: { pairing_token: unpaired.issue_pairing_code! }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json['device']).to eq('id' => unpaired.id, 'name' => 'Studio Two Door', 'venue' => 'Studio Two')
+    end
+
+    it 'names the venue in the status payload' do
+      get "#{api}/status", headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json['device']).to eq('id' => device.id, 'name' => 'Studio One Door', 'venue' => door_venue.name)
+    end
+
+    it "lists only its venue's performances and tickets in the door list and names the venue" do
+      here = door_order
+      elsewhere
+
+      get "#{api}/door_list", headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json['venue']).to eq(door_venue.name)
+      expect(json['performances'].pluck('id')).to eq([here.performance_id])
+      expect(json['tickets'].pluck('order_id')).to eq([here.id])
+    end
+
+    it 'has no venue key in the door list of a device without a venue' do
+      unassigned_token = pair_device.last
+
+      get "#{api}/door_list", headers: auth(unassigned_token), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json).not_to have_key('venue')
+    end
+
+    it "answers a live scan of another venue's ticket as wrong_performance naming that venue" do
+      post_scan(ticket_token: elsewhere.ticket_token)
+
+      expect(response).to have_http_status(:ok)
+      expect(json['result']).to eq('wrong_performance')
+      expect(json['message']).to eq(another_venue_message(elsewhere))
+      expect(elsewhere.reload.status).to eq(Order::PROCESSED)
+    end
+
+    it "answers a batched scan of another venue's ticket as wrong_performance naming that venue" do
+      here = door_order
+      items = [
+        { ticket_token: elsewhere.ticket_token, client_scan_id: 'v-1', scanned_at: 5.minutes.ago.iso8601 },
+        { ticket_token: here.ticket_token, client_scan_id: 'v-2', scanned_at: 5.minutes.ago.iso8601 }
+      ]
+
+      post_batch(scans: items)
+
+      expect(response).to have_http_status(:ok)
+      first, second = json['results']
+      expect(first).to include('client_scan_id' => 'v-1', 'result' => 'wrong_performance',
+                               'message' => another_venue_message(elsewhere), 'order_id' => elsewhere.id)
+      expect(second).to include('client_scan_id' => 'v-2', 'result' => 'admitted')
+      expect(elsewhere.reload.status).to eq(Order::PROCESSED)
     end
   end
 
