@@ -48,3 +48,48 @@ RSpec.describe ApplicationController, type: :controller do
     end
   end
 end
+
+RSpec.describe ApplicationController, type: :controller do
+  controller do
+    before_action :require_login, only: :index
+
+    def index
+      head :ok
+    end
+
+    def back
+      redirect_back(fallback_location: '/fallback')
+    end
+  end
+
+  before do
+    routes.draw do
+      get 'anonymous/index' => 'anonymous#index'
+      get 'anonymous/back' => 'anonymous#back'
+    end
+  end
+
+  describe '#require_login' do
+    it 'stores the requested path, not a full URL, as the place to return to' do
+      get :index, params: { page: '2' }
+
+      expect(response).to redirect_to(new_user_session_path)
+      expect(session[:return_to]).to eq('/anonymous/index?page=2')
+      expect(flash[:error]).to eq('You must be logged in to access this page')
+    end
+  end
+
+  describe 'redirect_back with raise_on_open_redirects on' do
+    it 'returns to a same-host referer' do
+      request.env['HTTP_REFERER'] = 'http://test.host/tickets/productions'
+      get :back
+      expect(response).to redirect_to('http://test.host/tickets/productions')
+    end
+
+    it 'goes to the fallback for a foreign referer instead of raising' do
+      request.env['HTTP_REFERER'] = 'https://evil.example.com/phish'
+      expect { get :back }.not_to raise_error
+      expect(response).to redirect_to('/fallback')
+    end
+  end
+end

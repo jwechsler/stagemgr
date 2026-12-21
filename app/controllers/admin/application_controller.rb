@@ -3,6 +3,7 @@ class Admin::ApplicationController < ApplicationController
     if current_user.nil?
       # User session has expired, redirect to the login page
       flash[:alert] = 'Your session has expired. Please log in again.'
+      store_return_location
       redirect_to login_path
     else
       # User is logged in but does not have permission
@@ -12,6 +13,15 @@ class Admin::ApplicationController < ApplicationController
   end
 
   protected
+
+  # Remembers the admin page a logged-out visitor asked for, so login returns
+  # to it. Only a page the browser can be sent back to: a full-page GET, not
+  # a form post, a datatable's JSON or a script request.
+  def store_return_location
+    return unless request.get? && request.format.html? && !request.xhr?
+
+    session[:return_to] = request.fullpath
+  end
 
   def permission_denied
     flash[:error] = 'Sorry, you are not allowed to access that page.'

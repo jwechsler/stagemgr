@@ -177,6 +177,11 @@ RSpec.describe Admin::ProductionsController, type: :controller do
       expect(response).to redirect_to(admin_theater_production_path(theater, production))
     end
 
+    it 'ignores a protocol-relative return_to rather than redirecting off-site' do
+      patch :update, params: params.merge(return_to: '//evil.example.com/x')
+      expect(response).to redirect_to(admin_theater_production_path(theater, production))
+    end
+
     it 'carries the referring theater page into the edit form as return_to' do
       request.env['HTTP_REFERER'] = "http://test.host/admin/theaters/#{theater.id}"
       get :edit, params: { theater_id: theater.id, id: production.id }

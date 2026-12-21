@@ -63,6 +63,22 @@ RSpec.describe 'admin/ticket_orders/_wheelchair_conversions', type: :view do
     expect(buttons_of(off)).to eq('Remains in chair' => 'wheelchair', 'Transfers' => 'transfer')
   end
 
+  it 'renders each state change as a submit button element with the switch class' do
+    order = seated_order(performance, seats[:w1a], seats[:p1], wheelchair: [seats[:w1a]])
+
+    doc = render_switch(order)
+
+    expect(doc.css('input[type="submit"]')).to be_empty
+    forms = entry_for(doc, seats[:w1a]).css('form.wheelchair-switch__form')
+    expect(forms.size).to eq(2)
+    forms.each do |form|
+      button = form.at_css('button')
+      expect(button['type']).to eq('submit')
+      expect(button['class']).to eq('button tiny wheelchair-switch__button')
+    end
+    expect(forms.map { |f| f.at_css('button').text }).to eq(['Transfers', 'Not in use'])
+  end
+
   it 'renders the control for an order whose only featured seat is overflow' do
     order = seated_order(performance, seats[:p1], seats[:o1])
 

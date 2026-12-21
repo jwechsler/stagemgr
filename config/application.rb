@@ -30,6 +30,12 @@ module Stagemgr
     # Belongs to the post-Release-2 defaults flips (new_framework_defaults_7_0.rb).
     config.active_support.cache_format_version = 7.0
 
+    # A 7.0 default, flipped with new_framework_defaults_7_0.rb but set here:
+    # rails-jquery-autocomplete loads ActionController::Base during
+    # Bundler.require, and Rails copies action_controller settings onto it
+    # before config/initializers run, so the same line there has no effect.
+    config.action_controller.raise_on_open_redirects = true
+
     # Held at the pre-6.1 value. The flip is one of the Rails 7.2 release's
     # defaults deploys (docs/rails-upgrade-plan.md, Release 2). On 6.1 the
     # inverse dedup set is not identity-based (fixed in Rails 7.0): a record
