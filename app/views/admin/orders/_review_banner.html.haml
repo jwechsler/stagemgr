@@ -24,7 +24,7 @@
             = submit_tag 'Keep tickets, apply as discount',
                          formaction: discount_admin_order_review_path(order),
                          class: 'small button', id: 'review-discount'
-          - if order.review_refund_available?
+          - if can?(:refund, order) && order.review_refund_available?
             - confirm_refund = 'Refund this order and release its seats? The card is already refunded in Stripe.'
             = submit_tag 'Mark fully refunded',
                          formaction: mark_refunded_admin_order_review_path(order),

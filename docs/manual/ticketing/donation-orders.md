@@ -158,5 +158,5 @@ See [Order Search](order-search.md) for general search guidance.
 | Cannot create a donation order | Verify the theater is marked as 501(c)(3) in the system |
 | Receipt not sent | Check the donor's email address on the order |
 | Wrong campaign assigned | Edit the donation order to correct the campaign field |
-| Need to refund a donation | Use the Refund action on the donation order detail page |
+| Need to refund a donation | An **Administrator** uses **Refund Donation** on the donation order detail page. Box Office staff cannot refund donations |
 | Donation from Refund to Donation missing | Search by the patron's name in the donation orders list |

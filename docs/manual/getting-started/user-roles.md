@@ -41,7 +41,7 @@ Box Office staff can handle all day-to-day ticketing and customer operations acr
 
 **Box Office staff cannot:**
 
-- Delete productions, seat maps, or orders
+- Delete theaters, productions, seat maps, or orders
 - Manage user accounts
 - Create or edit venues and locations
 - Manage payment types

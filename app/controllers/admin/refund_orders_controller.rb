@@ -1,7 +1,6 @@
 class Admin::RefundOrdersController < Admin::ApplicationController
   def new
-    authorize! :refund, Order
-    @original_order = Order.find(params[:order_id])
+    find_refundable_order
     @refund_order = Order.new
     @refund_order.payments.build
     # The refund plan: what the page shows and Order#refund! will do.
@@ -16,8 +15,7 @@ class Admin::RefundOrdersController < Admin::ApplicationController
   end
 
   def create
-    authorize! :refund, Order
-    @original_order = Order.find(params[:order_id])
+    find_refundable_order
     blockers = @original_order.refund_blockers
     return refuse_refund(blockers) if blockers.any?
 
@@ -36,6 +34,14 @@ class Admin::RefundOrdersController < Admin::ApplicationController
   end
 
   private
+
+  # Authorizes the order itself: who may refund depends on its kind (donations
+  # are admins only). Asking about the Order class would refuse box office
+  # everything, since CanCan applies a subclass's `cannot` to its parent class.
+  def find_refundable_order
+    @original_order = Order.find(params[:order_id])
+    authorize! :refund, @original_order
+  end
 
   # The page offers no refund button in these cases; this refuses a post anyway.
   def refuse_refund(blockers)

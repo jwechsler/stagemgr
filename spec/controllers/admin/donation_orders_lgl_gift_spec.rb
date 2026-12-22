@@ -52,4 +52,18 @@ RSpec.describe Admin::DonationOrdersController, type: :controller do
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include('Send to LGL')
   end
+
+  it 'offers Refund Donation to administrators' do
+    get :show, params: { id: donation.id }
+    expect(response.body).to include('Refund Donation')
+  end
+
+  it 'hides Refund Donation from box office staff' do
+    allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+    get :show, params: { id: donation.id }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include('Refund Donation')
+  end
 end

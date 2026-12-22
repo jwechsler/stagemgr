@@ -69,6 +69,17 @@ RSpec.describe Admin::OrderReviewsController, type: :controller do
 
     expect(order.reload).to be_needs_review
   end
+
+  it 'does not let box office staff mark a donation refunded' do
+    donation = FactoryBot.create(:donation_order).tap { |o| o.update_column(:status, Order::PROCESSED) }
+    donation.flag_for_review!('Stripe refund')
+
+    post :mark_refunded, params: { order_id: donation.id }
+
+    expect(response).to redirect_to(root_path)
+    expect(flash[:alert]).to include('not authorized')
+    expect(donation.reload).to be_needs_review
+  end
 end
 
 # The banner on the order page: the live balance and the fixes.

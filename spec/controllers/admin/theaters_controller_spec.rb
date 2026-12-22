@@ -184,4 +184,23 @@ RSpec.describe Admin::TheatersController, type: :controller do
       expect(response).to redirect_to(login_path)
     end
   end
+
+  describe 'DELETE destroy' do
+    let!(:theater) { FactoryBot.create(:theater, name: 'Closing House') }
+
+    it 'is refused to box office staff' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      delete :destroy, params: { id: theater.id }
+
+      expect(response).to redirect_to(root_path)
+      expect(Theater.exists?(theater.id)).to be true
+    end
+
+    it 'deletes the theater for an administrator' do
+      delete :destroy, params: { id: theater.id }
+
+      expect(Theater.exists?(theater.id)).to be false
+    end
+  end
 end
