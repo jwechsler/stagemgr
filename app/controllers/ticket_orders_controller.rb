@@ -12,7 +12,8 @@ class TicketOrdersController < ApplicationController
   # No login requirement since this is a public controller
   before_action :find_order, only: %i[show edit update destroy confirm]
   before_action :redirect_to_proper_action, only: [:edit]
-  after_action -> { remember_public_order(@ticket_order) }, only: :create
+  self.public_order_ivar = :@ticket_order
+  around_action :remember_created_public_order, only: :create
   # skip_before_action :verify_authenticity_token, :only => [:create]
 
   respond_to :html

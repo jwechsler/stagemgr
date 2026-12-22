@@ -7,7 +7,7 @@ class DonationOrdersController < ApplicationController
 
   before_action :find_order, only: %i[show edit update destroy]
   before_action :redirect_to_proper_action, only: %i[edit show]
-  after_action -> { remember_public_order(@order) }, only: :create
+  around_action :remember_created_public_order, only: :create
   before_action :set_donation_levels
 
   respond_to :html

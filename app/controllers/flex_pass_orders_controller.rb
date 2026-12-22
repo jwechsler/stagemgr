@@ -7,7 +7,7 @@ class FlexPassOrdersController < ApplicationController
 
   before_action :find_order, only: %i[show edit update destroy confirm]
   before_action :redirect_to_proper_action, only: %i[edit show]
-  after_action -> { remember_public_order(@order) }, only: :create
+  around_action :remember_created_public_order, only: :create
 
   respond_to :html, :xml, :json
 

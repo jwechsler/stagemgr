@@ -6,7 +6,7 @@ class MembershipOrdersController < ApplicationController
   include PublicOrderAccess
 
   before_action :find_order, only: %i[show edit update confirm]
-  after_action -> { remember_public_order(@order) }, only: :create
+  around_action :remember_created_public_order, only: :create
 
   def payment_types_for(order, frontend = true)
     types = super

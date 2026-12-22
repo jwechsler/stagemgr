@@ -98,9 +98,19 @@ RSpec.describe 'admin/reports/house_management_seating', type: :view do
     expect(cell('Special Requests').inner_html).to eq('No stairs<br>Wheelchair (can transfer): A-07')
   end
 
-  it 'keeps blank lines in notes as paragraph breaks' do
+  it 'keeps blank lines in notes as paragraphs' do
     order.update_columns(notes: "First\r\n\r\nSecond")
 
-    expect(cell('Notes').inner_html).to eq('First<br><br>Second')
+    expect(cell('Notes').css('p').map(&:text)).to eq(%w[First Second])
+  end
+
+  it 'renders markdown in staff notes, but not in a special request' do
+    text = '**VIP guest** see https://example.com/seating'
+    order.update_columns(notes: text, special_request: text)
+
+    expect(cell('Notes').at_css('strong').text).to eq('VIP guest')
+    expect(cell('Notes').at_css('a')['href']).to eq('https://example.com/seating')
+    expect(cell('Special Requests').css('strong, a')).to be_empty
+    expect(cell('Special Requests').text).to include(text)
   end
 end

@@ -361,6 +361,18 @@ RSpec.describe 'Public order access', type: :request do
     end
   end
 
+  describe 'an order saved before a later step of create fails' do
+    [TicketOrder, DonationOrder, FlexPassOrder, MembershipOrder].each do |kind|
+      it "is still remembered for the buyer (#{kind.name})" do
+        controller = "#{kind.name.pluralize}Controller".constantize
+        allow_any_instance_of(controller).to receive(:render).and_raise(StandardError, 'late failure')
+        order = buy(kind)
+        expect(order).to be_present
+        expect(session[:public_order_ids]).to include(order.id)
+      end
+    end
+  end
+
   describe 'the session list' do
     it 'keeps the 20 most recent orders and drops the oldest' do
       orders = Array.new(20) { buy(DonationOrder) }

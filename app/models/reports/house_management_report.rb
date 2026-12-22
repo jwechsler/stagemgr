@@ -1,4 +1,7 @@
 class HouseManagementReport < Report
+  STAFF_MARKDOWN = Redcarpet::Markdown.new(
+    Redcarpet::Render::HTML.new(escape_html: true, safe_links_only: true), autolink: true
+  )
   attr_accessor :for_date
 
   def initialize(for_date, reporting_user_id = nil)
@@ -75,7 +78,7 @@ class HouseManagementReport < Report
       note_column = o.address.vip? ? 'VIP' : ''
       if o.notes.present?
         note_column += '<br/>' if note_column.present?
-        note_column += escape_typed(o.notes)
+        note_column += staff_markdown(o.notes)
       end
       unless print_tags.empty?
         note_column += '<br/>' if note_column.present?
@@ -110,6 +113,13 @@ class HouseManagementReport < Report
   end
 
   private
+
+  # Order notes are written by staff (no public form or parameter list accepts
+  # them), so their markdown renders: bold, lists, links. Raw HTML is still
+  # escaped and only http(s)/mailto links become links.
+  def staff_markdown(text)
+    STAFF_MARKDOWN.render(text.to_s).html_safe # rubocop:disable Rails/OutputSafety
+  end
 
   # Typed text as inert HTML. Blank lines still separate paragraphs; no other
   # markup or markdown (a javascript: link, say) takes effect.

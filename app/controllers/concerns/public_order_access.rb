@@ -12,6 +12,9 @@ module PublicOrderAccess
   class OrderNotAccessible < ActiveRecord::RecordNotFound; end
 
   included do
+    # The instance variable the controller's create action builds its order in.
+    class_attribute :public_order_ivar, default: :@order
+
     rescue_from OrderNotAccessible do
       render '/general/unavailable', formats: [:html], status: :not_found
     end
@@ -25,6 +28,15 @@ module PublicOrderAccess
     return order if order && (remembered_public_order?(order) || staff_can_open_order?(order))
 
     raise OrderNotAccessible, 'Order not found'
+  end
+
+  # Around create. In an ensure, because an after_action is skipped when the
+  # action raises: an order saved before a later step failed would otherwise
+  # be a 404 for the buyer who just placed it.
+  def remember_created_public_order
+    yield
+  ensure
+    remember_public_order(instance_variable_get(public_order_ivar))
   end
 
   def remember_public_order(order)
