@@ -24,7 +24,7 @@ RSpec.describe ApplicationController, type: :controller do
     it 'returns to a same-host referer' do
       get_with_referer('http://test.host/tickets/productions')
       expect(response).to redirect_to('http://test.host/tickets/productions')
-      expect(flash[:error]).to include('boom')
+      expect(flash[:error]).to eq(ApplicationController::GENERIC_ERROR_MESSAGE)
     end
 
     it 'goes to the root path instead of a foreign referer' do

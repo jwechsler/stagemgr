@@ -1,5 +1,6 @@
 class Admin::ImportsController < Admin::ApplicationController
   skip_authorize_resource
+  before_action :authorize_imports
 
   rescue_from ActionController::ParameterMissing do |_exception|
     flash[:error] = 'You must choose a file to import'
@@ -7,7 +8,6 @@ class Admin::ImportsController < Admin::ApplicationController
   end
 
   def index
-    authorize! :read, :import_operations
     @imports = FileStore.where('worker = ? and user_id = ?', FileStore::IMPORT, current_user.id)
     @trg_basic_import = FileStore.new
     @trg_basic_import.format = FileStore::TRG_LIST_IMPORT_FORMAT
@@ -133,6 +133,11 @@ class Admin::ImportsController < Admin::ApplicationController
   end
 
   private
+
+  # On every action: the import posts create records and queue jobs.
+  def authorize_imports
+    authorize! :read, :import_operations
+  end
 
   def file_store_params
     params.require(:file_store).permit!

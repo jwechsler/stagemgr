@@ -1,6 +1,7 @@
 class OrdersController < ApplicationController
   layout Rails.configuration.x.server_config['ext_site_wrapper']
   include OrdersHelper
+  include PublicOrderAccess
 
   before_action :find_order, only: %i[show edit update destroy]
   before_action :redirect_to_proper_action, only: %i[edit show]
@@ -14,7 +15,7 @@ class OrdersController < ApplicationController
   end
 
   def find_order
-    @order = Order.find(params[:id])
+    @order = find_public_order(Order)
   end
 
   def redirect_to_proper_action

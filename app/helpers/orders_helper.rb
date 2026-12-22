@@ -6,6 +6,9 @@ module OrdersHelper
   DONATION_NOT_PROCESSED_MESSAGE = 'Your additional donation could not be processed; ' \
                                    'the box office will follow up with you.'.freeze
 
+  # Payment and validation errors whose text the patron must read to finish checkout.
+  PATRON_FACING_ERRORS = [InvalidCreditCard, CannotProcessPayment, ActiveRecord::RecordInvalid, Stripe::CardError].freeze
+
   def convert_button_label_to_state(button_label)
     case button_label.downcase
     when 'checkout', 'review order', 'assign seats'
@@ -151,10 +154,21 @@ module OrdersHelper
     when ActiveRecord::RecordInvalid
       flash[:error] = "There was an error creating your order. #{e.message}"
     else
-      flash[:error] = e.message
+      # Anything not written for the patron (a bug, a database or gateway
+      # failure) is shown to logged-in staff only.
+      flash[:error] = patron_facing_error?(e) || current_user ? e.message : ApplicationController::GENERIC_ERROR_MESSAGE
       Rails.logger.error "There was an error creating order. #{e.message}"
       Rails.logger.debug e.backtrace.join("\n")
     end
+  end
+
+  # The Exceptions module holds the membership pass and seating rules. A plain
+  # RuntimeError is a deliberate `raise 'message'`, unless it wraps an
+  # unexpected error and quotes its text (MembershipOrder does).
+  def patron_facing_error?(error)
+    return true if PATRON_FACING_ERRORS.any? { |type| error.is_a?(type) } || error.class.module_parent == Exceptions
+
+    error.instance_of?(RuntimeError) && (error.cause.nil? || patron_facing_error?(error.cause))
   end
 
   # The payment types a billing form offers: what this user may take for the

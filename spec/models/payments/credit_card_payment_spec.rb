@@ -1,6 +1,55 @@
 require 'rails_helper'
 
 RSpec.describe CreditCardPayment, type: :model do
+  describe '#process!' do
+    let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :general_admission) }
+    let(:card_type) { FactoryBot.create(:credit_card_payment_type) }
+    let(:gateway) { double('gateway') }
+
+    before do
+      allow(PaymentProcessing).to receive_messages(gateway: gateway, credit_card: double('card'))
+      allow(gateway).to receive(:purchase)
+        .and_return(double('response', success?: true, authorization: 'ch_gateway', params: {}))
+    end
+
+    def process(allowed:, code: 'AUTH1', number: '1111')
+      order.assign_attributes(manual_authorization_allowed: allowed, credit_card_confirmation_code: code,
+                              credit_card_number: number, credit_card_type: 'visa',
+                              credit_card_expiration_month: '1', credit_card_expiration_year: '2030')
+      card_type.build_uncharged_payment(50, order).tap { |payment| payment.process!(order) }
+    end
+
+    it 'accepts a code and the last four digits when staff may authorize manually' do
+      expect(process(allowed: true).confirmation_code).to eq('AUTH1')
+      expect(gateway).not_to have_received(:purchase)
+    end
+
+    [nil, false].each do |allowed|
+      it "charges the card despite a code when the order's flag is #{allowed.inspect}" do
+        expect(process(allowed: allowed).confirmation_code).to eq('ch_gateway')
+        expect(gateway).to have_received(:purchase).once
+      end
+    end
+
+    it 'charges the card when staff enter no code' do
+      process(allowed: true, code: '')
+
+      expect(gateway).to have_received(:purchase).once
+    end
+
+    it 'charges the card when staff enter a full card number with a code' do
+      process(allowed: true, number: '4111111111111111')
+
+      expect(gateway).to have_received(:purchase).once
+    end
+
+    it 'does not keep the flag with the saved order' do
+      order.update!(manual_authorization_allowed: true)
+
+      expect(Order.find(order.id).manual_authorization_allowed).to be_nil
+    end
+  end
+
   describe '#refund!' do
     let(:order) { FactoryBot.create(:ticket_order, :for_a_pair_of_tickets, :general_admission) }
     let(:payment) do

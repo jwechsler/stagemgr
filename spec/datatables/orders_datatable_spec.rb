@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/hostile_text')
 
 # Production: 250k orders, each COUNT(DISTINCT orders.id) over the eager-load joins examines ~1M rows in 3.4-4.3 s, twice per draw.
 # The datatable's total and filtered counts must not eager-load: no seats join ever, other joins only when a filter needs them.
@@ -57,6 +58,27 @@ RSpec.describe OrdersDatatable do
 
     expect(rows[general.id.to_s][:id]).to include('digital-order-icon')
     expect(rows[seated.id.to_s][:id]).not_to include('digital-order-icon')
+  end
+
+  describe 'patron-typed text in the cells' do
+    include HostileText
+
+    def cells_for(text)
+      general.address.update_columns(first_name: text, last_name: text, full_name: text)
+      general.update_columns(hold_under: "x#{text}", special_request: text, notes: text, marketing_source: text)
+      draw.first[:data].find { |row| row[:order_id] == general.id.to_s }
+    end
+
+    it 'sends a hostile name and hold-under name as text, and no live tag in any cell' do
+      cells = cells_for(HostileText::HOSTILE)
+
+      expect_inert(cells[:name], times: 2)
+      cells.each_value { |cell| expect(Nokogiri::HTML.fragment(cell.to_s).css('script, img')).to be_empty }
+    end
+
+    it 'sends ordinary punctuation escaped once' do
+      expect_escaped_once(cells_for(HostileText::ORDINARY)[:name], times: 2)
+    end
   end
 
   it 'counts every order once with no search term' do

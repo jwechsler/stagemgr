@@ -116,7 +116,7 @@ class SeatAssignmentsController < ApplicationController
             end
           end
           status = view_context.assignment_keys(sa, order_uuid)
-          render json: { id: sa.id, status: status, order_uuid: sa.order_uuid,
+          render json: { id: sa.id, status: status, order_uuid: own_order_uuid(sa, order_uuid),
                          ticket_class_id: sa.ticket_class_id,
                          price_override: sa.price_override,
                          seat_label: sa.seat&.location,
@@ -153,7 +153,7 @@ class SeatAssignmentsController < ApplicationController
           end
         end
         status = view_context.assignment_keys(sa, order_uuid)
-        render json: { id: sa.id, status: status, order_uuid: sa.order_uuid,
+        render json: { id: sa.id, status: status, order_uuid: own_order_uuid(sa, order_uuid),
                        current_seat_assignments: SeatAssignment.seating_as_list(order_uuid, [SeatAssignment::TEMPORARY, SeatAssignment::ASSIGNED]),
                        ticket_class_id: released_ticket_class_id, unavailable: unavailable_seating_report(order_uuid, sa.performance_id),
                        ticket_count: current_assignment_count(order_uuid) }
@@ -254,6 +254,12 @@ class SeatAssignmentsController < ApplicationController
   end
 
   private
+
+  # The seat's order uuid, only when it is the caller's own: whoever knows a
+  # uuid can act on the seats held under it.
+  def own_order_uuid(sa, order_uuid)
+    sa.order_uuid if sa.order_uuid == order_uuid
+  end
 
   # Returns a BigDecimal price override, or nil when the caller didn't send one
   # or the referenced ticket class isn't a Donation class.

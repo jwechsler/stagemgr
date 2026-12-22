@@ -795,6 +795,25 @@ RSpec.describe Admin::ReportsController, type: :controller do
     end
   end
 
+  describe 'an inline CSV report' do
+    def debug_file
+      path = '/tmp/debug.csv'
+      File.exist?(path) ? [File.mtime(path), File.binread(path)] : :absent
+    end
+
+    it 'sends the CSV and leaves no copy in /tmp/debug.csv' do
+      before = debug_file
+
+      post :daily_box_office_receipts, params: { start_day: '2025-03-10', end_day: '2025-03-12', download_csv: '1' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('text/csv')
+      expect(response.headers['Content-Disposition']).to include('attachment; filename="daily_boxoffice_receipts.csv"')
+      expect(CSV.parse(response.body).first).to eq(assigns(:headers).map(&:to_s))
+      expect(debug_file).to eq(before)
+    end
+  end
+
   describe '#daily_box_office_receipts' do
     # One payment was entered on 3/12 but processed on 3/10, and one processed
     # with another at the same moment has the higher id but the earlier

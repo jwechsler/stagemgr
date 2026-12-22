@@ -68,7 +68,7 @@ class CreditCardPayment < CurrencyPayment
   end
 
   def process!(order = nil)
-    if confirmation_code.blank? || card_number.length != 4
+    unless manually_authorized?(order || self.order)
       credit_card = create_credit_card
       billing_address = {
         name: "#{address.first_name} #{address.last_name}",
@@ -108,6 +108,12 @@ class CreditCardPayment < CurrencyPayment
     end
     self.awaiting_charge = false
     super
+  end
+
+  # Charged outside the app (e.g. on a terminal): staff allowed to confirm a card
+  # entered the authorization code and the card's last four digits.
+  def manually_authorized?(for_order)
+    for_order&.manual_authorization_allowed == true && confirmation_code.present? && card_number.to_s.length == 4
   end
 
   # +idempotency_key+ lets a retried exchange-chain refund replay the same

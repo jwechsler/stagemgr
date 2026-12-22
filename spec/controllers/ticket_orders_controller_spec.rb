@@ -95,6 +95,50 @@ RSpec.describe TicketOrdersController, type: :controller do
     end
   end
 
+  describe 'errors at checkout' do
+    let(:generic) { ApplicationController::GENERIC_ERROR_MESSAGE }
+
+    def review_with(**address)
+      attributes = order_params(digital: 'false')
+      attributes[:address_attributes].merge!(address)
+      post :create, params: { commit: 'Review Order', ticket_order: attributes }
+    end
+
+    { 'Email required' => { email: '' }, 'Billing address incomplete' => { line1: '' },
+      'Phone number required' => { phone: '' } }.each do |message, address|
+      it "shows the patron '#{message}'" do
+        review_with(**address)
+
+        expect(flash[:error]).to eq(message)
+        expect(response.body).to include(message)
+      end
+    end
+
+    it 'shows the patron a card decline' do
+      allow_any_instance_of(TicketOrder).to receive(:transition_to!).and_raise(CannotProcessPayment, 'Card declined')
+      review_with
+
+      expect(response.body).to include('There was an error while processing your credit card. Card declined')
+    end
+
+    it 'shows an anonymous patron only the generic message for an unexpected error' do
+      allow_any_instance_of(TicketOrder).to receive(:transition_to!).and_raise(NoMethodError, 'secret detail')
+      review_with
+
+      expect(flash[:error]).to eq(generic)
+      expect(response.body).to include(generic)
+      expect(response.body).not_to match(/secret detail|NoMethodError|\.rb:\d+/)
+    end
+
+    it 'shows logged-in staff the text of an unexpected error' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
+      allow_any_instance_of(TicketOrder).to receive(:transition_to!).and_raise(NoMethodError, 'secret detail')
+      review_with
+
+      expect(flash[:error]).to eq('secret detail')
+    end
+  end
+
   describe 'Place Order' do
     it 'places a digital order with a ticket token' do
       order = place(review(digital: 'true'), digital: 'true')

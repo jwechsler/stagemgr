@@ -39,4 +39,31 @@ RSpec.describe ProductionPerformanceOrdersController, type: :controller do
     expect(assigns(:ticket_order).digital_ticket).to be_falsey
     expect(page.at_css('fieldset.delivery-choice')).to be_nil
   end
+
+  describe 'when building the order fails' do
+    let(:performance) { FactoryBot.create(:performance, performance_date: Date.current + 7.days) }
+
+    before do
+      allow(controller).to receive(:create_ticket_order_for_performance).and_raise(NoMethodError, 'secret detail')
+      allow(Rails.logger).to receive(:error)
+    end
+
+    def failed_page
+      get :new, params: { production_id: performance.production_id, performance_id: performance.id }
+      expect(response).to have_http_status(:internal_server_error)
+      expect(Rails.logger).to have_received(:error).with(/secret detail/)
+      expect(Rails.logger).to have_received(:error).with(/\.rb:\d+/)
+      response.body
+    end
+
+    it 'shows an anonymous visitor only the generic message' do
+      expect(failed_page).to eq(ApplicationController::GENERIC_ERROR_MESSAGE)
+    end
+
+    it 'shows staff the message without a backtrace' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
+
+      expect(failed_page).to eq('Error: secret detail')
+    end
+  end
 end

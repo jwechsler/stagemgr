@@ -101,6 +101,7 @@ class Admin::ExchangeTicketOrdersController < Admin::ApplicationController
 
   def build_exchange_order
     exchange_order = TicketOrder.new(ticket_order_params)
+    exchange_order.manual_authorization_allowed = can?(:confirm_credit_card, Order)
     exchange_order.regularize_credit_card_expiration
     exchange_order.special_offer_code = params[:ticket_order][:special_offer_code]
     exchange_order.uuid = params[:uuid]
