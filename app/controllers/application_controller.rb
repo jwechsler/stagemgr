@@ -3,6 +3,9 @@ class ApplicationController < ActionController::Base
   helper_method :current_user_session, :current_user, :logged_in?, :current_user_is_admin?, :payment_types_for,
                 :backend_user?
 
+  # What a visitor who is not logged in sees instead of an unexpected error's text.
+  GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again or contact the box office.'.freeze
+
   # RAILS_RAISE_ERRORS disables the global rescue so the real exception (with
   # backtrace) surfaces in test runs instead of collapsing into a redirect loop.
   rescue_from StandardError, with: :handle_exception unless Rails.env.development? || ENV['RAILS_RAISE_ERRORS'].present?
@@ -116,15 +119,27 @@ class ApplicationController < ActionController::Base
     # inside the rescue handler itself.
     ExceptionNotifier.notify_exception(exception, env: request.env) if defined?(ExceptionNotifier)
 
-    # Set the flash message with the exception
+    # Only logged-in staff see the exception text
     flash[:error] =
-      "An unexpected error occurred at #{request.fullpath}: #{exception.message}. An error report has been filed with the administrator"
+      if logged_in_for_error_message?
+        "An unexpected error occurred at #{request.fullpath}: #{exception.message}. An error report has been filed with the administrator"
+      else
+        GENERIC_ERROR_MESSAGE
+      end
 
     if referer_safe_after_error?
       redirect_back(fallback_location: root_path)
     else
       redirect_to root_path
     end
+  end
+
+  # The session lookup can itself be what failed (database down), and must not
+  # raise again inside the error handler.
+  def logged_in_for_error_message?
+    current_user.present?
+  rescue StandardError
+    false
   end
 
   # Only go back to a referer on this host (never send someone to a foreign

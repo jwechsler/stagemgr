@@ -63,7 +63,9 @@ class ProductionPerformanceOrdersController < ApplicationController
         # Debug the error to see exactly where it's happening
         Rails.logger.error "Error in production_performance_orders_controller#new: #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
-        render plain: "Error: #{e.message}\n\nBacktrace:\n#{e.backtrace.join("\n")}", status: :internal_server_error
+        # Only logged-in staff see the exception text; the backtrace stays in the log
+        render plain: logged_in_for_error_message? ? "Error: #{e.message}" : GENERIC_ERROR_MESSAGE,
+               status: :internal_server_error
       end
     end
   end

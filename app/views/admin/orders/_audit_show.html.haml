@@ -9,10 +9,10 @@
       .small-6.cell
         - if revision.action == "create"
           - revision.audited_changes.each do |fld,changes|
-            = raw "#{fld} is #{changes}<br/>" unless changes.nil? || changes.blank?
+            = safe_join(["#{fld} is #{changes}", tag.br]) unless changes.nil? || changes.blank?
         - else
           - revision.audited_changes.each do |fld,changes|
-            = raw "#{fld} changed to #{changes}<br/>" unless changes.nil?
+            = safe_join(["#{fld} changed to #{changes}", tag.br]) unless changes.nil?
         -# e.g. Add to Order's "Added: 1× Captioning tablet by jdoe"
         - if revision.comment.present?
           %em= revision.comment

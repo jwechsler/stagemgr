@@ -1,6 +1,54 @@
 require 'rails_helper'
 
 RSpec.describe OrdersHelper, type: :helper do
+  describe '#rescue_error for an anonymous patron' do
+    let(:generic) { ApplicationController::GENERIC_ERROR_MESSAGE }
+
+    # current_user is a controller method the bare helper object lacks.
+    before { without_partial_double_verification { allow(helper).to receive(:current_user).and_return(nil) } }
+
+    def raised
+      yield
+    rescue StandardError => e
+      e
+    end
+
+    # As MembershipOrder#transition_processing_to_processed! does.
+    def wrapped(original)
+      raised do
+        raise original
+      rescue StandardError => e
+        raise "There was a problem setting up your account. #{e.message}"
+      end
+    end
+
+    def flash_for(error)
+      helper.rescue_error(error)
+      helper.flash[:error]
+    end
+
+    it 'keeps deliberate messages, pass rules and card errors' do
+      expect(flash_for(raised { raise 'No FlexPass with that code exists' })).to eq('No FlexPass with that code exists')
+      expect(flash_for(raised { raise Exceptions::PassAlreadyUsedThisWeek, 'Used this week' })).to eq('Used this week')
+      expect(flash_for(raised { raise InvalidCreditCard, 'expired' })).to include('expired')
+      expect(flash_for(raised { raise Stripe::CardError.new('Your card was declined.', nil) }))
+        .to eq('Your card was declined.')
+    end
+
+    it 'hides unexpected errors' do
+      [NoMethodError.new('secret'), ActiveRecord::StatementInvalid.new('secret'),
+       Stripe::AuthenticationError.new('secret')].each do |error|
+        expect(flash_for(raised { raise error })).to eq(generic)
+      end
+    end
+
+    it 'judges a wrapped error by its cause' do
+      expect(flash_for(wrapped(Stripe::CardError.new('Your card was declined.', nil))))
+        .to eq('There was a problem setting up your account. Your card was declined.')
+      expect(flash_for(wrapped(Stripe::AuthenticationError.new('Invalid API key secret')))).to eq(generic)
+    end
+  end
+
   # Channel rule: only box office (which never runs validate_web_order) may
   # save orders with no seat-holding tickets. Front-end orders must contain at
   # least one seated (holds_seats) ticket, on both reserved-seating and

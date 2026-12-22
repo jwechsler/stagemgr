@@ -59,7 +59,7 @@ class OrderDecorator < ApplicationDecorator
     else
       display = ''
       unless object.hold_under.blank? || object.hold_under.eql?(object.address.full_name) || object.display_code.eql?('DONATION')
-        display += "<br/>(h/u #{object.hold_under})"
+        display += "<br/>(h/u #{ERB::Util.html_escape(object.hold_under)})"
       end
       h.link_to(object.address.full_name, [:admin, object.address]) + h.raw(display)
     end

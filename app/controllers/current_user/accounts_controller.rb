@@ -115,11 +115,12 @@ class CurrentUser::AccountsController < CurrentUser::ApplicationController
     end
   end
 
-  def user_params
-    params.permit(user: [:email, :password, :status, :is_administrator, :is_box_office_user, { theater_ids: [] }])
-  end
-
   private
+
+  # Self-service: never permit role, status or theater fields here.
+  def user_params
+    params.permit(user: %i[email password])
+  end
 
   # The productions the weekly Net Sales chart covers: on sale (active or
   # private) and not closed more than 30 days ago; a non-theater user sees only

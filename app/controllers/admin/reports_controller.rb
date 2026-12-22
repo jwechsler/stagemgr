@@ -426,9 +426,6 @@ class Admin::ReportsController < Admin::ApplicationController
         csv << headers.map { |h| Admin::ReportsHelper.tidy_output(r[h]) } unless r.nil?
       end
     end
-    f = File.new('/tmp/debug.csv', 'w')
-    f.puts(csv_string)
-    f.close
     send_data csv_string, type: 'text/csv', filename: "#{title}.csv", disposition: 'attachment'
   end
 
