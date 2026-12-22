@@ -65,6 +65,18 @@ class NotificationMailer < ActionMailer::Base
          tag: 'Alert')
   end
 
+  # Sent by DeactivateIdleUsers a month before it deactivates the account.
+  def inactivity_warning(user, deactivates_on)
+    @user = user
+    @deactivates_on = deactivates_on
+    @house_name = Theater.default_theater.name
+    mail(to: user.email,
+         from: Rails.configuration.x.email_address['software_address'],
+         subject: "Your #{@house_name} ticketing account will be deactivated on " \
+                  "#{deactivates_on.to_formatted_s(:long)}",
+         tag: 'Inactivity Warning')
+  end
+
   def file_generated(filestore)
     return if filestore.datafile.nil?
 

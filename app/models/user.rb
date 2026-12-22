@@ -23,6 +23,11 @@ class User < ApplicationRecord
   ACTIVE, INACTIVE =
     'Active', 'Inactive')
 
+  # DeactivateIdleUsers marks an account Inactive after this long unused, and
+  # emails its owner this long beforehand.
+  INACTIVITY_LIMIT = 12.months
+  INACTIVITY_WARNING_PERIOD = 1.month
+
   acts_as_authentic do |c|
     c.logged_in_timeout = 6.hours
     c.transition_from_crypto_providers = [Authlogic::CryptoProviders::Sha512]
@@ -30,7 +35,26 @@ class User < ApplicationRecord
   end
 
   before_validation :set_defaults, :on => :create
+  before_save :cancel_pending_deactivation
   after_initialize :init
+
+  # status is nullable; a blank one reads as Active (see init).
+  scope :not_inactive, -> { where(status: [ACTIVE, '', nil]) }
+
+  # Neither signed in nor used since the time given. An account never signed
+  # in to counts from its creation.
+  scope :idle_since, lambda { |time|
+    %i[current_login_at last_request_at created_at].inject(all) do |users, column|
+      users.where(column => [nil, ..time])
+    end
+  }
+
+  scope :due_for_inactivity_warning, lambda {
+    not_inactive.where(deactivates_on: nil)
+                .idle_since((INACTIVITY_LIMIT - INACTIVITY_WARNING_PERIOD).ago)
+  }
+
+  scope :due_for_deactivation, -> { not_inactive.where(deactivates_on: ..Date.current) }
 
   def init
     self.status = User::ACTIVE if status.blank?
@@ -109,5 +133,17 @@ class User < ApplicationRecord
 
   def ability
     @ability ||= Ability.new(self)
+  end
+
+  private
+
+  # Any use of the account (Authlogic saves these columns on sign-in and on
+  # each request), or an administrator changing its status, voids an earlier
+  # warning. A reactivated account that is still idle is warned afresh.
+  def cancel_pending_deactivation
+    return unless will_save_change_to_current_login_at? || will_save_change_to_last_request_at? ||
+                  will_save_change_to_status?
+
+    self.deactivates_on = nil
   end
 end
