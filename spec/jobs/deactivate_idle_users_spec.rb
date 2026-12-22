@@ -70,6 +70,21 @@ RSpec.describe DeactivateIdleUsers, type: :job do
     expect(described_class.perform).to eq(warned: 0, deactivated: 0, failed: 0)
   end
 
+  it 'never warns or deactivates an administrator' do
+    unwarned = user_seen(3.years.ago, is_administrator: true)
+    promoted = user_seen(3.years.ago, is_administrator: true, deactivates_on: Date.current)
+
+    expect(described_class.perform).to eq(warned: 0, deactivated: 0, failed: 0)
+    expect([unwarned, promoted].map { |user| user.reload.status }).to all(eq(User::ACTIVE))
+  end
+
+  it 'drops an earlier warning when the administrator flag changes' do
+    user = user_seen(3.years.ago, is_administrator: true, deactivates_on: Date.current)
+    user.update!(is_administrator: false)
+
+    expect(described_class.perform).to eq(warned: 1, deactivated: 0, failed: 0)
+  end
+
   it 'gives a reactivated account a new warning and another month' do
     user = user_seen(3.years.ago, status: User::INACTIVE)
     user.update!(status: User::ACTIVE)

@@ -38,8 +38,10 @@ class User < ApplicationRecord
   before_save :cancel_pending_deactivation
   after_initialize :init
 
-  # status is nullable; a blank one reads as Active (see init).
-  scope :not_inactive, -> { where(status: [ACTIVE, '', nil]) }
+  # Accounts DeactivateIdleUsers may act on. Administrators are exempt, so the
+  # house can never lose its last one. status is nullable; a blank one reads
+  # as Active (see init).
+  scope :can_expire, -> { where(status: [ACTIVE, '', nil], is_administrator: false) }
 
   # Neither signed in nor used since the time given. An account never signed
   # in to counts from its creation.
@@ -50,11 +52,11 @@ class User < ApplicationRecord
   }
 
   scope :due_for_inactivity_warning, lambda {
-    not_inactive.where(deactivates_on: nil)
-                .idle_since((INACTIVITY_LIMIT - INACTIVITY_WARNING_PERIOD).ago)
+    can_expire.where(deactivates_on: nil)
+              .idle_since((INACTIVITY_LIMIT - INACTIVITY_WARNING_PERIOD).ago)
   }
 
-  scope :due_for_deactivation, -> { not_inactive.where(deactivates_on: ..Date.current) }
+  scope :due_for_deactivation, -> { can_expire.where(deactivates_on: ..Date.current) }
 
   def init
     self.status = User::ACTIVE if status.blank?
@@ -138,11 +140,12 @@ class User < ApplicationRecord
   private
 
   # Any use of the account (Authlogic saves these columns on sign-in and on
-  # each request), or an administrator changing its status, voids an earlier
-  # warning. A reactivated account that is still idle is warned afresh.
+  # each request), or a change to its status or administrator flag, voids an
+  # earlier warning. A reactivated or demoted account that is still idle is
+  # warned afresh.
   def cancel_pending_deactivation
     return unless will_save_change_to_current_login_at? || will_save_change_to_last_request_at? ||
-                  will_save_change_to_status?
+                  will_save_change_to_status? || will_save_change_to_is_administrator?
 
     self.deactivates_on = nil
   end

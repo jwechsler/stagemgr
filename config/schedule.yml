@@ -169,7 +169,7 @@ ExpireOneTimeMembershipsJob:
 # The LglJobs run only if lgl sync is enabled or read-only
 DeactivateIdleUsers:
   cron: "30 6 * * *"
-  description: "Nightly: email staff accounts unused for 11 months, and mark them Inactive a month after that warning"
+  description: "Nightly: email non-administrator accounts unused for 11 months, and mark them Inactive a month after that warning"
   queue: maintenance
 
 LglPollConstituents:

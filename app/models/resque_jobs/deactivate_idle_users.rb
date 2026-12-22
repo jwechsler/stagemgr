@@ -2,8 +2,8 @@
 # marks them Inactive on the date that email gave (a month later, so 12 months
 # idle). An account is never deactivated without the warning: one already past
 # 12 months when first seen still gets its month. Signing in cancels a pending
-# deactivation (User#cancel_pending_deactivation). Scheduled in
-# config/schedule.yml.
+# deactivation (User#cancel_pending_deactivation). Administrators are exempt.
+# Scheduled in config/schedule.yml.
 class DeactivateIdleUsers
   @queue = :maintenance
 
