@@ -173,6 +173,7 @@ class Admin::OrdersController < Admin::ApplicationController
   # @order [Order] order to process
   def create_or_update(order)
     order.box_office_sale = true
+    order.manual_authorization_allowed = can?(:confirm_credit_card, Order)
     new_state = convert_button_label_to_state(params[:submit_action] || params[:commit])
     if new_state.blank?
       simple_save(order)

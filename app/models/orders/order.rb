@@ -59,6 +59,11 @@ class Order < ApplicationRecord
                 :credit_card_verification_number, :credit_card_confirmation_code, :credit_card_swipe,
                 :member_code, :check_number
 
+  # True only when staff who may confirm a credit card are placing the order (the
+  # admin order controllers): a manual authorization code then stands in for the
+  # gateway charge (CreditCardPayment#process!). Never persisted.
+  attr_accessor :manual_authorization_allowed
+
   # Constants
   ORDER_STATUSES = (
   HOLD, NEW, PROCESSING, PROCESSED, REFUNDED, EXCHANGED, EXCHANGING, RELEASING, FULFILLED, CANCELED, UNCLAIMED, SPLIT =
@@ -923,6 +928,7 @@ class Order < ApplicationRecord
     self.credit_card_expiration_year = from_order.credit_card_expiration_year
     self.credit_card_expiration_month = from_order.credit_card_expiration_month
     self.credit_card_confirmation_code = from_order.credit_card_confirmation_code
+    self.manual_authorization_allowed = from_order.manual_authorization_allowed
     self.credit_card_verification_number = from_order.credit_card_verification_number
     self.flex_pass_code = from_order.flex_pass_code
     self.member_code = from_order.member_code

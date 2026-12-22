@@ -2,9 +2,12 @@ class DonationOrdersController < ApplicationController
   layout Rails.configuration.x.server_config['ext_site_wrapper']
   include OrdersHelper
   include DonationOrdersHelper
+  include PublicOrderCheckout
+  include PublicOrderAccess
 
   before_action :find_order, only: %i[show edit update destroy]
   before_action :redirect_to_proper_action, only: %i[edit show]
+  after_action -> { remember_public_order(@order) }, only: :create
   before_action :set_donation_levels
 
   respond_to :html
@@ -39,19 +42,24 @@ class DonationOrdersController < ApplicationController
 
   def create
     @order = DonationOrder.new(donation_order_params)
+    @order.status = Order::NEW
     @order.ip_address = request.remote_ip
     create_or_update
   end
 
   def update
-    @order.update(donation_order_params)
+    # Before assigning: assigning nested line items can already write to the order.
+    return render('/donation_orders/show') unless @order.editable?
+
+    @order.assign_attributes(donation_order_params)
+    @order.save if public_order_acceptable?(@order)
     @order.ip_address = request.remote_ip
     create_or_update
   end
 
   def create_or_update
     respond_to do |format|
-      if validate_web_order(@order) && process_order(@order, Order::PROCESSED)
+      if public_order_acceptable?(@order) && validate_web_order(@order) && process_order(@order, Order::PROCESSED)
         format.html { render '/donation_orders/show' }
       else
         format.html { render '/donation_orders/edit' }
@@ -69,7 +77,7 @@ class DonationOrdersController < ApplicationController
   private
 
   def find_order
-    @order = DonationOrder.find(params[:id])
+    @order = find_public_order(DonationOrder)
   end
 
   def redirect_to_proper_action
@@ -85,6 +93,6 @@ class DonationOrdersController < ApplicationController
   end
 
   def donation_order_params
-    params.require(:donation_order).permit(*donation_order_common_params)
+    params.require(:donation_order).permit(*public_donation_order_params)
   end
 end

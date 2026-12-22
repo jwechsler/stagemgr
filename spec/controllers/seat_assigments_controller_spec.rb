@@ -47,6 +47,25 @@ RSpec.describe SeatAssignmentsController, type: :controller do
     end
   end
 
+  # The uuid is what lets a caller act on an order's held seats, so a seat
+  # someone else holds must not tell it to whoever asks for that seat.
+  describe "a seat held under another order's uuid" do
+    let(:seat) { SeatAssignment.where(performance_id: @ticket_order.performance_id).first }
+
+    before { seat.update!(order_uuid: @ticket_order.uuid, status: SeatAssignment::TEMPORARY) }
+
+    %i[reserve release].each do |action|
+      it "does not disclose that uuid from #{action}" do
+        post action, params: { performance_id: @ticket_order.performance_id, id: seat.id, order_uuid: SecureRandom.uuid },
+                     format: :json
+
+        expect(response.parsed_body['id']).to eq(seat.id)
+        expect(response.body).not_to include(@ticket_order.uuid)
+        expect(seat.reload).to have_attributes(order_uuid: @ticket_order.uuid, status: SeatAssignment::TEMPORARY)
+      end
+    end
+  end
+
   describe 'non-seat ticket class guard' do
     before(:each) do
       @performance = @ticket_order.performance

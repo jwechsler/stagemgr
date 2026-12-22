@@ -1,4 +1,6 @@
 class Admin::AutoCompleteController < Admin::ApplicationController
+  before_action :authorize_order_entry
+
   respond_to :xml, :json
 
   def production_code
@@ -47,5 +49,12 @@ class Admin::AutoCompleteController < Admin::ApplicationController
           ticket_price: ticket_class.ticket_price }
       }
     end
+  end
+
+  private
+
+  # Every staff role can create a ticket order; an anonymous request goes to login.
+  def authorize_order_entry
+    authorize! :create, TicketOrder
   end
 end

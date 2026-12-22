@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/hostile_text')
 
 RSpec.describe OrderDecorator do
   describe '#description_with_placed_date' do
@@ -74,6 +75,35 @@ RSpec.describe OrderDecorator do
       FactoryBot.create(:visit_block, :digital_ticket, location: venue.location, venues: [venue])
       order.update!(digital_ticket: true)
       order
+    end
+  end
+
+  describe '#address' do
+    include HostileText
+
+    let(:order) { FactoryBot.create(:ticket_order) }
+
+    def cell(name:, hold_under:)
+      order.address.update_columns(first_name: name, last_name: name, full_name: name)
+      order.update_columns(hold_under: hold_under)
+      Order.find(order.id).decorate.address
+    end
+
+    it 'shows a hostile patron name and hold-under name as text' do
+      html = cell(name: HostileText::HOSTILE, hold_under: "x#{HostileText::HOSTILE}")
+
+      expect(html).to be_html_safe
+      expect_inert(html, times: 2)
+    end
+
+    it 'keeps the link and line break, and escapes ordinary punctuation once' do
+      html = cell(name: HostileText::ORDINARY, hold_under: "Pat #{HostileText::ORDINARY}")
+      doc = Nokogiri::HTML.fragment(html)
+
+      expect_escaped_once(html, times: 2)
+      expect(doc.at_css('a').text).to eq(HostileText::ORDINARY)
+      expect(doc.css('br').size).to eq(1)
+      expect(doc.text).to end_with("(h/u Pat #{HostileText::ORDINARY})")
     end
   end
 end

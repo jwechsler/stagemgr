@@ -92,5 +92,12 @@ RSpec.describe ExceptionSecretRedactor do
     it 'does not mask the user id alongside it' do
       expect(filter.filter('user_credentials_id' => 28)['user_credentials_id']).to eq(28)
     end
+
+    %w[credit_card_swipe credit_card_confirmation_code].each do |field|
+      it "masks an order's #{field}" do
+        filtered = filter.filter('ticket_order' => { field => 'card-data', 'notes' => 'kept' })
+        expect(filtered).to eq('ticket_order' => { field => '[FILTERED]', 'notes' => 'kept' })
+      end
+    end
   end
 end

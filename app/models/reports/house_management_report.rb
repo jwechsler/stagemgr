@@ -45,14 +45,14 @@ class HouseManagementReport < Report
     Rails.configuration.x.server_config['report_frequent_customer_at']
   end
 
-  # Order-level request plus per-seat wheelchair requests, one per line (the
-  # view renders this through markdown, where <br/> passes through as a break).
+  # Order-level request plus per-seat wheelchair requests, one per line. The
+  # result is HTML-safe: the <br/> is ours, everything typed is escaped.
   # A member's preferred seating is the fallback only when there are neither.
   def special_requests_for(order, seat_requests)
     lines = [order.special_request.presence, *seat_requests].compact
-    return lines.join('<br/>') if lines.any?
+    return lines.map { |line| escape_typed(line) }.join('<br/>').html_safe if lines.any? # rubocop:disable Rails/OutputSafety
 
-    order.address.is_current_member? ? order.address.current_membership.preferred_seating : ''
+    order.address.is_current_member? ? escape_typed(order.address.current_membership.preferred_seating) : ''
   end
 
   def create
@@ -75,21 +75,21 @@ class HouseManagementReport < Report
       note_column = o.address.vip? ? 'VIP' : ''
       if o.notes.present?
         note_column += '<br/>' if note_column.present?
-        note_column += o.notes
+        note_column += escape_typed(o.notes)
       end
       unless print_tags.empty?
         note_column += '<br/>' if note_column.present?
         note_column += 'Patron Notes: ' + print_tags.map { |tag|
-          r = "<i><font size=\"-1\" >#{tag.tag_label}"
-          r += " [#{tag.theater.name}]" unless tag.theater_id.nil? || tag.theater.producing?
-          r += " (#{tag.tag_value})" if tag.tag_value.present?
+          r = "<i><font size=\"-1\" >#{escape_typed(tag.tag_label)}"
+          r += " [#{escape_typed(tag.theater.name)}]" unless tag.theater_id.nil? || tag.theater.producing?
+          r += " (#{escape_typed(tag.tag_value)})" if tag.tag_value.present?
           r += '</font></i>'
           r
         }.join(', ')
       end
       if seat_assignments.present?
         note_column += '<br/>' if note_column.present?
-        note_column += "Seating: <i><font size=\"-1\" >#{seat_assignments}</font></i>"
+        note_column += "Seating: <i><font size=\"-1\" >#{escape_typed(seat_assignments)}</font></i>"
       end
 
       report << {
@@ -97,7 +97,7 @@ class HouseManagementReport < Report
         patron_name: o.address.full_name,
         performance_code: o.performance.performance_code,
         special_requests: special_requests_for(o, seat_requests),
-        notes: note_column,
+        notes: note_column.html_safe, # rubocop:disable Rails/OutputSafety -- typed parts are escaped above
         is_member: o.address.is_current_member?,
         is_donor: o.address.is_donor? ? o.address.most_recent_donation_tier : '',
         seats: o.number_of_seats,
@@ -107,5 +107,13 @@ class HouseManagementReport < Report
     end
 
     [headers, report]
+  end
+
+  private
+
+  # Typed text as inert HTML. Blank lines still separate paragraphs; no other
+  # markup or markdown (a javascript: link, say) takes effect.
+  def escape_typed(text)
+    ERB::Util.html_escape(text).to_str.gsub(/(?:\r?\n[ \t]*){2,}/, '<br/><br/>').html_safe # rubocop:disable Rails/OutputSafety
   end
 end

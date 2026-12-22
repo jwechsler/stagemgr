@@ -5,6 +5,7 @@ Rails.application.config.filter_parameters += %i[
   passw secret token _key crypt salt certificate otp ssn
   password credit_card_number card_number credit_card_verification_number
   credit_card_expiration_month credit_card_expiration_year
+  credit_card_swipe credit_card_confirmation_code
 ]
 
 # Authlogic's session cookie value is the live persistence_token: with a forged

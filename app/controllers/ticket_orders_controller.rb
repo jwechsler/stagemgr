@@ -6,16 +6,18 @@
 class TicketOrdersController < ApplicationController
   layout Rails.configuration.x.server_config['ext_site_wrapper']
   include TicketOrdersHelper
+  include PublicOrderCheckout
+  include PublicOrderAccess
 
   # No login requirement since this is a public controller
   before_action :find_order, only: %i[show edit update destroy confirm]
   before_action :redirect_to_proper_action, only: [:edit]
+  after_action -> { remember_public_order(@ticket_order) }, only: :create
   # skip_before_action :verify_authenticity_token, :only => [:create]
 
   respond_to :html
 
   def show
-    @ticket_order = TicketOrder.find(params[:id].to_i)
     respond_to do |format|
       format.html { render '/general/unavailable' }
     end
@@ -77,8 +79,12 @@ class TicketOrdersController < ApplicationController
   end
 
   def update
+    # Before assigning: assigning nested line items can already write to the order.
+    return render('/ticket_orders/show') unless @ticket_order.editable?
+
     # @ticket_order = TicketOrder.find(params[:id].to_i)
-    @ticket_order.update(ticket_order_params)
+    @ticket_order.assign_attributes(ticket_order_params)
+    @ticket_order.save if public_order_acceptable?(@ticket_order)
     @ticket_order.ip_address = request.remote_ip
     # @ticket_order_for_to_s = @ticket_order.performance.production.name + ' on ' + @ticket_order.performance.performance_date.to_formatted_s(:long_ordinal) +
     #      ' at ' + @ticket_order.performance.performance_time.to_formatted_s(:hour_min)
@@ -97,8 +103,8 @@ class TicketOrdersController < ApplicationController
 
   def update_or_create
     respond_to do |format|
-      if params[:commit].present? && validate_web_order(@ticket_order) && process_order(@ticket_order,
-                                                                                        convert_button_label_to_state(params[:commit]))
+      if params[:commit].present? && public_order_acceptable?(@ticket_order) &&
+         validate_web_order(@ticket_order) && process_public_order(@ticket_order, params[:commit])
         # Clear the special offer cookie if order is processed
         if @ticket_order.processing? || @ticket_order.processed?
           cookies.delete('spofrcode', secure: Rails.env.production?, httponly: true)
@@ -124,7 +130,7 @@ class TicketOrdersController < ApplicationController
   end
 
   def find_order
-    @ticket_order = TicketOrder.find(params[:id].to_i)
+    @ticket_order = find_public_order(TicketOrder)
   end
 
   def redirect_to_proper_action
@@ -137,6 +143,6 @@ class TicketOrdersController < ApplicationController
   end
 
   def ticket_order_params
-    params.require(:ticket_order).permit(*ticket_order_common_params)
+    params.require(:ticket_order).permit(*public_ticket_order_params)
   end
 end
