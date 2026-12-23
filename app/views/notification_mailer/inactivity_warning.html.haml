@@ -1,0 +1,13 @@
+%p
+  Nobody has signed in to the #{@house_name} ticketing system as
+  = @user.email
+  for at least 11 months. Accounts that go unused for a year are deactivated.
+%p
+  To keep this account,
+  = link_to 'sign in', login_url
+  before
+  = succeed '.' do
+    %strong= @deactivates_on.to_formatted_s(:long)
+%p
+  If you no longer need it, you don't have to do anything. An administrator can
+  turn the account back on later.
