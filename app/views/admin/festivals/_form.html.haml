@@ -11,7 +11,7 @@
       = f.input :landing_page_enabled, label: "Enable public landing page"
 
     .cell.small-4
-      = f.input :box_office_image, label: "Box Office Image", as: :file, direct_upload: true, input_html: { data: { direct_upload_url: rails_direct_uploads_url } }
+      = f.input :box_office_image, label: "Box Office Image", as: :file
       = f.object.decorate.box_office_image if f.object.box_office_image.attached?
 
   = f.button :submit, class: 'button'

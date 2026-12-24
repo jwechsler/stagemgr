@@ -7,6 +7,10 @@ AuthorizationMatrix.ability 'Users, options, imports and reports' do
   check :read, :import_operations, allow: %i[staff], deny: %i[anonymous producers]
   check :read, FileStore, allow: %i[staff], deny: %i[anonymous producers]
   check :mailing_cards, FileStore, allow: %i[staff], deny: %i[anonymous producers]
+  check :download, :stored_file_producer_own,
+        allow: %i[producer_own], deny: %i[anonymous producers staff]
+  check :download, :stored_file_box_office,
+        allow: %i[box_office], deny: %i[anonymous producers administrator]
   check :read, Report, allow: %i[producers staff], deny: %i[anonymous]
   check :donation_dump, Report, allow: %i[producers staff], deny: %i[anonymous]
   check :order_dump, Report, allow: %i[producers staff], deny: %i[anonymous]
