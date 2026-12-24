@@ -1,7 +1,7 @@
 class Admin::TicketClassesController < Admin::ApplicationController
+  before_action :find_production
   load_and_authorize_resource
 
-  prepend_before_action :find_production
   before_action :find_ticket_class, only: %i[edit update destroy]
   before_action :reject_resourced_shadow_class, only: %i[edit update destroy]
 

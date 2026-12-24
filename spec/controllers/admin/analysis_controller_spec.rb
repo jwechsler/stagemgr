@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/authorization_stub')
 
 RSpec.describe Admin::AnalysisController, type: :controller do
   let(:theater)    { FactoryBot.create(:theater) }
@@ -23,7 +24,7 @@ RSpec.describe Admin::AnalysisController, type: :controller do
   end
 
   before do
-    allow(controller).to receive(:authorize!).and_return(true)
+    stub_authorization
     allow(controller).to receive(:current_ability).and_return(double('Ability'))
     accessible_scope = double('AccessibleProductions')
     allow(Production).to receive(:accessible_by).and_return(accessible_scope)
@@ -688,6 +689,8 @@ RSpec.describe Admin::AnalysisController, type: :controller do
   end
 
   describe 'GET #index' do
+    before { allow(controller).to receive(:current_user).and_return(admin_user) }
+
     it 'redirects to the Rate of Sales tab' do
       get :index
 

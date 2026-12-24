@@ -26,6 +26,9 @@ class Ability
 
     return if user.nil?
 
+    # The user's one role; every tier boundary below reads it from here.
+    role = user.permission_level
+
     # theater-specific staff
 
     can :read, [TicketOrder, DonationOrder]
@@ -52,7 +55,7 @@ class Ability
     can :autocomplete_tag, Address
     can %i[seating_quickview auto_complete], Performance
     can :auto_complete, SpecialOffer
-    can %i[read update], Theater, id: user.theater_ids
+    can :read, Theater, id: user.theater_ids
     can :read, Production, theater_id: user.theater_ids
     can :read, FlexPassOffer, theater_id: user.theater_ids
     can :read, Address,
@@ -72,16 +75,16 @@ class Ability
     can :view_backend_classes, TicketClassAllocation
     can :read, Festival
     can %i[read show_reports], Report
-    can :perform_analysis, Analysis unless user.is_box_office_user?
+    can :perform_analysis, Analysis unless role == User::BOXOFFICE
     can %i[autocomplete_production_production_code
            autocomplete_performance_performance_code
            autocomplete_ticket_line_item_ticket_class_code
            autocomplete_special_offer_special_offer_code],
         TicketOrder
-    return if user.is_theater_user? && !user.is_resident?
+    return if role == User::THEATERUSER && !user.is_resident?
 
     can :view_email, Address
-    return if user.is_theater_user?
+    return if role == User::THEATERUSER
 
     # below is for box office staff
     can %i[read update], Order
@@ -140,7 +143,7 @@ class Ability
     can :modify_service_items, Order
     can :process_orders_in_season_seating, TicketOrder
 
-    return if user.is_box_office_user?
+    return if role == User::BOXOFFICE
 
     # below is for admins
     can :perform_analysis, Analysis

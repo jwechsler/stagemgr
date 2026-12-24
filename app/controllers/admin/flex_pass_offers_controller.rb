@@ -4,6 +4,7 @@ class Admin::FlexPassOffersController < Admin::ApplicationController
   load_and_authorize_resource except: %i[autocomplete_tag search resolve_group activate_selected deactivate_selected]
 
   def autocomplete_tag
+    authorize! :read, FlexPassOffer
     term = params[:term].to_s
     names = FlexPassOfferTag.where('name LIKE ?', "#{term}%")
                             .order(:name).limit(20).pluck(:name).uniq

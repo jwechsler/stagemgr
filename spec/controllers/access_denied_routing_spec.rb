@@ -44,6 +44,111 @@ RSpec.describe 'CanCan::AccessDenied routing' do
     end
   end
 
+  describe 'the admin login check', type: :controller do
+    controller(Admin::ApplicationController) do
+      def index
+        authorize! :read, Theater
+        render plain: 'listed'
+      end
+    end
+
+    before { allow(controller).to receive(:current_user).and_return(nil) }
+
+    it 'sends a page request to the login page and remembers where it was going' do
+      get :index
+
+      expect(response).to redirect_to(login_path)
+      expect(flash[:alert]).to include('session has expired')
+      expect(session[:return_to]).to eq('/admin/application')
+    end
+
+    it 'answers a JSON request with 401' do
+      get :index, format: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).to be_empty
+      expect(session[:return_to]).to be_nil
+    end
+
+    it 'answers a script request with 401' do
+      get :index, xhr: true
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'does not notify' do
+      get :index
+      get :index, format: :json
+
+      expect(ExceptionNotifier).not_to have_received(:notify_exception)
+    end
+  end
+
+  describe 'an admin action that makes no authorization check', type: :controller do
+    controller(Admin::ApplicationController) do
+      def index
+        render plain: 'done', status: :created
+      end
+
+      def show
+        authorize! :read, Theater
+        render plain: 'checked'
+      end
+    end
+
+    let(:user) { FactoryBot.create(:user, :box_office) }
+
+    before do
+      routes.draw do
+        get 'index' => 'admin/application#index'
+        get 'show' => 'admin/application#show'
+      end
+      allow(controller).to receive(:current_user).and_return(user)
+    end
+
+    it 'raises, after notifying, outside production' do
+      expect { get :index }.to raise_error(CanCan::AuthorizationNotPerformed)
+      expect(ExceptionNotifier).to have_received(:notify_exception)
+        .with(an_instance_of(CanCan::AuthorizationNotPerformed), hash_including(:env)).once
+    end
+
+    context 'when only reporting' do
+      before { allow(Rails.configuration.x).to receive(:authorization_check_report_only).and_return(true) }
+
+      it 'notifies and logs, and leaves the response as the action built it' do
+        allow(Rails.logger).to receive(:error)
+        get :index
+
+        expect(response).to have_http_status(:created)
+        expect(response.body).to eq('done')
+        expect(ExceptionNotifier).to have_received(:notify_exception)
+          .with(an_instance_of(CanCan::AuthorizationNotPerformed), hash_including(:env)).once
+        expect(Rails.logger).to have_received(:error).with(/Authorization check missing: .*#index \(GET /)
+      end
+
+      it 'keeps the response when the report itself fails' do
+        allow(ExceptionNotifier).to receive(:notify_exception).and_raise(IOError, 'mail is down')
+        get :index
+
+        expect(response).to have_http_status(:created)
+        expect(response.body).to eq('done')
+      end
+    end
+
+    it 'leaves an action that checks alone' do
+      get :show
+
+      expect(response.body).to eq('checked')
+      expect(ExceptionNotifier).not_to have_received(:notify_exception)
+    end
+
+    it 'is switched to reporting only in production' do
+      expect(Rails.root.join('config/environments/production.rb').read)
+        .to match(/^  config\.x\.authorization_check_report_only = true$/)
+      expect(Rails.configuration.x.authorization_check_report_only).not_to be(true)
+    end
+  end
+
   it 'gives every admin controller the admin AccessDenied handler' do
     Rails.autoloaders.main.eager_load_dir(Rails.root.join('app/controllers/admin').to_s)
     strays = ApplicationController.descendants

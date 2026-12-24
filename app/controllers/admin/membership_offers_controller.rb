@@ -5,6 +5,7 @@ class Admin::MembershipOffersController < Admin::ApplicationController
   before_action :remove_empty_card_files, only: %i[create update]
 
   def autocomplete_tag
+    authorize! :read, MembershipOffer
     term = params[:term].to_s
     names = MembershipOfferTag.where('name LIKE ?', "#{term}%")
                               .order(:name).limit(20).pluck(:name).uniq

@@ -6,6 +6,11 @@ require 'active_support/core_ext/integer/time'
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # An admin action that finishes without an authorization check is logged and
+  # reported, and its response is left as it is. Unset (every other
+  # environment) the check raises. See Admin::ApplicationController.
+  config.x.authorization_check_report_only = true
+
   # Code is not reloaded between requests.
   config.cache_classes = true
 

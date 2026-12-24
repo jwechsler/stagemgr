@@ -125,6 +125,38 @@ RSpec.describe OrderMailer, type: :mailer do
         it_behaves_like 'the home location visit section'
       end
 
+      describe 'the title' do
+        def heading_html(mail)
+          Nokogiri::HTML(mail.body.decoded).css('h1').map { |h1| h1.inner_html.squish }.grep(/\AYour tickets for/).first
+        end
+
+        before { theater.update!(theater_class: Theater::VISITING) }
+
+        it 'names the production in italics and the presenting company after it' do
+          expect(heading_html(OrderMailer.ticket_confirmation(regular_order)))
+            .to eq("Your tickets for <i>Regular Play,</i> presented by #{theater.name}")
+        end
+
+        it 'names only the production for the house itself' do
+          production = FactoryBot.create(:production, theater: house, venue: venue, name: 'House Play',
+                                                      production_class: Production::PRIMETIME)
+          order = processed_order_for(production)
+
+          expect(heading_html(OrderMailer.ticket_confirmation(order))).to eq('Your tickets for <i>House Play</i>')
+        end
+
+        it 'shows production and company names containing markup as text' do
+          theater.update!(name: 'Smith <b>& Sons</b>')
+          regular_production.update!(name: 'Much <u>Ado</u>')
+          html = OrderMailer.ticket_confirmation(regular_order).body.decoded
+
+          expect(heading_html(OrderMailer.ticket_confirmation(regular_order)))
+            .to eq('Your tickets for <i>Much &lt;u&gt;Ado&lt;/u&gt;,</i> presented by Smith &lt;b&gt;&amp; Sons&lt;/b&gt;')
+          expect(html).not_to include('<u>Ado</u>')
+          expect(html).not_to include('<b>& Sons</b>')
+        end
+      end
+
       # Conference is not a performing class, so its confirmation is the
       # generic one (use_ticket_email_templates?), which has no visit section.
       it 'sends a Conference production the generic confirmation without a visit section' do

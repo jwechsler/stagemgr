@@ -9,12 +9,14 @@ end
 Given(/^I am (|not )an [aA]dministrator$/) do |inverse|
   @current_test_user ||= FactoryBot.build(:user)
   @current_test_user.is_administrator = (inverse.empty? || false)
+  @current_test_user.is_box_office_user = false if inverse.empty? # one role per user
   @current_test_user.save_without_session_maintenance
 end
 
 Given(/^I am (|not |)a [bB]ox [oO]ffice [uU]ser$/) do |inverse|
   @current_test_user ||= FactoryBot.build(:user)
   @current_test_user.is_box_office_user = inverse.empty?
+  @current_test_user.is_administrator = false if inverse.empty? # one role per user
   @current_test_user.save_without_session_maintenance
 end
 
