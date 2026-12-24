@@ -1,4 +1,6 @@
 class Admin::UsersController < Admin::ApplicationController
+  ROLE_FLAGS = %i[is_administrator is_box_office_user].freeze
+
   load_and_authorize_resource
   # prepend_before_action :find_user, :only => [:show, :edit, :update, :destroy]
 
@@ -55,7 +57,29 @@ class Admin::UsersController < Admin::ApplicationController
   end
 
   def user_params
-    params.require(:user).permit(:email, :password, :status, :is_administrator, :is_box_office_user, theater_ids: [])
+    permitted = params.require(:user).permit(:email, :password, :status, :permission_level, *ROLE_FLAGS,
+                                             theater_ids: [])
+    with_one_role(permitted)
+  end
+
+  # The form posts one Role choice. A request that posts the flag fields
+  # instead is turned into one role here, and the higher role wins: a flag
+  # that is not posted keeps the user's current value.
+  def with_one_role(permitted)
+    flags = permitted.slice(*ROLE_FLAGS)
+    permitted = permitted.except(*ROLE_FLAGS)
+    return permitted if permitted.key?(:permission_level) || flags.empty?
+
+    permitted.merge(permission_level: role_for_flags(flags))
+  end
+
+  def role_for_flags(flags)
+    administrator, box_office = ROLE_FLAGS.map do |flag|
+      flags.key?(flag) ? ActiveModel::Type::Boolean.new.cast(flags[flag]) : @user&.public_send(flag)
+    end
+    return User::ADMIN if administrator
+
+    box_office ? User::BOXOFFICE : User::THEATERUSER
   end
 
   # The form lists only active theaters, to keep the list short, so a user's

@@ -72,6 +72,18 @@ FactoryBot.define do
     sequence(:email) { |n| "stagemgr#{n}@example.com" }
     password              { 'password' }
     is_administrator      { 0 }
+
+    # A theater user: neither staff flag. Pass theaters: [...] for their companies.
+    trait :producer do
+      is_administrator   { 0 }
+      is_box_office_user { 0 }
+    end
+
+    trait :box_office do
+      is_administrator   { 0 }
+      is_box_office_user { 1 }
+    end
+
     factory :admin_user do
       is_administrator  { 1 }
     end

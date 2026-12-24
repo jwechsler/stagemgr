@@ -1,0 +1,20 @@
+# Ability matrix rows. See spec/models/ability_matrix_spec.rb.
+AuthorizationMatrix.ability 'Productions and performances' do
+  check :update, :production_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :duplicate, :production_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :send_sample_confirmation, :production_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :destroy, :production_a, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :create, Production, allow: %i[staff], deny: %i[anonymous producers]
+  check :update, :performance_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :destroy, :performance_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :duplicate, :performance_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :release_held_seats, :performance_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :email_attendees, :performance_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :create, Performance, allow: %i[staff], deny: %i[anonymous producers]
+  check :manage, TicketClass, allow: %i[staff], deny: %i[anonymous producers]
+  check :manage, DefaultTicketClass, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :manage, ResourcedTicketClass, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :read, Festival, allow: %i[producers staff], deny: %i[anonymous]
+  check :update, Festival, allow: %i[staff], deny: %i[anonymous producers]
+  check :destroy, Festival, allow: %i[administrator], deny: %i[anonymous producers box_office]
+end

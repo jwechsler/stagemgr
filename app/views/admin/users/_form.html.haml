@@ -13,9 +13,8 @@
           = f.input :password_confirmation, :as=>:password
       = f.association :theaters, collection: Theater.where(status: Theater::ACTIVE).order(:name), :label=>"Associated Theaters", :as=>:select, :input_html=>{:style=>'height: 120px'}
     .small-4.cell
-      = f.input :is_administrator
-      = f.input :is_box_office_user
-      
+      = f.input :permission_level, as: :select, collection: User::ROLE_CHOICES, include_blank: false, label: 'Role'
+
     .cell
       = f.button :submit
     

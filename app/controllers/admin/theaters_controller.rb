@@ -9,6 +9,7 @@ class Admin::TheatersController < Admin::ApplicationController
   respond_to :html, :json
 
   def autocomplete_tag
+    authorize! :read, Theater
     term = params[:term].to_s
     names = TheaterTag.where('name LIKE ?', "#{term}%")
                       .order(:name).limit(20).pluck(:name).uniq

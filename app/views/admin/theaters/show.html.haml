@@ -15,7 +15,7 @@
       %p= @theater.decorate.logo(Theater::MEDIUM)
     - if @theater.url.present?
       %p= link_to(@theater.url, @theater.url)
-    - if can? :update, Theater
+    - if can? :update, @theater
       = ui_button 'Edit theater', edit_admin_theater_path(@theater), size: :small
 
   .small-12.medium-8.cell

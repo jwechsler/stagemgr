@@ -182,7 +182,7 @@ Rails.application.routes.draw do
         get :search
         get :resolve_group
       end
-      resources :orders, controller: 'flex_pass_offer_orders'
+      resources :orders, controller: 'flex_pass_offer_orders', only: :new
     end
 
     resources :festivals

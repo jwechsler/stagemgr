@@ -1,5 +1,6 @@
 require 'rails_helper'
 require Rails.root.join('spec/support/digital_ticket_orders')
+require Rails.root.join('spec/support/authorization_stub')
 
 # Characterization spec for the nested-params iteration in
 # Admin::TicketOrdersController#set_ticket_classes_for_line_items. A rubocop
@@ -105,7 +106,7 @@ RSpec.describe Admin::TicketOrdersController, type: :controller do
       user_double = double('User', id: 1, email: 'test@example.com', role: User::BOXOFFICE,
                                    ability: Ability.new(nil))
       allow(controller).to receive(:current_user).and_return(user_double)
-      allow(controller).to receive(:authorize!).and_return(true)
+      stub_authorization
       allow(controller).to receive(:current_ability).and_return(Object.new.extend(CanCan::Ability).tap { |a| a.can :manage, :all })
     end
 
