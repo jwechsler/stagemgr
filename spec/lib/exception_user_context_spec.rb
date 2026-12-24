@@ -89,10 +89,11 @@ RSpec.describe ExceptionUserContext do
       expect(value_for(context, 'Permission')).to eq(["#{User::THEATERUSER} (resident)"])
     end
 
-    # Ability lets box office shadow administrator; surface it where a permission
-    # bug would be diagnosed.
+    # A record carrying both flags reads as Box Office; say so where a
+    # permission question would be diagnosed.
     it 'calls out a user carrying both permission flags' do
-      user = FactoryBot.create(:user, is_administrator: true, is_box_office_user: true)
+      user = FactoryBot.create(:user)
+      user.update_columns(is_administrator: true, is_box_office_user: true)
 
       context = described_class.from_env(env_for(session_for(user)))
 

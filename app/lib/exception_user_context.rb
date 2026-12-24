@@ -88,8 +88,8 @@ class ExceptionUserContext
   def permission_label
     label = user.permission_level
     label += ' (resident)' if user.is_resident?
-    # is_theater_user? is !admin && !box_office, so both flags set silently
-    # collapses to the box-office tier in Ability. Say so out loud.
+    # A record carrying both flags reads as Box Office (User#permission_level).
+    # Say so out loud.
     label += ' -- also flagged Administrator' if user.is_box_office_user? && user.is_administrator?
     label
   end

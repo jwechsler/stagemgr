@@ -1,11 +1,12 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/authorization_stub')
 
 RSpec.describe Admin::DefaultTicketClassesController, type: :controller do
   let(:admin_user) { FactoryBot.create(:admin_user) }
 
   before do
     allow(controller).to receive(:current_user).and_return(admin_user)
-    allow(controller).to receive(:authorize!).and_return(true)
+    stub_authorization
   end
 
   def valid_params(overrides = {})

@@ -23,10 +23,10 @@ RSpec.describe 'Admin auto_complete authorization', type: :request do
         expect(response.body).not_to include(production.name, performance.performance_code, ticket_class.class_code)
       end
 
-      it "sends #{action} as JSON to login and returns no data" do
+      it "answers #{action} as JSON with 401 and returns no data" do
         lookup("#{action}.json")
 
-        expect(response).to redirect_to(login_path)
+        expect(response).to have_http_status(:unauthorized)
         expect(response.body).not_to include(production.name, performance.performance_code, ticket_class.class_code)
       end
     end

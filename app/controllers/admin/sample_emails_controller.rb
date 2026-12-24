@@ -4,6 +4,8 @@
 # sample goes to the signed-in staff member and nothing is saved (SampleEmails).
 class Admin::SampleEmailsController < Admin::ApplicationController
   def create
+    # Every kind is for staff who edit email text; each kind then checks its own records.
+    authorize! :preview, :markdown
     sample = SampleEmails.for(params[:kind])
     return render_result(false, 'Unknown kind of sample email.', :bad_request) if sample.nil?
     raise CanCan::AccessDenied unless sample.authorized?(current_ability, params)

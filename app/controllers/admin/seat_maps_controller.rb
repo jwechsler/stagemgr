@@ -5,7 +5,7 @@ class Admin::SeatMapsController < Admin::ApplicationController
   # an omitted key still leaves the stored value alone.
   CLEARABLE_SEAT_ATTRS = %i[feature block_code].freeze
 
-  prepend_before_action :find_venue
+  before_action :find_venue
   load_and_authorize_resource
 
   def index

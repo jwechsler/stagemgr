@@ -19,3 +19,15 @@ Feature: User Administration
        And I should see "Email"
       Then I sign in as user "test@test.com" with password "password"
        And I should see "test@test.com is currently inactive"
+
+  @javascript
+  Scenario: Associated theaters show only for a theater user
+    Given a theater user "test@test.com" exists
+      And I go to the admin edit page for user "test@test.com"
+     Then I should see "Associated Theaters"
+     When I select "Box office user" from "Role"
+     Then I should not see "Associated Theaters"
+     When I select "Administrator" from "Role"
+     Then I should not see "Associated Theaters"
+     When I select "Theater user" from "Role"
+     Then I should see "Associated Theaters"

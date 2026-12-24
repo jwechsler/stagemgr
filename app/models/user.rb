@@ -19,6 +19,12 @@ class User < ApplicationRecord
   ADMIN, BOXOFFICE, THEATERUSER = "Administrator", "Box Office", "Producer"
 )
 
+  # The choices on the user form's Role drop-down, label => permission level.
+  ROLE_CHOICES = { 'Theater user' => THEATERUSER, 'Box office user' => BOXOFFICE, 'Administrator' => ADMIN }.freeze
+
+  validate :one_role_flag_only, if: :role_flags_changed?
+  validate :permission_level_known
+
   STATUSES = (
   ACTIVE, INACTIVE =
     'Active', 'Inactive')
@@ -107,17 +113,26 @@ class User < ApplicationRecord
     roles
   end
 
-  # Single-value permission tier, mirroring Ability's cascade: producers return
-  # first, then box office, then admin. A user with BOTH booleans set reports as
-  # Box Office, because is_theater_user? is !admin && !box_office, so Ability
-  # hits `return if user.is_box_office_user?` (ability.rb:121) before reaching
-  # the admin grants -- box office silently shadows administrator. Derived, not
-  # the dead users.role column.
+  # The user's one role, and the only place it is worked out from the two flag
+  # columns: Ability and the user form both read it. A record may carry one
+  # flag at most (see one_role_flag_only); a record that somehow carries both
+  # reads as Box Office. Derived, not the unused users.role column.
   def permission_level
     return THEATERUSER if is_theater_user?
     return BOXOFFICE if is_box_office_user?
 
     ADMIN
+  end
+
+  # Sets the role by writing both flag columns together, so one is always
+  # cleared when the other is set. An unknown value leaves the flags alone and
+  # makes the record invalid.
+  def permission_level=(value)
+    @unknown_permission_level = ROLES.exclude?(value)
+    return if @unknown_permission_level
+
+    self.is_administrator = value == ADMIN
+    self.is_box_office_user = value == BOXOFFICE
   end
 
   def allowed_tags(tags)
@@ -148,5 +163,21 @@ class User < ApplicationRecord
                   will_save_change_to_status? || will_save_change_to_is_administrator?
 
     self.deactivates_on = nil
+  end
+
+  def role_flags_changed?
+    will_save_change_to_is_administrator? || will_save_change_to_is_box_office_user?
+  end
+
+  # Checked only when a flag changes, so a record saved for another reason
+  # (a login updates its counters) is never held up by it.
+  def one_role_flag_only
+    return unless is_administrator? && is_box_office_user?
+
+    errors.add(:permission_level, 'must be one role: a user cannot be both Administrator and Box Office')
+  end
+
+  def permission_level_known
+    errors.add(:permission_level, 'is not a role') if @unknown_permission_level
   end
 end

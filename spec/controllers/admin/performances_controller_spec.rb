@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/authorization_stub')
 
 RSpec.describe Admin::PerformancesController, type: :controller do
   let(:theater) { FactoryBot.create(:theater) }
@@ -9,7 +10,7 @@ RSpec.describe Admin::PerformancesController, type: :controller do
     # Mock authentication and authorization
     user_double = double('User', id: 1, email: 'test@example.com', role: User::BOXOFFICE)
     allow(controller).to receive(:current_user).and_return(user_double)
-    allow(controller).to receive(:authorize!).and_return(true)
+    stub_authorization
   end
 
   describe 'POST #release_held_seats' do

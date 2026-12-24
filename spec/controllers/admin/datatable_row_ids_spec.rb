@@ -1,5 +1,6 @@
 require 'rails_helper'
 require Rails.root.join('spec/support/shared_examples/datatable_row_id')
+require Rails.root.join('spec/support/authorization_stub')
 
 # One example per admin listing that sends DT_RowId (see the shared example).
 RSpec.describe Admin::SpecialFeaturesController, 'listing row ids', type: :controller do
@@ -43,7 +44,7 @@ RSpec.describe Admin::TicketClassesController, 'listing row ids', type: :control
 
   before do
     allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
-    allow(controller).to receive(:authorize!).and_return(true)
+    stub_authorization
     get :index, format: :json, params: datatable_row_id_params(%w[class_code class_name], theater_id: production.theater.id, production_id: production.id)
   end
 

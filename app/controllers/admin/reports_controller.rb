@@ -150,12 +150,12 @@ class Admin::ReportsController < Admin::ApplicationController
   # whom. Gated on the same ability as house_management_seating (see
   # authorize_resource except: above) rather than a new ability action.
   def resource_pull
+    authorize! :house_management_reports, Report
     if params[:performance_day].blank?
       flash[:alert] = 'Please provide a performance date.'
       redirect_to admin_reports_path and return
     end
 
-    authorize! :house_management_reports, Report
     @date = params[:performance_day].to_date
     report = ResourcePullReport.new(@date)
     @headers, @report_data = report.create
