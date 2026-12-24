@@ -37,6 +37,41 @@ RSpec.describe 'User roles', type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  describe 'the Associated Theaters list' do
+    def theaters_box(account)
+      get edit_admin_user_path(account)
+      Nokogiri::HTML(response.body).at_css('[data-theater-user-only]')
+    end
+
+    before { log_in(FactoryBot.create(:admin_user)) }
+
+    it 'is shown and enabled for a theater user' do
+      box = theaters_box(FactoryBot.create(:user, :producer))
+
+      expect(box['class'].to_s).not_to include('hide')
+      expect(box.at_css('select')['disabled']).to be_nil
+    end
+
+    it 'is hidden and disabled for box office users and administrators' do
+      [FactoryBot.create(:user, :box_office), FactoryBot.create(:admin_user)].each do |account|
+        box = theaters_box(account)
+
+        expect(box['class']).to include('hide')
+        expect(box.at_css('select')['disabled']).to be_present
+      end
+    end
+
+    it 'keeps the theater links of a user saved as box office without the list' do
+      account = FactoryBot.create(:user, :producer)
+      theater = FactoryBot.create(:theater)
+      account.theaters << theater
+
+      patch admin_user_path(account), params: { user: { permission_level: User::BOXOFFICE } }
+
+      expect(account.reload.theaters).to include(theater)
+    end
+  end
+
   context 'with a record that already carries both flags' do
     let(:account) do
       FactoryBot.create(:user).tap { |u| u.update_columns(is_administrator: true, is_box_office_user: true) }
