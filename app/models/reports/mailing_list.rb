@@ -6,10 +6,11 @@ class MailingList < Report
                           Address3 City State Zip HomePhone BusinessPhone ClientPatronID StagemgrPatronID]
 
   # :ClientPatronID is the patron's External ID, the id a theater keeps for
-  # them in its own system. It is filled in a theater user's file only (see
+  # them in its own system. In a theater user's file (see
   # Report#external_id_theater_ids): for a row about a production or a
-  # theater, with that theater's External ID; for any other row, with the
-  # one tagged against any of theater_ids, the reporting user's theaters.
+  # theater, that theater's External ID; for any other row, the one tagged
+  # against any of theater_ids, the reporting user's theaters. In a file for
+  # box office staff or an administrator it is the stagemgr patron id.
   # :StagemgrPatronID is always populated with address.id.
   attr_reader :theater_ids
 
@@ -60,8 +61,11 @@ class MailingList < Report
   # scope: row_theater_id is the theater of the production or theater the
   # row is about, when it has one.
   def mailing_hash_from_buyer(address, allow_email_export = false, row_theater_id = nil)
-    MailingList.mailing_hash_from_buyer(address, allow_email_export,
-                                        external_id_theater_ids(row_theater_id || theater_ids))
+    hash = MailingList.mailing_hash_from_buyer(address, allow_email_export,
+                                               external_id_theater_ids(row_theater_id || theater_ids))
+    # Staff files identify the patron by the stagemgr id in both id columns.
+    hash[:ClientPatronID] = address.id if reported_by_staff?
+    hash
   end
 
   def self.mailing_hash_from_buyer(address, allow_email_export = false, theater_ids = [])

@@ -199,10 +199,10 @@ RSpec.describe AudienceCohortReport do
         expect(client_patron_ids(user)).to eq(['EXT-TARGET'])
       end
 
-      it 'is blank for an administrator, whatever theaters the account names' do
+      it 'is the stagemgr patron id for an administrator, whatever theaters the account names' do
         user = FactoryBot.create(:admin_user, theaters: [target_theater, second_theater])
 
-        expect(client_patron_ids(user)).to eq([''])
+        expect(client_patron_ids(user)).to match_array([opted_in_address.id, silent_address.id])
       end
     end
   end

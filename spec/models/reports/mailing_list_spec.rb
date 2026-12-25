@@ -100,13 +100,13 @@ RSpec.describe MailingList do
       expect(client_patron_id(user, theater_ids: [theater_b.id, elsewhere.id])[:ClientPatronID]).to eq('EXT-B')
     end
 
-    it 'is blank for box office staff and administrators, with the patron id still there' do
+    it 'is the stagemgr patron id for box office staff and administrators' do
       [FactoryBot.create(:user, :box_office, theaters: [theater_a]),
        FactoryBot.create(:admin_user, theaters: [theater_a]),
        FactoryBot.create(:admin_user)].each do |user|
         [nil, theater_a].each do |row_theater|
           expect(client_patron_id(user, row_theater, theater_ids: [theater_a.id]))
-            .to eq(ClientPatronID: '', StagemgrPatronID: address.id), user.permission_level
+            .to eq(ClientPatronID: address.id, StagemgrPatronID: address.id), user.permission_level
         end
       end
     end

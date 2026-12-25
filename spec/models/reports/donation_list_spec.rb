@@ -65,11 +65,11 @@ RSpec.describe DonationList do
       expect(rows_for(user, resident).pluck(:ClientPatronID)).to eq(['EXT-RESIDENT'])
     end
 
-    it 'is blank for staff, whatever theaters their accounts name, with the donor id still there' do
+    it 'is the stagemgr donor id for staff, whatever theaters their accounts name' do
       [FactoryBot.create(:user, :box_office, theaters: [visiting]), FactoryBot.create(:admin_user)].each do |user|
         rows = rows_for(user, visiting)
 
-        expect(rows.pluck(:ClientPatronID).uniq).to eq([''])
+        expect(rows.pluck(:ClientPatronID).uniq).to eq([donor.id])
         expect(rows.pluck(:StagemgrPatronID).uniq).to eq([donor.id])
       end
     end

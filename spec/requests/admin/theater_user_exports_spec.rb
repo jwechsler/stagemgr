@@ -334,7 +334,7 @@ RSpec.describe 'Reports and exports for a theater user', :authz, type: :request 
         expect(files.first).to include('Donorb')
       end
 
-      it "has the External ID of the theater exported for a theater user, and none for staff" do
+      it "has the External ID of the theater exported for a theater user, and the patron id for staff" do
         { theater_a: 'EXT-COMPANY-A', theater_c: 'EXT-COMPANY-C' }.each do |key, value|
           AddressTag.create!(address: world.patron_donor_a, theater: world[key], tag_label: AddressTag::EXTERNAL_ID,
                              tag_value: value)
@@ -347,7 +347,8 @@ RSpec.describe 'Reports and exports for a theater user', :authz, type: :request 
 
         expect(files.first).to include('Donora', 'EXT-COMPANY-A')
         expect(files.first).not_to include('EXT-COMPANY-C')
-        expect(files.last).to include('Donora')
+        expect(files.last).to include('Donora', "#{world.patron_donor_a.id},#{world.patron_donor_a.id}")
+        expect(files.last).not_to include('EXT-COMPANY')
         expect(files.last).not_to include('EXT-COMPANY')
       end
 

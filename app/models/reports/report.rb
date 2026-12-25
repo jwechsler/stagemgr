@@ -82,10 +82,18 @@ class Report
   end
 
   def reporting_theater_user_theater_ids
-    @reporting_theater_user_theater_ids ||= begin
-      user = User.find_by(id: reporting_user_id)
-      user&.is_theater_user? ? user.theater_ids : []
-    end
+    @reporting_theater_user_theater_ids ||= reporting_user&.is_theater_user? ? reporting_user.theater_ids : []
+  end
+
+  # Whether the file is for box office staff or an administrator.
+  def reported_by_staff?
+    reporting_user.present? && !reporting_user.is_theater_user?
+  end
+
+  def reporting_user
+    return @reporting_user if defined?(@reporting_user)
+
+    @reporting_user = User.find_by(id: reporting_user_id)
   end
 
   def report_filename(filename)

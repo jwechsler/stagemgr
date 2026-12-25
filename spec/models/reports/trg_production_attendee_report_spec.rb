@@ -50,13 +50,21 @@ RSpec.describe TrgProductionAttendeeReport, type: :model do
     expect(rows(user).pluck(:ClientPatronID).uniq).to eq([''])
   end
 
-  it 'has no External ID for staff or with no reporting user, and the patron id on every row' do
-    [FactoryBot.create(:user, :box_office, theaters: [theater]), FactoryBot.create(:admin_user), nil].each do |user|
+  it 'has the stagemgr patron id in both id columns for staff' do
+    [FactoryBot.create(:user, :box_office, theaters: [theater]), FactoryBot.create(:admin_user)].each do |user|
       found = rows(user)
 
       expect(found).not_to be_empty
-      expect(found.pluck(:ClientPatronID).uniq).to eq([''])
+      expect(found.pluck(:ClientPatronID).uniq).to eq([order.address.id])
       expect(found.pluck(:StagemgrPatronID).uniq).to eq([order.address.id])
     end
+  end
+
+  it 'has no External ID with no reporting user, and the patron id on every row' do
+    found = rows(nil)
+
+    expect(found).not_to be_empty
+    expect(found.pluck(:ClientPatronID).uniq).to eq([''])
+    expect(found.pluck(:StagemgrPatronID).uniq).to eq([order.address.id])
   end
 end

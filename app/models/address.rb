@@ -569,7 +569,10 @@ end
   end
 
   def external_id(theater_ids)
-    found = address_tags.select { |tag| theater_ids.include?(tag.theater_id) && tag.tag_label.eql?(AddressTag::EXTERNAL_ID) }
+    # The label is matched whatever its capitals, as tag lookups elsewhere do.
+    found = address_tags.select do |tag|
+      theater_ids.include?(tag.theater_id) && tag.tag_label.to_s.strip.casecmp?(AddressTag::EXTERNAL_ID)
+    end
     if found.empty?
       ""
     else
