@@ -159,14 +159,13 @@ RSpec.describe Admin::ExchangeTicketOrdersController, type: :controller do
       expect(response.body).not_to include('Place Order')
     end
 
-    it 'hides the refund button from theater users' do
+    it 'refuses a theater user, whose role does not exchange orders' do
       allow(controller).to receive(:current_user).and_return(theater_user)
 
       get :new, params: { ticket_order_id: original.id }
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('value="Exchange Order"')
-      expect(response.body).not_to include('exchange_and_refund')
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq('You are not authorized to access this page.')
     end
 
     # The new order's performance decides the payment types

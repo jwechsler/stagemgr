@@ -8,6 +8,14 @@ class Admin::OrdersController < Admin::ApplicationController
   before_action :find_order,
                 except: %i[index new create update fulfill_selected
                            autocomplete_service_item_templates_name]
+  # The class-level check above runs before the order is loaded and says only
+  # that the user may use the action at all. This one asks about the order
+  # itself, before anything is done with it or said about it.
+  before_action :authorize_loaded_order, except: :lgl_replicate
+  # The order forms name what to do with the order in the button pressed. The
+  # button that fulfills an order (and prints its tickets) is for whoever may
+  # fulfill orders, on every order controller that inherits from this one.
+  before_action :authorize_fulfilling_by_button, only: %i[create update]
   before_action :redirect_edits_to_proper_action, only: %i[show edit]
 
   LGL_DONATIONS_ONLY = 'Only donations are sent to LGL as gifts'
@@ -115,7 +123,6 @@ class Admin::OrdersController < Admin::ApplicationController
   end
 
   def update_notes
-    @order = Order.find(params[:id])
     update_order_notes_from_params(@order, params)
     flash[:notice] = 'Note updated.' if @order.save
     redirect_to action: 'show', id: @order.id
@@ -239,8 +246,15 @@ class Admin::OrdersController < Admin::ApplicationController
     { success: true }
   end
 
-  def filter_by_allowed
-    @order = Order.accessible_by(current_ability).find(params[:id])
+  def authorize_fulfilling_by_button
+    label = params[:submit_action] || params[:commit]
+    return unless label.is_a?(String) && FULFILL_BUTTON_LABELS.include?(label.downcase)
+
+    authorize!(:fulfill, Order)
+  end
+
+  def authorize_loaded_order
+    authorize!(action_name.to_sym, @order) if @order
   end
 
   def find_order

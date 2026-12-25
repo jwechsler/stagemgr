@@ -170,7 +170,6 @@ Rails.application.routes.draw do
       collection do
         get :autocomplete_address
         get :autocomplete_tag
-        get :autocomplete_address_tag_tag_label
       end
     end
 

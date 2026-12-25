@@ -137,7 +137,7 @@ class Admin::ProductionsController < Admin::ApplicationController
   end
 
   def find_theater
-    @theater = Theater.find(params[:theater_id])
+    @theater = readable_theaters.find(params[:theater_id])
   end
 
   def production_params

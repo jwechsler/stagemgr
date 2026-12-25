@@ -17,7 +17,7 @@ class DonationList < MailingList
       consolidation_code = 'DON'
       season_tag = order.created_at.year
       address = order.address
-      hash = mailing_hash_from_buyer(address, true)
+      hash = mailing_hash_from_buyer(address, export_email?, theater.id)
       hash[:Title] = 'All Donors'
       hash[:Season] = season_tag
       hash[:CloseDate] = order.created_at.to_date
@@ -26,6 +26,15 @@ class DonationList < MailingList
       hash[:Processing] = order.processing_fee
       data[consolidation_code] << hash
     end
+  end
+
+  # Patron email is exported for a reporting user who may view email in
+  # exports, and for nobody when the report has no reporting user.
+  def export_email?
+    return @export_email if defined?(@export_email)
+
+    user = User.find_by(id: reporting_user_id)
+    @export_email = user.present? && user.ability.can?(:view_email, Address)
   end
 
   def create

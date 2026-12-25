@@ -1,5 +1,11 @@
 # Ability matrix rows. See spec/models/ability_matrix_spec.rb.
 AuthorizationMatrix.ability 'Flex pass offers' do
+  check :read, :offer_only_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :read, :offer_only_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :read, :offer_house, allow: %i[staff], deny: %i[anonymous producers]
+  check :read, :offer_all_but_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :purchase, :offer_house, allow: %i[anonymous producers staff]
+  check :purchase, :offer_only_a, allow: %i[anonymous producers staff]
   check :read, :offer_not_public, allow: %i[staff], deny: %i[anonymous producers]
   check :purchase, :offer_not_public, allow: %i[staff], deny: %i[anonymous producers]
   check :view_passes, :offer_only_a, allow: %i[staff], deny: %i[anonymous producers]

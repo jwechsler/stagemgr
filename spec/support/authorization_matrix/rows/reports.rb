@@ -10,12 +10,17 @@ AuthorizationMatrix.requests 'admin/reports' do
   row :index, :get, '/admin/reports/order_dump',
       variant: 'report address', anonymous: :login, producers: :ok, staff: :ok
 
+  row :trg_dump, :post, '/admin/reports/trg_dump', params: query, **staff_only
+
   # Reports for every login, on the user's own productions and theaters.
   row :production_sales_by_performance, :post, '/admin/reports/production_sales_by_performance',
       params: query, anonymous: :login, producers: :ok, staff: :ok
   row :royalty_report, :post, '/admin/reports/royalty_report',
-      params: query, anonymous: :login, producer_own: :ok, producer_other: :not_found, staff: :ok
+      params: query, anonymous: :login, producer_own: :ok, producer_other: :denied, staff: :ok
   row :order_dump, :post, '/admin/reports/order_dump', params: query, anonymous: :login, producers: :ok, staff: :ok
+  # Donations credited to theater A.
+  row :donation_dump, :post, '/admin/reports/donation_dump',
+      params: query, anonymous: :login, producer_own: :ok, producer_other: :denied, staff: :ok
 
   # House reports.
   row :attended_dump, :post, '/admin/reports/attended_dump', params: query, **staff_only
@@ -59,4 +64,10 @@ AuthorizationMatrix.requests 'admin/analysis' do
   row :advance_sales, :get, '/admin/analysis/advance_sales',
       anonymous: :login, producers: :ok, box_office: :denied, administrator: :ok
   row :memberships, :get, '/admin/analysis/memberships', **admin_only
+  # The attendees of production A, compared with theater A.
+  row :audience_export, :post, '/admin/analysis/audience_export',
+      params: lambda { |w|
+        { target_production_id: w.production_a.id, comparison_theater_ids: [w.theater_a.id], segment_key: 'cohort' }
+      },
+      anonymous: :login, producer_own: :ok, producer_other: :denied, box_office: :denied, administrator: :ok
 end

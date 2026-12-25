@@ -26,8 +26,9 @@ class ProductionAttendeeReport < OrderReport
   def create
     members_by_email = Admin::ReportsHelper.attendees_on_email_list_for_productions(@productions)
 
-    theater_ids = User.find(reporting_user_id).theater_ids
     production_ids = @productions.map(&:id)
+    # Each row carries the External ID of its own production's theater.
+    theater_id_by_production = @productions.to_h { |production| [production.id, production.theater_id] }
 
     TicketOrder.settled.joins(:performance)
                .includes(:ticket_line_items, :payments, :address)
@@ -35,7 +36,10 @@ class ProductionAttendeeReport < OrderReport
                .find_each(batch_size: 1000) do |o| # Adjust batch_size as needed
       row = OrderReport.create_hash_from_order_fields(o)
       row[:marketing_source] = o.marketing_source
-      row[:external_id] = o.address.external_id(theater_ids) unless o.address.nil?
+      unless o.address.nil?
+        row_theater_id = theater_id_by_production[o.performance.production_id]
+        row[:external_id] = o.address.external_id(external_id_theater_ids(row_theater_id))
+      end
       unless row[:email].nil?
         # Check if user is on the email opt-in list
         is_opted_in = members_by_email.key?(row[:email].downcase)

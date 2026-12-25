@@ -131,6 +131,16 @@ module AuthorizationMatrix
       @records[:patron_pass_holder] = patron('Passholder')
       @records[:flex_pass_order] =
         FactoryBot.create(:flex_pass_order, flex_pass_offer: offer_house, address: patron_pass_holder)
+      build_pass_order_with_theater
+    end
+
+    # A pass order that carries theater A's id, as some older pass orders do.
+    # Buying a pass does not make its buyer a patron of that theater.
+    def build_pass_order_with_theater
+      @records[:patron_pass_order_a] = patron('PassAtA')
+      @records[:flex_pass_order_a] =
+        FactoryBot.create(:flex_pass_order, flex_pass_offer: offer_only_a, address: patron_pass_order_a)
+      flex_pass_order_a.update_column(:theater_id, theater_a.id)
     end
 
     def build_patrons

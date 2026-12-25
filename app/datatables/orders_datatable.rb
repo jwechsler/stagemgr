@@ -39,7 +39,7 @@ class OrdersDatatable < DatatableBase
         name: order.decorate.address,
         seats: order.decorate.seats,
         status: order.decorate.status,
-        visits: order.address.nil? ? 'n/a' : order.address.decorate.orders_processed,
+        visits: order.address.nil? ? 'n/a' : order.address.decorate.visits(current_user),
         total: order.decorate.total_paid,
         description: order.decorate.description_with_placed_date,
         order_id: order.id,

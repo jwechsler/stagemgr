@@ -71,8 +71,12 @@ class User < ApplicationRecord
     !is_administrator? && !is_box_office_user?
   end
 
+  # A theater user counts as resident, which is what lets them take patron
+  # email addresses away in exports, through an active theater that is a
+  # resident company, a co-producer or the default theater. An inactive theater
+  # never counts.
   def is_resident?
-    is_theater_user? && theaters.map { |t| t.theater_class }.include?(Theater::RESIDENT)
+    is_theater_user? && theaters.any?(&:confers_resident_status?)
   end
 
   def username
@@ -109,15 +113,14 @@ class User < ApplicationRecord
     self.is_box_office_user = value == BOXOFFICE
   end
 
+  # The tags this user sees and edits: staff, every tag; a theater user, the
+  # tags of their own theaters, less the staff-only labels (see
+  # AddressTag::STAFF_ONLY_LABELS).
   def allowed_tags(tags)
-    allowed = []
-    if is_theater_user?
-      ids = theater_ids
-      allowed = tags.select { |t| ids.include?(t.theater_id) }
-    else
-      allowed += tags
-    end
-    allowed
+    return tags.to_a unless is_theater_user?
+
+    ids = theater_ids
+    tags.select { |t| ids.include?(t.theater_id) && !t.staff_only? }
   end
 
   # cancancan delegator for testing privileges in non-controllers

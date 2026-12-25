@@ -7,6 +7,9 @@ RSpec.describe 'admin/orders/_audit_show', type: :view do
 
   let(:fields) { %w[special_request notes hold_under marketing_source] }
   let(:order) { FactoryBot.create(:ticket_order) }
+  let(:may_view_passes) { true }
+
+  before { allow(view).to receive(:can?).with(:view_passes, FlexPassOffer).and_return(may_view_passes) }
 
   # One revision of the given kind, holding what the patron typed.
   def render_history(action, changes)
@@ -46,5 +49,22 @@ RSpec.describe 'admin/orders/_audit_show', type: :view do
     render partial: 'admin/orders/audit_show', locals: { order_form: order.reload }
 
     expect_inert(rendered)
+  end
+
+  context 'for a user who may not view passes' do
+    let(:may_view_passes) { false }
+
+    it 'leaves a pass code out of the history and prints the other fields' do
+      html = render_history('update', 'flex_pass_code' => [nil, 'PASSCODE99'], 'notes' => [nil, 'left at will call'])
+
+      expect(html).to include('notes changed to ')
+      expect(html).not_to include('PASSCODE99', 'flex_pass_code')
+    end
+  end
+
+  it 'prints a pass code in the history for a user who may view passes' do
+    html = render_history('update', 'flex_pass_code' => [nil, 'PASSCODE99'])
+
+    expect(html).to include('PASSCODE99')
   end
 end

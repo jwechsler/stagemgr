@@ -59,4 +59,61 @@ RSpec.describe MailingList do
       expect(hash[:ClientPatronID]).to eq('')
     end
   end
+
+  # The instance builder decides whose External ID a row may carry from the
+  # reporting user: a theater user's own theaters, and nobody else's.
+  describe '#mailing_hash_from_buyer' do
+    let(:theater_a) { FactoryBot.create(:theater) }
+    let(:theater_b) { FactoryBot.create(:theater) }
+    let(:elsewhere) { FactoryBot.create(:theater) }
+    let(:address) { FactoryBot.create(:address) }
+
+    before do
+      { theater_a => 'EXT-A', theater_b => 'EXT-B', elsewhere => 'EXT-ELSEWHERE' }.each do |theater, value|
+        AddressTag.create!(address: address, theater: theater, tag_label: AddressTag::EXTERNAL_ID, tag_value: value)
+      end
+    end
+
+    def client_patron_id(user, row_theater = nil, theater_ids: user&.theater_ids)
+      report = described_class.new(user&.id, theater_ids: theater_ids)
+      report.mailing_hash_from_buyer(address.reload, false, row_theater&.id).slice(:ClientPatronID, :StagemgrPatronID)
+    end
+
+    it "is the row's theater's External ID for a theater user who belongs to that theater" do
+      user = FactoryBot.create(:user, :producer, theaters: [theater_a, theater_b])
+
+      expect(client_patron_id(user, theater_a)).to eq(ClientPatronID: 'EXT-A', StagemgrPatronID: address.id)
+      expect(client_patron_id(user, theater_b)).to eq(ClientPatronID: 'EXT-B', StagemgrPatronID: address.id)
+    end
+
+    it 'is blank on a row of a theater the user does not belong to' do
+      user = FactoryBot.create(:user, :producer, theaters: [theater_a])
+
+      expect(client_patron_id(user, elsewhere)[:ClientPatronID]).to eq('')
+      expect(client_patron_id(user, elsewhere, theater_ids: [elsewhere.id])[:ClientPatronID]).to eq('')
+    end
+
+    it "is one of the user's theaters' External IDs on a row about no one theater" do
+      user = FactoryBot.create(:user, :producer, theaters: [theater_b])
+
+      expect(client_patron_id(user)[:ClientPatronID]).to eq('EXT-B')
+      expect(client_patron_id(user, theater_ids: [theater_b.id, elsewhere.id])[:ClientPatronID]).to eq('EXT-B')
+    end
+
+    it 'is the stagemgr patron id for box office staff and administrators' do
+      [FactoryBot.create(:user, :box_office, theaters: [theater_a]),
+       FactoryBot.create(:admin_user, theaters: [theater_a]),
+       FactoryBot.create(:admin_user)].each do |user|
+        [nil, theater_a].each do |row_theater|
+          expect(client_patron_id(user, row_theater, theater_ids: [theater_a.id]))
+            .to eq(ClientPatronID: address.id, StagemgrPatronID: address.id), user.permission_level
+        end
+      end
+    end
+
+    it 'is blank when the report has no reporting user' do
+      expect(client_patron_id(nil, theater_a, theater_ids: [theater_a.id])[:ClientPatronID]).to eq('')
+      expect(client_patron_id(nil, theater_ids: [theater_a.id])[:ClientPatronID]).to eq('')
+    end
+  end
 end

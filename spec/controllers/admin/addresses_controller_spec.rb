@@ -101,6 +101,7 @@ RSpec.describe Admin::AddressesController, type: :controller do
     end
 
     it 'hides active memberships and donor tier labels from a theater user but still shows the tag list' do
+      readable_order_theater.update!(theater_class: Theater::VISITING)
       theater_user = FactoryBot.create(:user, theaters: [readable_order_theater])
       allow(controller).to receive(:current_user).and_return(theater_user)
       address.update!(donor_tier_for_current_fiscal_year: 'Gold', donor_tier_for_last_fiscal_year: 'Silver')
@@ -111,6 +112,18 @@ RSpec.describe Admin::AddressesController, type: :controller do
       expect(response.body).to include('<td>Tag</td>')
       expect(response.body).not_to include('Active Memberships', membership.member_code)
       expect(response.body).not_to include('donor-tier-labels', 'Current FY', 'Previous FY')
+    end
+
+    it 'shows donor tier labels, and still no memberships, to a theater user of the default theater' do
+      expect(readable_order_theater).to eq(Theater.default_theater)
+      theater_user = FactoryBot.create(:user, theaters: [readable_order_theater])
+      allow(controller).to receive(:current_user).and_return(theater_user)
+      address.update!(donor_tier_for_current_fiscal_year: 'Gold', donor_tier_for_last_fiscal_year: 'Silver')
+
+      get :show, params: { id: address.id }
+
+      expect(response.body).to include('donor-tier-labels', 'Current FY: Gold', 'Previous FY: Silver')
+      expect(response.body).not_to include('Active Memberships', membership.member_code)
     end
 
     context 'with a member friend code' do

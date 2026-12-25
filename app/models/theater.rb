@@ -14,6 +14,8 @@ class Theater < ApplicationRecord
   DONATION_APPEAL_PLACEHOLDERS = %w[theater company].freeze
   DEFAULT_DONATION_APPEAL = 'Yes! I love {{theater}}. Please add a tax-deductible contribution to this order.'.freeze
   PRODUCING_CLASSES = [DEFAULT, COPRO].freeze
+  # Classes whose theater users count as resident (see User#is_resident?).
+  RESIDENT_STATUS_CLASSES = [RESIDENT, COPRO, DEFAULT].freeze
 
   scope :active, -> { where(status: ACTIVE) }
   # Default and Co-production theaters first, then every other class; each group by name.
@@ -88,6 +90,12 @@ end
 
   def is_resident?
     theater_class == RESIDENT
+  end
+
+  # Whether belonging to this theater makes a theater user resident: it must be
+  # active and of one of the resident classes.
+  def confers_resident_status?
+    status == ACTIVE && RESIDENT_STATUS_CLASSES.include?(theater_class)
   end
 
   def inactive?

@@ -46,9 +46,6 @@ module AuthorizationMatrix
   # Public controller methods no route reaches. Most are helpers the order
   # controllers share.
   DEFINED_WITHOUT_ROUTE = {
-    'admin/addresses' => %w[
-      get_autocomplete_items get_autocomplete_order get_prefix
-    ],
     'admin/donation_orders' => %w[
       common_params convert_button_label_to_state fulfill_without_printing lgl_replicate pass_donation_charge_text
       patron_facing_error? payment_text_for payment_types process_order rescue_error
