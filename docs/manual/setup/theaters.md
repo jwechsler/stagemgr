@@ -1,7 +1,7 @@
 # Setting Up a Theater
 
 !!! info "Required Role"
-    **Administrator** or **Box Office** can create and edit theaters. Only **Administrators** can delete theaters.
+    **Administrator** or **Box Office** can create and edit theaters. Only **Administrators** can delete theaters. **Theater Users** can view the theaters they are assigned to.
 
 **Navigation:** Theaters (main menu) > New theater
 
@@ -47,20 +47,20 @@ Defines the theater's relationship to the venue and affects how its productions 
 | Class | When to Use | Website Display |
 |-------|------------|-----------------|
 | **Default** | The primary organization that operates the venue | No special designation |
-| **Co-production** | Joint production partnership with the default theater | Identified as co-production; shares customer data access with partner |
+| **Co-production** | Joint production partnership with the default theater | Identified as co-production |
 | **Resident Company** | A company with an ongoing venue relationship | Designated as resident company below production descriptions |
 | **Visiting Company** | A company using the venue for a limited engagement | Designated as visiting company below production descriptions |
 | **Guest Artist** | An individual artist or small group | Designated as guest artist below production descriptions |
 
 !!! note "Theater Class and Permissions"
-    Theater class affects data access for Theater User accounts. Users assigned to a **Resident Company** theater can view all patron email addresses. Users assigned to other theater classes can only see emails for patrons who have opted into their marketing list. Co-production theaters share customer data access with the default theater.
+    Theater class affects what Theater User accounts can export. A Theater User assigned to an **active** theater whose class is **Resident Company**, **Co-production** or **Default** has resident status: the files they export include patron email addresses. Theater Users of other classes receive exports without email addresses, except that the Production Attendees export and the audience cohort exports keep the addresses of patrons who opted in to the email list. Whatever the class, a Theater User sees only their own theaters' productions, orders and patrons. Donor tier labels on the patron page are shown only to users of the **Default** theater, besides staff. See [User Roles & Permissions](../getting-started/user-roles.md#resident-status).
 
 ### Status
 
 | Status | Effect |
 |--------|--------|
 | **Active** | Theater and its productions are visible in administrative views and (depending on production status) on the public website |
-| **Inactive** | Theater and all its productions are removed from public view and most administrative views |
+| **Inactive** | Theater and all its productions are removed from public view and most administrative views. An inactive theater does not give its Theater Users resident status |
 
 ### Default Service Template Names
 
@@ -157,7 +157,7 @@ Click any theater name in the Theaters list to view its details page. From here 
 
 - See all **productions** associated with this theater
 - Click **Add Production** to create a new production
-- Click **Edit** to modify the theater settings
+- Click **Edit** to modify the theater settings (Administrator and Box Office)
 - View the theater's website link and logo
 
 ## The Theaters List

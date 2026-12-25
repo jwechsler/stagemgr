@@ -28,7 +28,8 @@ class AddressDecorator < ApplicationDecorator
 
   def description(current_user)
     d = ''
-    if object.is_current_flex_pass_holder?
+    # Pass codes and who holds a pass are shown to whoever may view passes.
+    if current_user.ability.can?(:view_passes, FlexPassOffer) && object.is_current_flex_pass_holder?
       passes = object.flex_passes.filter_map do |fp|
         h.link_to(fp.code, [:admin, fp.flex_pass_line_item.order]) if fp.flex_pass_line_item&.order
       end

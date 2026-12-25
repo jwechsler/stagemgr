@@ -51,8 +51,8 @@ Patron email addresses are filtered based on MyEmma opt-in status:
 
 - Reports include an `opted_in_for_email` field ("Y" or "N")
 - **Administrators** and **Box Office** staff see all email addresses regardless of opt-in status
-- **Resident Company Theater Users** see all email addresses
-- **Other Theater Users** only see email addresses for patrons who have opted in
+- **Theater Users with resident status** (see [User Roles & Permissions](../getting-started/user-roles.md#resident-status)) receive all email addresses in the files they export
+- **Other Theater Users** receive email addresses only for patrons who have opted in, in the Production Attendees export and the audience cohort exports; their Donor export has no email addresses
 
 If MyEmma is disabled or not configured, opt-in status defaults to "N" for all patrons.
 

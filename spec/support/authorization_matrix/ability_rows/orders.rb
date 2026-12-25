@@ -1,5 +1,23 @@
 # Ability matrix rows. See spec/models/ability_matrix_spec.rb.
 AuthorizationMatrix.ability 'Ticket orders' do
+  check :read, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :read, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :read, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :update, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :update, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :update, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :update_notes, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :update_notes, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :update_notes, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :set_wheelchair, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :set_wheelchair, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :set_wheelchair, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :cancel_held_during_seating, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :cancel_held_during_seating, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :cancel_held_during_seating, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :resend_confirmation, :ticket_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :resend_confirmation, :ticket_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :resend_confirmation, :ticket_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
   check :cancel, :ticket_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :refund, :ticket_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :exchange, :ticket_order_a, allow: %i[staff], deny: %i[anonymous producers]
@@ -26,6 +44,12 @@ AuthorizationMatrix.ability 'Ticket orders' do
 end
 
 AuthorizationMatrix.ability 'Donation orders' do
+  check :read, :donation_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :read, :donation_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :read, :donation_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :update_notes, :donation_order_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :update_notes, :donation_order_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :update_notes, :donation_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
   check :update, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :cancel, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :refund, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]

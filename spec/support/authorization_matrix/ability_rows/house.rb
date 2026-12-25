@@ -1,5 +1,7 @@
 # Ability matrix rows. See spec/models/ability_matrix_spec.rb.
 AuthorizationMatrix.ability 'Users, options, imports and reports' do
+  check :trg_dump, Report, allow: %i[staff], deny: %i[anonymous producers]
+  check :read, ServiceItemTemplate, allow: %i[staff], deny: %i[anonymous producers]
   check :manage, User, allow: %i[administrator], deny: %i[anonymous producers box_office]
   check :read, :producer_own, allow: %i[administrator], deny: %i[anonymous producers box_office]
   check :view_system_options, UserSession, allow: %i[staff], deny: %i[anonymous producers]
@@ -7,6 +9,10 @@ AuthorizationMatrix.ability 'Users, options, imports and reports' do
   check :read, :import_operations, allow: %i[staff], deny: %i[anonymous producers]
   check :read, FileStore, allow: %i[staff], deny: %i[anonymous producers]
   check :mailing_cards, FileStore, allow: %i[staff], deny: %i[anonymous producers]
+  check :download, :stored_file_producer_own,
+        allow: %i[producer_own], deny: %i[anonymous producers staff]
+  check :download, :stored_file_box_office,
+        allow: %i[box_office], deny: %i[anonymous producers administrator]
   check :read, Report, allow: %i[producers staff], deny: %i[anonymous]
   check :donation_dump, Report, allow: %i[producers staff], deny: %i[anonymous]
   check :order_dump, Report, allow: %i[producers staff], deny: %i[anonymous]

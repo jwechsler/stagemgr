@@ -4,6 +4,10 @@ class Admin::ApplicationController < ApplicationController
   # would run its filter ahead of the login check.
   before_action :require_admin_login
 
+  # Declared here, after the login check, so it wraps every filter and action
+  # a controller adds.
+  around_action :answer_theater_user_alike_for_missing_records
+
   # Every admin action is expected to make an authorization check
   # (authorize!, authorize_resource or load_and_authorize_resource). cancancan
   # looks after the action has run, so the handler below decides what a
@@ -41,6 +45,17 @@ class Admin::ApplicationController < ApplicationController
     else
       head :unauthorized
     end
+  end
+
+  # A theater user gets the same answer for a record that does not exist as
+  # for one that belongs to another theater, so the answer says nothing about
+  # which ids are in use. Staff see a missing record reported as before.
+  def answer_theater_user_alike_for_missing_records
+    yield
+  rescue ActiveRecord::RecordNotFound
+    raise unless current_user&.is_theater_user?
+
+    raise CanCan::AccessDenied
   end
 
   def redirect_to_login
@@ -87,18 +102,30 @@ class Admin::ApplicationController < ApplicationController
   def find_context
     @context, @rest_path =
       if (self.class == Admin::TheatersController) && params[:id]
-        [Theater.find(params[:id])].map { |m| [m, [:admin, m]] }.first
+        [readable_theaters.find(params[:id])].map { |m| [m, [:admin, m]] }.first
       elsif (self.class == Admin::ProductionsController) && params[:id]
-        [Production.find(params[:id])].map { |m| [m, [:admin, m.theater, m]] }.first
+        [readable_productions.find(params[:id])].map { |m| [m, [:admin, m.theater, m]] }.first
       elsif params[:ticket_class_id]
         [TicketClass.find(params[:ticket_class_id])].map { |m| [m, [:admin, m.theater, m.production, m]] }.first
       elsif params[:performance_id]
         [Performance.find(params[:performance_id])].map { |m| [m, [:admin, m.theater, m.production, m]] }.first
       elsif params[:production_id]
-        [Production.find(params[:production_id])].map { |m| [m, [:admin, m.theater, m]] }.first
+        [readable_productions.find(params[:production_id])].map { |m| [m, [:admin, m.theater, m]] }.first
       elsif params[:theater_id]
-        [Theater.find(params[:theater_id])].map { |m| [m, [:admin, m]] }.first
+        [readable_theaters.find(params[:theater_id])].map { |m| [m, [:admin, m]] }.first
       end
     raise ActiveRecord::RecordNotFound if @context.nil?
+  end
+
+  # The theaters and productions the user may read: every one for staff, their
+  # own for a theater user. Parent records named in an address are looked up
+  # through these, so a nested page is found only under a parent the user may
+  # see.
+  def readable_theaters
+    Theater.accessible_by(current_ability, :read)
+  end
+
+  def readable_productions
+    Production.accessible_by(current_ability, :read)
   end
 end

@@ -166,8 +166,16 @@ RSpec.describe Admin::AddressMergesController, type: :controller do
       expect(flash[:alert]).to eq('Choose 2 to 4 customers to merge (got 5)')
     end
 
-    it 'refuses a box office user' do
+    it 'shows the page to a box office user' do
       allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      get :new, params: { ids: [older.id, newer.id] }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'refuses a theater user' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user))
 
       get :new, params: { ids: [older.id, newer.id] }
 
@@ -202,6 +210,17 @@ RSpec.describe Admin::AddressMergesController, type: :controller do
       expect(Resque).to have_received(:enqueue).with(LglSyncAddressJob, older.id, LglSyncAddressJob::LINK_TRIGGER)
       expect(response).to redirect_to(admin_lgl_sync_path)
       expect(flash[:notice]).to eq("Merged 2 customers into ##{older.id}; re-linking to LGL constituent 900002")
+    end
+
+    it 'merges for a box office user without the LGL re-link, whatever constituent is named' do
+      allow(Lgl).to receive(:enabled?).and_return(true)
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      post :create, params: { ids: [older.id, newer.id], constituent_id: '900002' }
+
+      expect(Address.exists?(newer.id)).to be(false)
+      expect(Resque).not_to have_received(:enqueue).with(LglSyncAddressJob, older.id, LglSyncAddressJob::LINK_TRIGGER)
+      expect(response).to redirect_to(admin_address_path(older))
     end
 
     it 'goes to the kept customer without a re-link when LGL is not configured' do
@@ -314,8 +333,8 @@ RSpec.describe Admin::AddressMergesController, type: :controller do
       expect(flash[:alert]).to eq('Merge failed. See server log.')
     end
 
-    it 'refuses a box office user without merging' do
-      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+    it 'refuses a theater user without merging' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user))
 
       post :create, params: { ids: [older.id, newer.id] }
 

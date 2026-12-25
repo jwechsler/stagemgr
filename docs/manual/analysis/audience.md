@@ -2,7 +2,8 @@
 
 !!! info "Access"
     Audience Analysis is available to **Admin** and **Theater** users. Theater users
-    see only productions belonging to their theaters.
+    see only productions belonging to their theaters, and can pick only their own
+    theaters as the comparison group.
 
 **Navigation:** Admin Menu > Analysis > **Audience** tab
 
@@ -171,9 +172,24 @@ for the bar to be meaningful.
   loyalty -- a sizeable number there means your previous show carried over directly
   into ticket sales for this one.
 
-## Future capability
+## Exporting a cohort
 
-A planned next phase will let you **export the cohort** (and any sub-segment, like
-"3+ visits in building") as a CSV for outreach and marketing campaigns. The metric
-queries are already cohort-shaped, so the same numbers shown in the table will be
-exportable as the actual email list behind them.
+The attendee counts in the results table are buttons. Click one to export the patrons behind that
+number -- the whole cohort, or a sub-segment such as "First Time" for one lookback
+window -- as a CSV for outreach and marketing campaigns. Confirm the prompt, and the
+export is queued: you receive an email when the file is ready, and it also appears under
+**Generated Reports** on the [Reports page](../reports/reports-overview.md#generated-reports).
+Only the user who requested the export can download it.
+
+- **Facility-wide cohorts are for administrators.** The counts under "VS. FACILITY" are
+  export buttons for **Admin** users only; Theater users see those numbers but cannot
+  export the patrons behind them.
+- **Format.** The file uses the TRG Arts import layout, plus an **OptedInForEmail**
+  column (`Y` / `N`). For the **ClientPatronID** column, see
+  [Patron ID Columns](../reports/trg-exports.md#patron-id-columns): a Theater user's file
+  carries the External ID kept by the theater of the selected production.
+- **Email addresses.** Administrators and Theater users with resident status (see
+  [Email Address Inclusion Rules](../reports/production-attendees.md#email-address-inclusion-rules))
+  get every patron's email address. For other Theater users the **Email** column is
+  filled only for patrons who opted in to the mailing list (`OptedInForEmail` = `Y`) and
+  is blank for everyone else.

@@ -2,7 +2,8 @@
 
 !!! info "Access"
     Analysis is available to **Admin** and **Theater** users. Box Office users do not have
-    access. Theater users see only productions belonging to their theaters.
+    access. Theater users see only productions belonging to their theaters, and can
+    choose only their own productions and theaters as the current show and as comparisons.
 
 **Navigation:** Admin Menu > Analysis
 

@@ -21,4 +21,10 @@ AuthorizationMatrix.requests 'admin/theaters' do
   row :destroy, :delete, theater.call(:theater_c), unchanged: state.call(:theater_c), **staff_only
   row :destroy, :delete, theater.call(:theater_a),
       variant: 'theater A', unchanged: state.call(:theater_a), **staff_only
+
+  missing_id :show, "/admin/theaters/#{missing}", variant: 'theater A', personas: %i[producer_other]
+  missing_id :show, "/admin/theaters/#{missing}", variant: 'theater B', personas: %i[producer_own]
+  missing_id :edit, "/admin/theaters/#{missing}/edit"
+  missing_id :update, "/admin/theaters/#{missing}"
+  missing_id :destroy, "/admin/theaters/#{missing}"
 end

@@ -15,22 +15,23 @@
         = safe_join(active.map { |m| link_to(m.member_code, [:admin, m.membership_order || m]) }, ', ')
         - active.each do |m|
           = render '/admin/addresses/friend_codes', membership: m, address: @address
-    - if @address.is_current_flex_pass_holder?
+    - if can?(:view_passes, FlexPassOffer) && @address.is_current_flex_pass_holder?
       %fieldset.fieldset
         %legend Active Flex Passes
         - @address.flex_passes.select{|fp| !fp.expired?}.each do |fp|
           = fp.decorate.description
           %br
     
-    - if staff && @address.is_donor?
+    - if can?(:view_donor_info, Address) && @address.is_donor?
       .donor-tier-labels.text-right
         - if @address.donor_tier_for_last_fiscal_year.present?
           %span.label.warning Previous FY: #{@address.donor_tier_for_last_fiscal_year}
         - if @address.donor_tier_for_current_fiscal_year.present?
           %span.label.success Current FY: #{@address.donor_tier_for_current_fiscal_year}
     = render(:partial=>"/admin/address_tags/tags", :locals=>{:address_tags=>@address.address_tags})
-  .small-12.cell.right
-    = link_to 'Edit', edit_admin_address_path(@address), :class=>'small button'
+  - if can?(:update, @address)
+    .small-12.cell.right
+      = link_to 'Edit', edit_admin_address_path(@address), :class=>'small button'
 - attended_scope = staff ? @address.productions : @address.productions.where(theater_id: current_user.theater_ids)
 - productions_attended = attended_scope.order(opening_at: :desc).uniq
 %fieldset.fieldset
@@ -38,6 +39,6 @@
     = "#{pluralize(productions_attended.size,'Production')} Attended"
   %i= productions_attended.map(&:name).join(', ')
 
-- if !@address.orders.nil? && @address.orders.size > 0
+- if Order.allowed_for(current_user).exists?(address_id: @address.id)
   = render :partial=>"/admin/addresses/order_history", :locals=>{address: @address}
 

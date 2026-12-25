@@ -1,7 +1,7 @@
 # Flex Pass Offers
 
 !!! info "Who uses this?"
-    **Box Office Managers** configure flex pass offers to sell multi-ticket packages that patrons can redeem across multiple productions over time.
+    **Box Office Managers** configure flex pass offers to sell multi-ticket packages that patrons can redeem across multiple productions over time. **Theater Users** can view the offers restricted to one of their own theaters; see [What Theater Users See](#what-theater-users-see).
 
 **Navigation:** Admin > Offers > Flex Pass Offers
 
@@ -221,6 +221,12 @@ An offer can show several labels at once -- for example, a festival pass restric
 
 ![Flex pass offers list filtered to festival passes, showing theater-restriction and Max-per-production/performance labels together](../assets/images/screenshots/offers-flex-pass-caps-labels.png)
 
+### What Theater Users See
+
+A **Theater User** sees only offers whose redemption is restricted to one of their own theaters -- the offers labeled **Only [Theater]** for a theater they belong to. Offers valid at any theater (including festival passes with no theater) and **All but [Theater]** offers are not listed for them, and their detail pages do not open for them. The offers they do see are read-only: the list shows no **Edit**, **Destroy** or **Create Order** buttons, and tag suggestions and searches cover only those offers.
+
+Pass codes and pass holders are for Box Office and Administrator users. On an offer's detail page a Theater User sees the offer's terms, rules, payout and the **Sales & Usage** tiles, but not the **Outstanding passes** table. On order pages, the pass code of a flex pass payment is left blank for them, and the patron list and patron page do not show them who holds a pass. The one place a Theater User sees a code is the edit form of an order at their own theater that is still **New**, **Hold** or **Processing**, which shows the code that was entered on it.
+
 ---
 
 ## The Offer Detail Page
@@ -289,7 +295,7 @@ The **Outstanding passes** table lists the same passes the **Outstanding** tile 
 | **Uses remaining** | Tickets still available on the pass. |
 | **Status** | An **Unfulfilled** label when the purchase order has not yet been marked Fulfilled; blank once it has. |
 
-Use the search box to find a pass by code or patron name. Click a column heading to re-sort (Order, Uses remaining and Status cannot be sorted). The patron shown is the one on the purchase order; older passes with no order on record show a dash.
+The table is shown to Box Office and Administrator users only. Use the search box to find a pass by code or patron name. Click a column heading to re-sort (Order, Uses remaining and Status cannot be sorted). The patron shown is the one on the purchase order; older passes with no order on record show a dash.
 
 !!! tip "Fully used and cancelled passes"
     Passes with no tickets left, and cancelled (inactive) passes, are not outstanding and do not appear in the table. They are still counted under **Passes sold**.

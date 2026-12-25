@@ -1,7 +1,7 @@
 # System Options
 
 !!! info "Required Role"
-    **Administrators** can access all system options. **Box Office** staff can view system options and access Special Offers and Import Data.
+    **Administrators** can access all system options. **Box Office** staff can view system options and access Special Offers and Import Data. The System Options page is not available to **Theater Users**.
 
 **Navigation:** Options menu (main navigation)
 

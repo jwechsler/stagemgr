@@ -841,9 +841,17 @@ class Order < ApplicationRecord
     redirect_to
   end
 
+  # The orders the order lists show a user: every order for staff; for a
+  # theater user the ticket and donation orders of their theaters, the same
+  # orders they may open one at a time (see Ability). Pass and membership
+  # orders are for staff even when they carry a theater.
+  THEATER_USER_ORDER_TYPES = %w[TicketOrder DonationOrder].freeze
+
   def self.allowed_for(user)
     result = Order.all
-    result = result.where(orders: { theater_id: user.theater_ids }) if user.is_theater_user?
+    if user.is_theater_user?
+      result = result.where(orders: { theater_id: user.theater_ids, type: THEATER_USER_ORDER_TYPES })
+    end
     result
   end
 

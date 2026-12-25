@@ -152,8 +152,8 @@ class Admin::PerformancesController < Admin::ApplicationController
   private
 
   def find_production
-    @theater = Theater.find(params[:theater_id])
-    @production = @theater.productions.find(params[:production_id])
+    @theater = readable_theaters.find(params[:theater_id])
+    @production = @theater.productions.accessible_by(current_ability, :read).find(params[:production_id])
   end
 
   def find_performance

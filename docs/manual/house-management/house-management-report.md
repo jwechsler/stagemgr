@@ -97,7 +97,7 @@ The rule is driven by two server-level settings (see [System Options](../setup/s
 If `report_frequent_customer_at` is not configured, the frequent-attendee rule is disabled and patrons appear only for the traditional reasons listed above.
 
 !!! note "External ID tag is excluded"
-    The **External ID** patron tag is used internally to match imported orders from external systems. It does not influence inclusion on the report and is hidden from the **Patron Notes** column even when a patron is listed for other reasons.
+    The **External ID** patron tag holds the patron's id in a theater's own system -- one per theater -- and is used to match imported orders from external systems. It does not influence inclusion on the report and is hidden from the **Patron Notes** column even when a patron is listed for other reasons. The donor-system tags **LGL ID**, **LGL Review** and **LGL Lapsed** are left out in the same way.
 
 ---
 
@@ -130,7 +130,7 @@ The report pulls information from several areas of the system:
 | Data Source | What It Contributes |
 |-------------|-------------------|
 | Address record (VIP flag) | Identifies VIP patrons |
-| Patron tags | Donor levels, seating preferences, special designations (the internal **External ID** tag is excluded) |
+| Patron tags | Donor levels, seating preferences, special designations (the **External ID** tag and the donor-system **LGL** tags are excluded) |
 | Order notes | Special requests entered during ticket purchase |
 | Seat assignments | Reserved seating allocations for the performance |
 | Patron attending order history | Visit count (Processed + Fulfilled ticket orders) and the frequent-attendee determination |

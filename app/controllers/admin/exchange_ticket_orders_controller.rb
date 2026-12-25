@@ -2,6 +2,7 @@ class Admin::ExchangeTicketOrdersController < Admin::ApplicationController
   authorize_resource class: TicketOrder
   # Outside create's rescue so CanCan::AccessDenied reaches the rescue_from handler.
   before_action :authorize_refund, only: :create
+  before_action :find_original_order
   before_action :ensure_exchangeable
 
   include OrdersHelper
@@ -24,10 +25,9 @@ class Admin::ExchangeTicketOrdersController < Admin::ApplicationController
     end
   }
 
-  expose :order_production, -> { Production.find(order_production_id) }
+  expose :order_production, -> { readable_productions.find(order_production_id) }
 
   def new
-    @original_order = TicketOrder.find(params[:ticket_order_id])
     @original_order.status = Order::EXCHANGING
     @exchange_order = TicketOrder.new
     @exchange_order.create_exchange_service_fees(@original_order)
@@ -41,7 +41,6 @@ class Admin::ExchangeTicketOrdersController < Admin::ApplicationController
   end
 
   def create
-    @original_order = TicketOrder.find(params[:ticket_order_id])
     @exchange_order = build_exchange_order
     if refund_requested?
       @exchange_order.exchange_and_refund_from!(@original_order)
@@ -75,11 +74,18 @@ class Admin::ExchangeTicketOrdersController < Admin::ApplicationController
     @exchange_order.payment_type_id = @original_order.payment_type_id
   end
 
+  # The order being exchanged, checked against the user before anything is
+  # done with it or said about it.
+  def find_original_order
+    @original_order = TicketOrder.find(params[:ticket_order_id])
+    authorize!(:exchange, @original_order)
+  end
+
   # The show page hides Exchange for these orders; refuse a direct request
   # too, e.g. from a page left open while the order was refunded or exchanged.
   # The exchange itself re-checks under a row lock (lock_exchange_source!).
   def ensure_exchangeable
-    original = TicketOrder.find(params[:ticket_order_id])
+    original = @original_order
     message = if !original.sold_status?
                 "Order ##{original.id} is #{original.status} and can no longer be exchanged."
               elsif original.paid_with_pass_and_currency?

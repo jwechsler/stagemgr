@@ -1,11 +1,11 @@
 # Permissions Matrix
 
 !!! info "Reference"
-    Complete permissions reference organized by feature area. Permissions are cumulative -- each higher role includes all permissions of lower roles.
+    Complete permissions reference organized by feature area. Each user has exactly one role. An Administrator can do everything Box Office staff can; a Theater User works only with the records of their own theaters.
 
 ## Role Hierarchy
 
-Stagemgr has three staff roles, each building on the permissions of the role below it:
+Stagemgr has three roles:
 
 | Role | Description |
 |------|-------------|
@@ -13,8 +13,11 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | **Box Office** | Internal staff with full day-to-day operational access |
 | **Administrator** | Full system access including configuration and destructive operations |
 
-!!! note "Resident Company Users"
-    Theater Users who are marked as **resident company** members receive expanded email access permissions equivalent to Box Office staff. All other Theater User restrictions still apply.
+!!! note "Resident Status"
+    A Theater User has **resident status** when they are assigned to an **active** theater whose class is **Resident Company**, **Co-production** or **Default**. Resident status allows patron email addresses in the files they export and download. All other Theater User restrictions still apply.
+
+!!! note "Own Theaters Only"
+    Wherever this page says "own theaters", a Theater User who asks for a record of another theater is refused in the same way as for a record that does not exist.
 
 ## Theaters and Venues
 
@@ -42,13 +45,13 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | Duplicate productions | Yes | Yes | -- |
 | Delete productions | Yes | -- | -- |
 | Send sample email (confirmation and follow-up message fields) | Yes | Yes | -- |
-| Auto-complete production search | Yes | Yes | Yes |
+| Auto-complete production search | Yes | Yes | Own theaters only |
 
 ## Festivals
 
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
-| View festivals | Yes | Yes | Yes |
+| View festivals | Yes | Yes | Own theaters' member productions only |
 | Create/edit festivals | Yes | Yes | -- |
 | Assign productions to a festival | Yes | Yes | -- |
 | Delete festivals | Yes | -- | -- |
@@ -58,7 +61,8 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
-| View performances | Yes | Yes | Yes |
+| View performances | Yes | Yes | Own theaters only |
+| Seating quickview | Yes | Yes | Own theaters only |
 | Create performances | Yes | Yes | -- |
 | Edit performances | Yes | Yes | -- |
 | Duplicate performances | Yes | Yes | -- |
@@ -80,10 +84,11 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
-| View ticket orders | Yes | Yes | Yes (read only) |
-| Create ticket orders | Yes | Yes | Yes |
-| Edit/update ticket orders | Yes | Yes | -- |
-| Cancel orders | Yes | Yes | -- |
+| View ticket orders | Yes | Yes | Own theaters' productions only |
+| Visits column in the orders list | All theaters | All theaters | Visits at own theaters only |
+| Create ticket orders | Yes | Yes | Own productions and performances only |
+| Edit/update ticket orders | Yes | Yes | Own theaters' unfinished orders |
+| Cancel orders | Yes | Yes | Own theaters' held or processing orders in Season Seating status only |
 | Refund orders | Yes | Yes | -- |
 | Refund donation orders | Yes | -- | -- |
 | Delete orders | Yes | -- | -- |
@@ -91,15 +96,17 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | Add to order | Yes | Yes | -- |
 | Split orders | Yes | Yes | -- |
 | Convert to donation | Yes | Yes | -- |
-| Hold orders | Yes | Yes | -- |
+| Hold orders | Yes | Yes | Allowed payment types only |
 | Mark unclaimed | Yes | Yes | -- |
-| Resend confirmation | Yes | Yes | Yes |
+| Resend confirmation | Yes | Yes | Own theaters only |
 | Fulfill orders | Yes | Yes | -- |
+| Print or reprint tickets | Yes | Yes | -- |
 | Sell past performances | Yes | Yes | -- |
 | Order anytime | Yes | Yes | -- |
 | Process season seating orders | Yes | Yes | -- |
 | Prehold season seating | Yes | Yes | Yes |
-| Update order notes | Yes | Yes | Yes |
+| Update order notes | Yes | Yes | Own theaters only |
+| Set wheelchair use | Yes | Yes | Own theaters only |
 | Swipe card payment | Yes | Yes | -- |
 | Modify service items | Yes | Yes | -- |
 
@@ -107,36 +114,50 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
-| View donation orders | Yes | Yes | Yes (read only) |
+| View donation orders | Yes | Yes | Donations credited to own theaters (read only) |
 | Create/edit donation orders | Yes | Yes | -- |
 | Refund/delete donation orders | Yes | -- | -- |
 | View/create/edit flex pass orders | Yes | Yes | -- |
 | Cancel/fulfill flex pass orders | Yes | Yes | -- |
 | Delete flex pass orders | Yes | -- | -- |
-| View/manage flex pass offers | Yes | Yes | Own theaters only |
+| View flex pass offers | Yes | Yes | Offers restricted to "Only" one of own theaters |
+| Manage flex pass offers | Yes | Yes | -- |
+| View pass codes and pass holders | Yes | Yes | --* |
 | View/create membership orders | Yes | Yes | -- |
 | View/manage memberships list (Passes > Memberships) | Yes | Yes | -- |
 | Issue library pass memberships | Yes | Yes | -- |
 | Cancel/reactivate/fulfill memberships | Yes | Yes | -- |
 | Delete membership orders | Yes | -- | -- |
-| Edit membership offers | Yes | Yes | Own theaters only |
+| View membership offers | Yes | Yes | -- |
 | Manage membership offers (full) | Yes | -- | -- |
+
+*The edit form of an unfinished order (New, Hold or Processing) at a Theater User's own theater shows the pass code that was entered on it.
 
 ## Customers
 
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
-| View customers | Yes | Yes (all) | Own theater's customers |
-| Create/edit customers | Yes | Yes | Yes |
-| View email addresses | Yes | Yes | Opted-in only* |
-| Merge customer records | Yes | -- | -- |
-| Auto-complete customer search | Yes | Yes | Yes |
+| View customers | Yes | Yes (all) | Own theaters' patrons* |
+| Create customers (**New address**) | Yes | Yes | -- (created by placing an order) |
+| Edit customers | Yes | Yes | Own theaters' patrons |
+| Email addresses on screen | Yes | Yes | Own theaters' patrons |
+| Email addresses in exports and downloads | Yes | Yes | Resident status only** |
+| Merge customer records (**Merge Selected**, Merge customers page) | Yes | Yes | -- |
+| LGL re-link and re-sync after a merge started from the LGL Sync page | Yes | -- | -- |
+| Auto-complete customer search | Yes | Yes | Own theaters' patrons |
+| View, add, change and remove tags | Yes | Yes | Own theaters' tags only |
+| External ID tag | All theaters | All theaters | Own theaters only |
+| LGL ID, LGL Review and LGL Lapsed tags | Yes | Yes | -- |
+| Tag label suggestions | All | All | Labels in use at own theaters |
 | View member codes and Active Memberships | Yes | Yes | -- |
-| View donor tiers on customer page | Yes | Yes | -- |
-| View productions attended at all theaters | Yes | Yes | -- |
+| View Active Flex Passes and pass codes | Yes | Yes | -- |
+| View donor tiers on customer page | Yes | Yes | Default theater's users only |
+| View productions attended at all theaters | Yes | Yes | -- (own theaters' productions) |
 | LGL Sync page | Yes | -- | -- |
 
-*Resident company Theater Users can view all email addresses.
+*A Theater User's patrons are the people with a ticket or donation order at one of their theaters (any order status) or a tag belonging to one of their theaters. Buying a flex pass or membership does not make someone a theater's patron.
+
+**Without resident status, the Production Attendees export and the audience cohort exports still include the email addresses of patrons who opted in to the email list.
 
 ## Special Offers and Features
 
@@ -151,11 +172,14 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | Action | Administrator | Box Office | Theater User |
 |--------|:---:|:---:|:---:|
 | View reports page | Yes | Yes | Yes (limited) |
-| Box office reports | Yes | Yes | -- |
+| Generated reports list | Own files only | Own files only | Own files only |
+| Download a generated file | Own files only | Own files only | Own files only |
+| Box office reports (including TRGArts exports) | Yes | Yes | -- |
 | House management reports | Yes | Yes | -- |
 | Membership reports | Yes | Yes | -- |
 | Reconciliation reports | Yes | Yes | -- |
-| Show reports (TRG, donations, sales) | Yes | Yes | Yes |
+| Production Sales By Performance, Royalty Report, Production Attendees | Yes | Yes | Own productions only |
+| Donor export | Yes | Yes | Own theaters only |
 | Fulfill donations report | Yes | -- | -- |
 | Customer data mining | Yes | -- | -- |
 
@@ -173,6 +197,8 @@ Stagemgr has three staff roles, each building on the permissions of the role bel
 | Run advance sales analysis | Yes | -- | Yes (own theaters) |
 | Theater picker in advance sales | All theaters | -- | Own theaters only |
 | Expected on Upcoming House Counts | Yes | -- | Yes (own theaters) |
+| Export an audience cohort | Yes | -- | Yes (own theaters) |
+| Export a facility-wide cohort | Yes | -- | -- |
 
 ## Imports, System Configuration, and Payments
 

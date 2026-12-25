@@ -16,7 +16,7 @@ For a detailed breakdown of what each role can do, see [User Roles & Permissions
 The Administer Users page shows all user accounts in a searchable, paginated table with columns for:
 
 - **Email** -- The user's login email address
-- **Role** -- Administrator, Box Office, or Producer (Theater User)
+- **Role and theaters** -- An **Administrator** or **Box Office** label for staff, and a label for each theater the user is assigned to
 - **Status** -- Active or Inactive
 - **Last Login** -- When the user last logged in
 - **Actions** -- Edit and Destroy links
@@ -51,23 +51,25 @@ Set the user's password. Required when creating a new account. When editing an e
 
 Both fields must match.
 
+### Role
+
+A drop-down with the user's one role. Every user has exactly one.
+
+| Role choice | Role Assigned | Access Level |
+|-------------|--------------|-------------|
+| **Theater user** | Theater User (Producer) | Limited access, scoped to assigned theaters |
+| **Box office user** | Box Office | Day-to-day operations, all active theaters |
+| **Administrator** | Administrator | Full access to everything |
+
 ### Associated Theaters
 
-A multi-select list of all active theaters. Select one or more theaters to associate with this user.
+A multi-select list of all active theaters, shown only when the **Role** is **Theater user**. Select one or more theaters to associate with this user.
 
 !!! note "Theater Assignment and Roles"
-    Theater assignment primarily matters for **Theater Users** (Producers). Theater Users can only see data -- productions, orders, reports -- for their assigned theaters. **Administrators** and **Box Office** staff see all active theaters regardless of what's selected here, but assigning theaters is still good practice for organizational clarity.
+    Theater assignment applies to **Theater Users** (Producers) only. Theater Users can only see data -- productions, orders, patrons, reports -- for their assigned theaters, and a Theater User with no theaters sees no data. **Administrators** and **Box Office** staff work across all theaters, so the list is not shown for those roles.
 
-### Role Checkboxes
-
-| Checkbox | Role Assigned | Access Level |
-|----------|--------------|-------------|
-| **Is Administrator** checked | Administrator | Full access to everything |
-| **Is Box Office User** checked | Box Office | Day-to-day operations, all active theaters |
-| Neither checked | Theater User (Producer) | Limited access, scoped to assigned theaters |
-
-!!! warning
-    If both checkboxes are checked, the user gets Administrator access (the highest privilege wins). To make someone Box Office, check only "Is Box Office User" and leave "Is Administrator" unchecked.
+!!! note "Resident Status"
+    A Theater User assigned to an **active** theater whose class is **Resident Company**, **Co-production** or **Default** has resident status, which allows patron email addresses in the files they export. See [User Roles & Permissions](../getting-started/user-roles.md#resident-status).
 
 ## Editing a User
 
@@ -89,6 +91,7 @@ An account nobody signs in to for **12 months** is set to Inactive automatically
 
 ## Session Behavior
 
-- Login sessions time out after **6 hours** of inactivity
+- Every admin page requires signing in
+- Login sessions time out after **6 hours** of inactivity. The next page opened after that leads to the login page, and logging in returns to that page
 - The dashboard shows login count, last login date/IP, and current login date/IP
 - Users can change their own password via **My Account > Edit**

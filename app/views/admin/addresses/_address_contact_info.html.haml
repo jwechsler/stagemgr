@@ -17,7 +17,7 @@
           = "#{address.city}, #{address.state} #{address.zipcode}"
           %br
         - unless address.email.blank?
-          = mail_to address.email, can?(:view_email, Address) ? address.email : "[send e-mail]"
+          = mail_to address.email
           %br
         - unless address.phone.blank?
           = address.phone

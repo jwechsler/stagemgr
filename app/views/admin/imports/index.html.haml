@@ -18,7 +18,7 @@
           .small-3.cell
             =label_tag :datafile, 'From file', :class=>'left inline'
           .small-9.cell
-            = form.file_field :datafile, :label=>"From File", as: :file, direct_upload: true, input_html: { data: { direct_upload_url: rails_direct_uploads_url } }
+            = form.file_field :datafile, label: "From File", as: :file
 
         %br
         = submit_tag "Import Attendees", :class=>'button'
@@ -122,7 +122,7 @@
           .small-3.cell
             = label_tag :datafile, 'From file', :class=>'left inline'
           .small-9.cell
-            = form.file_field :datafile, :label=>"From file", as: :file, direct_upload: true, input_html: { data: { direct_upload_url: rails_direct_uploads_url } }
+            = form.file_field :datafile, label: "From file", as: :file
         = submit_tag "Import Flex Pass Orders", :class=>'button'
 
     = render '/file_stores/current_files', :file_stores=>@imports

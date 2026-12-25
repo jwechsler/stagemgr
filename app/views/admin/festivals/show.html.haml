@@ -43,7 +43,9 @@
 .grid-x.grid-padding-x
   .small-12.cell
     %h3 Member Productions
-    - if @festival.productions.any?
+    -# Staff see every member production; a theater user sees their own.
+    - members = @festival.productions.accessible_by(current_ability, :read)
+    - if members.any?
       %table
         %thead
           %tr
@@ -53,8 +55,7 @@
             %th.show-for-medium Status
             %th.show-for-medium Theater
         %tbody
-          - members = @festival.productions.order(Arel.sql('first_preview_at IS NULL, first_preview_at'))
-          - members.each do |production|
+          - members.order(Arel.sql('first_preview_at IS NULL, first_preview_at')).each do |production|
             %tr
               %td= link_to production.name, [:admin, production.theater, production]
               %td= DateRangeDisplay.format(production.first_preview_at, production.closing_at)
@@ -66,4 +67,4 @@
 
 .grid-x.grid-padding-x
   .small-12.cell
-    = link_to 'Edit', edit_admin_festival_path(@festival), class: 'button'
+    = link_to 'Edit', edit_admin_festival_path(@festival), class: 'button' if can?(:update, @festival)

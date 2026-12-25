@@ -43,6 +43,12 @@ All imports run as **background jobs**. When you upload a CSV file and submit th
 
 See [Background Jobs](../advanced/background-jobs.md) for more about how background processing works in Stagemgr.
 
+### Uploading the File
+
+The CSV file is sent together with the rest of the import form when you submit it. The web server limits the size of the whole form, file included -- 10 MB in the Nginx configuration shipped with Stagemgr (`client_max_body_size`). A larger upload is refused by the web server before it reaches Stagemgr; split the file into several smaller imports, or ask your administrator to raise the limit.
+
+The imports page lists the files **you** uploaded. An uploaded file can be downloaded again only by the user who uploaded it, signed in to Stagemgr.
+
 ### Result File
 
 Every import that supports per-row error reporting (Bulk Orders, Flex Pass Orders, Donor Levels, TRG Arts, Mailing List Signup Cards) produces a **result file** when it finishes. The result file mirrors your original upload row-for-row and adds a single `Error` column:
@@ -87,7 +93,7 @@ All import files must meet these requirements:
 | **Format** | Comma-separated values (CSV) |
 | **Headers** | First row must contain column headers matching the expected names for that import type |
 | **Encoding** | UTF-8 preferred. Character encoding issues are automatically handled where possible. |
-| **File size** | No hard limit, but very large files will take longer to process |
+| **File size** | Limited by the web server's upload limit (see [Uploading the File](#uploading-the-file)); very large files will take longer to process |
 
 ### Preparing Your CSV
 

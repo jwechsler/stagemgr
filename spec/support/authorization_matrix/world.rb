@@ -11,6 +11,7 @@
 #
 # Every theater has a production. Theaters A, B and the default theater also
 # have a performance, a ticket order and a donation order credited to them.
+# producer_own and box_office each have a stored file (a finished report).
 module AuthorizationMatrix
   class World
     THEATERS = {
@@ -84,6 +85,7 @@ module AuthorizationMatrix
       build_offers
       build_patrons
       build_users
+      build_stored_files
     end
 
     def build_theaters(default_first)
@@ -129,6 +131,16 @@ module AuthorizationMatrix
       @records[:patron_pass_holder] = patron('Passholder')
       @records[:flex_pass_order] =
         FactoryBot.create(:flex_pass_order, flex_pass_offer: offer_house, address: patron_pass_holder)
+      build_pass_order_with_theater
+    end
+
+    # A pass order that carries theater A's id, as some older pass orders do.
+    # Buying a pass does not make its buyer a patron of that theater.
+    def build_pass_order_with_theater
+      @records[:patron_pass_order_a] = patron('PassAtA')
+      @records[:flex_pass_order_a] =
+        FactoryBot.create(:flex_pass_order, flex_pass_offer: offer_only_a, address: patron_pass_order_a)
+      flex_pass_order_a.update_column(:theater_id, theater_a.id)
     end
 
     def build_patrons
@@ -145,6 +157,15 @@ module AuthorizationMatrix
       end
       @records[:box_office] = FactoryBot.create(:user, :box_office)
       @records[:administrator] = FactoryBot.create(:admin_user)
+    end
+
+    def build_stored_files
+      %i[producer_own box_office].each do |persona|
+        file = FileStore.create!(user: self[persona], worker: FileStore::REPORT, notes: 'Matrix report')
+        file.datafile.attach(io: StringIO.new("name\nMatrix\n"), filename: "matrix-#{persona}.csv",
+                             content_type: 'text/csv')
+        @records[:"stored_file_#{persona}"] = file
+      end
     end
 
     def offer(name, **attributes)

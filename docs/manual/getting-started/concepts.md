@@ -26,7 +26,7 @@ Each theater has a **theater class** that defines its relationship to the venue:
 | **Visiting Company** | A company using the venue for a limited engagement |
 | **Guest Artist** | An individual artist or small group using the venue |
 
-Theater class affects permissions -- for example, staff assigned to a Visiting Company theater only see data related to their own productions.
+Theater Users see only data related to their own theaters, whatever the class. Theater class affects what they can export -- for example, a Theater User assigned to an active Resident Company, Co-production or Default theater receives patron email addresses in the files they export, while one assigned only to a Visiting Company or Guest Artist theater does not. See [User Roles & Permissions](user-roles.md#resident-status).
 
 ### Production
 
@@ -180,10 +180,12 @@ In Stagemgr, a patron's contact information is stored in an **address** record. 
 
 - Name, email, phone, and mailing address
 - Order history across all theaters and productions
-- Custom **tags** for segmentation and tracking (e.g., donor level, VIP status, external system IDs)
+- Custom **tags** for segmentation and tracking (e.g., donor level, VIP status, external system IDs). A tag can belong to a theater
 - Email marketing opt-in status
 
-Address records are shared across all theaters in the system. When a patron buys tickets from different theaters, their orders are linked through a single address record.
+Address records are shared across all theaters in the system. When a patron buys tickets from different theaters, their orders are linked through a single address record. Administrators and Box Office staff see every patron. A Theater User sees a patron only when the patron has a ticket or donation order at one of their theaters or a tag belonging to one of their theaters, and then sees only their own theaters' orders and tags on that record.
+
+Each theater can keep its own **External ID** tag on a patron -- the patron's id in that theater's own system. Files a Theater User exports carry the External ID of the theater whose production (or donations) is being exported.
 
 ## Service Items and Fees
 

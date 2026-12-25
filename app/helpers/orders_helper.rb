@@ -9,6 +9,9 @@ module OrdersHelper
   # Payment and validation errors whose text the patron must read to finish checkout.
   PATRON_FACING_ERRORS = [InvalidCreditCard, CannotProcessPayment, ActiveRecord::RecordInvalid, Stripe::CardError].freeze
 
+  # The button labels that fulfill an order, in lower case.
+  FULFILL_BUTTON_LABELS = ['fulfill', 'print tickets'].freeze
+
   def convert_button_label_to_state(button_label)
     case button_label.downcase
     when 'checkout', 'review order', 'assign seats'
@@ -17,7 +20,7 @@ module OrdersHelper
       Order::PROCESSED
     when 'hold'
       Order::HOLD
-    when 'fulfill', 'print tickets'
+    when *FULFILL_BUTTON_LABELS
       Order::FULFILLED
     when 'update note'
     else

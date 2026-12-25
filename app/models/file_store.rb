@@ -12,6 +12,44 @@ class FileStore < ApplicationRecord
       "TRGArts List Import", "Mailing Card Format", "Seatmap Geometry", "External Contact Format", "Bulk Order Format",
 "Donation Levels Import Format")
 
+  # How far a derived image (a resized variant, a preview) is followed back to
+  # the file it was made from.
+  DERIVED_BLOB_DEPTH = 3
+
+  # The file goes with its record: its data is removed from storage as the
+  # record is destroyed, not by a later job.
+  before_destroy :remember_stored_blob, prepend: true
+  after_destroy_commit :remove_stored_blob
+
+  # Whether the blob is a stored file's data, or an image derived from one.
+  # A blob that is also attached elsewhere still counts, and so does a blob
+  # that is attached to nothing: a public image always belongs to a record.
+  def self.holds_blob?(blob, depth = 0)
+    return false if blob.nil?
+
+    attached_to = ActiveStorage::Attachment.where(blob_id: blob.id).pluck(:record_type, :record_id)
+    return true if attached_to.empty?
+    return true if attached_to.any? { |type, _id| type == polymorphic_name }
+    return false if depth >= DERIVED_BLOB_DEPTH
+
+    attached_to.any? do |type, id|
+      source = case type
+               when 'ActiveStorage::VariantRecord' then ActiveStorage::VariantRecord.find_by(id: id)&.blob
+               when 'ActiveStorage::Blob' then ActiveStorage::Blob.find_by(id: id)
+               end
+      holds_blob?(source, depth + 1)
+    end
+  end
+
+  # The same question for a storage key. Variants made without a record of
+  # their own are stored under variants/<key of the original>/.
+  def self.holds_blob_key?(key)
+    original_key = key.to_s[%r{\Avariants/([^/]+)/}, 1]
+    blob = ActiveStorage::Blob.find_by(key: key.to_s)
+    blob ||= ActiveStorage::Blob.find_by(key: original_key) if original_key
+    holds_blob?(blob)
+  end
+
   def is_trg_list_format?
     true
   end
@@ -30,5 +68,25 @@ class FileStore < ApplicationRecord
 
   def file_size
     datafile.byte_size
+  end
+
+  private
+
+  def remember_stored_blob
+    @stored_blob = datafile.blob
+  end
+
+  # Images derived from the file go first, then the file itself. The data
+  # leaves storage even if the blob record has to stay.
+  def remove_stored_blob
+    blob = @stored_blob
+    return if blob.nil?
+
+    derived = blob.variant_records.filter_map { |variant| variant.image.blob }
+    derived << blob.preview_image.blob if blob.preview_image.attached?
+    [blob, *derived].each do |stored|
+      stored.purge
+      stored.delete
+    end
   end
 end

@@ -11,6 +11,11 @@ AuthorizationMatrix.requests 'admin/flex_pass_offers' do
       params: { tag: 'matrix' }, anonymous: :login, producers: :ok, staff: :ok
   row :autocomplete_tag, :get, '/admin/flex_pass_offers/autocomplete_tag',
       params: { term: 'm' }, anonymous: :login, producers: :ok, staff: :ok
+  row :show, :get, offer.call(:offer_only_a),
+      variant: 'offer for theater A only', anonymous: :login, producer_own: :ok, producer_other: :denied, staff: :ok
+  row :show, :get, offer.call(:offer_house), variant: 'house offer', **staff_only
+  # The offer's outstanding passes: pass codes and pass holders.
+  row :show, :get, offer.call(:offer_only_a, '.json'), variant: 'offer for theater A only, json', **staff_only
   row :new, :get, '/admin/flex_pass_offers/new', **staff_only
   row :create, :post, '/admin/flex_pass_offers', params: body, unchanged: state, **staff_only
   row :edit, :get, offer.call(:offer_only_a, '/edit'), **staff_only
@@ -20,6 +25,8 @@ AuthorizationMatrix.requests 'admin/flex_pass_offers' do
       params: selection, unchanged: state, **admin_only
   row :deactivate_selected, :post, '/admin/flex_pass_offers/deactivate_selected',
       params: selection, unchanged: state, **admin_only
+
+  missing_id :show, "/admin/flex_pass_offers/#{missing}", variant: 'house offer'
 end
 
 AuthorizationMatrix.requests 'admin/membership_offers' do
@@ -39,8 +46,4 @@ AuthorizationMatrix.requests 'admin/memberships' do
   resource_rows '/admin/memberships', record: membership, key: :membership, attributes: { status: 'Active' },
                                       cells: staff_only
   row :id_card, :get, ->(w) { "/admin/memberships/#{membership.call(w).id}/id_card" }, **staff_only
-end
-
-AuthorizationMatrix.requests 'admin/auto_complete' do
-  row :index, :get, '/admin/auto_complete', anonymous: :login, producers: :not_found, staff: :not_found
 end

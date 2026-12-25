@@ -3,6 +3,10 @@ AuthorizationMatrix.requests 'admin/donation_orders' do
   state = ->(key) { ->(w) { DonationOrder.find(w[key].id).attributes.except('updated_at') } }
 
   row :index, :get, '/admin/donation_orders', anonymous: :login, producers: :ok, staff: :ok
+  row :show, :get, order.call(:donation_order_a),
+      variant: 'order A', anonymous: :login, producer_own: :ok, producer_other: :denied, staff: :ok
+  row :show, :get, order.call(:donation_order_b),
+      variant: 'order B', anonymous: :login, producer_own: :denied, producer_other: :ok, staff: :ok
   row :new, :get, '/admin/donation_orders/new', anonymous: :login, producers: :denied
   row :create, :post, '/admin/donation_orders',
       params: { donation_order: { campaign: 'Matrix' } }, anonymous: :login, producers: :denied
@@ -18,6 +22,8 @@ AuthorizationMatrix.requests 'admin/donation_orders' do
       params: ->(w) { { ids: [w.donation_order_a.id] } }, unchanged: state.call(:donation_order_a), **staff_only
 
   missing_id :edit, "/admin/donation_orders/#{missing}/edit"
+  missing_id :show, "/admin/donation_orders/#{missing}", variant: 'order A', personas: %i[producer_other]
+  missing_id :show, "/admin/donation_orders/#{missing}", variant: 'order B', personas: %i[producer_own]
 end
 
 AuthorizationMatrix.requests 'admin/flex_pass_orders' do

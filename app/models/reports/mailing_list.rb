@@ -5,10 +5,12 @@ class MailingList < Report
   TRG_IMPORT_HEADERS = %i[Segment Season Title FirstName LastName FullName CompanyName Email Address1 Address2
                           Address3 City State Zip HomePhone BusinessPhone ClientPatronID StagemgrPatronID]
 
-  # theater_ids drives the per-theater :ClientPatronID lookup for TRG
-  # exports: `address.external_id(theater_ids)` returns the patron's id in
-  # the external system tagged against any of these theaters. Defaults to
-  # [] so callers that haven't been updated still emit blank ClientPatronID.
+  # :ClientPatronID is the patron's External ID, the id a theater keeps for
+  # them in its own system. In a theater user's file (see
+  # Report#external_id_theater_ids): for a row about a production or a
+  # theater, that theater's External ID; for any other row, the one tagged
+  # against any of theater_ids, the reporting user's theaters. In a file for
+  # box office staff or an administrator it is the stagemgr patron id.
   # :StagemgrPatronID is always populated with address.id.
   attr_reader :theater_ids
 
@@ -53,12 +55,17 @@ class MailingList < Report
     end
   end
 
-  # Instance wrapper that threads the report's theater_ids context into the
+  # Instance wrapper that threads the report's External ID context into the
   # class-level builder. Prefer this form from inside MailingList subclasses
   # so :ClientPatronID is consistently populated from the right theater
-  # scope.
-  def mailing_hash_from_buyer(address, allow_email_export = false)
-    MailingList.mailing_hash_from_buyer(address, allow_email_export, theater_ids)
+  # scope: row_theater_id is the theater of the production or theater the
+  # row is about, when it has one.
+  def mailing_hash_from_buyer(address, allow_email_export = false, row_theater_id = nil)
+    hash = MailingList.mailing_hash_from_buyer(address, allow_email_export,
+                                               external_id_theater_ids(row_theater_id || theater_ids))
+    # Staff files identify the patron by the stagemgr id in both id columns.
+    hash[:ClientPatronID] = address.id if reported_by_staff?
+    hash
   end
 
   def self.mailing_hash_from_buyer(address, allow_email_export = false, theater_ids = [])
@@ -91,7 +98,7 @@ class MailingList < Report
     return if @processed_addresses[production.id].include?(address.id)
 
     season_tag = production.season.to_i
-    hash = mailing_hash_from_buyer(address, allow_email_export)
+    hash = mailing_hash_from_buyer(address, allow_email_export, production.theater_id)
     if !hash[:Email].nil? && !(allow_email_export || members_by_email.key?(hash[:Email].downcase))
       hash[:Email] = nil
     end
