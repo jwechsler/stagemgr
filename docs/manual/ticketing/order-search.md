@@ -11,6 +11,9 @@
 
 The orders list page displays all orders in a searchable, sortable data table. You can filter by status, search across multiple fields, and navigate through results to find any order in the system.
 
+!!! note "Theater Users"
+    A **Theater User** sees and opens only ticket orders for their own theaters' productions and donation orders credited to one of their theaters. Flex pass and membership orders are not shown to them. Another theater's order is refused in the same way as an order number that does not exist: *You are not authorized to access this page.*
+
 ## Accessing the Orders List
 
 From the main navigation menu:
@@ -87,7 +90,7 @@ The ticket orders table typically displays:
 | **Name** | Patron's name from the address record |
 | **Seats** | Seat locations (reserved seating) |
 | **Status** | Current order status |
-| **Visits** | Number of the patron's current (attending) ticket orders |
+| **Visits** | Number of the patron's current (attending) ticket orders. For a Theater User, only orders at their own theaters are counted. |
 | **Total** | Amount paid |
 | **Description** | What the order is for, followed by the date it was placed -- for example *Muses on 09/20 14:30 (2 COMP), placed 09/19* |
 
@@ -136,7 +139,7 @@ For will-call scenarios:
 Click on any order row or the order ID to open the full order detail page. From the detail page you can:
 
 - View all order information (patron, tickets, payment, notes)
-- Perform actions (fulfill, exchange, refund, split, cancel)
+- Perform actions (fulfill, exchange, refund, split, cancel) -- Box Office and Administrator users. A Theater User can update the order's notes, resend the confirmation and set wheelchair use on an order for their own theater, but cannot exchange, refund, fulfill or print it. The only order a Theater User can cancel is one that is still on hold or being processed for a production in **Season Seating** status, with **Cancel Order** on the order's edit form.
 - View order history and audit trail
 - Access related orders (exchange source, split source)
 
