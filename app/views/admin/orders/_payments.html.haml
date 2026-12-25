@@ -20,7 +20,9 @@
             %td{:width=>"10%",:align=>"right"}
               =h to_currency(payment.amount)
             %td{:width=>"10%",:align=>"right"}
-              = h payment.payment_info
+              -# A pass code is shown to users who may view passes.
+              - if !p.is_a?(FlexPassPayment) || can?(:view_passes, FlexPassOffer)
+                = h payment.payment_info
             %td{:width=>"15%",:align=>"center"}
               = h payment.confirmation_code
             %td{:width=>"25%",:align=>"left"}

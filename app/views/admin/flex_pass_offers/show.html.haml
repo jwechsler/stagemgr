@@ -30,7 +30,8 @@
         = render 'payout', offer: offer
 
 = render 'usage_summary', offer: offer, usage: @usage
-= render 'passes', offer: offer
+- if can?(:view_passes, @flex_pass_offer)
+  = render 'passes', offer: offer
 
 .grid-x.grid-padding-x
   .small-12.cell

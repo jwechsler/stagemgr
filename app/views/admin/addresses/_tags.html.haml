@@ -1,8 +1,10 @@
 
 .grid-x
   .small-12.cell
-    - unless f.object.address_tags.empty?
-      = f.simple_fields_for :address_tags do |tag|
+    -# The tags the user may edit; the others stay on the patron untouched.
+    - editable_tags = current_user.allowed_tags(f.object.address_tags)
+    - unless editable_tags.empty?
+      = f.simple_fields_for :address_tags, editable_tags do |tag|
         %div.grid-x
           %div.small-3.cell= tag.label :tag_label, 'Tag'
           %div.small-3.cell= tag.label :theater, 'Visibility'

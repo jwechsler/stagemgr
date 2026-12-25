@@ -65,8 +65,8 @@ RSpec.describe ExceptionUserContext do
 
     it 'names the theaters a producer is scoped to' do
       user = FactoryBot.create(:user)
-      user.theaters << FactoryBot.create(:theater, name: 'Zed Theater')
-      user.theaters << FactoryBot.create(:theater, name: 'Apex Theater')
+      user.theaters << FactoryBot.create(:theater, name: 'Zed Theater', theater_class: Theater::VISITING)
+      user.theaters << FactoryBot.create(:theater, name: 'Apex Theater', theater_class: Theater::VISITING)
 
       context = described_class.from_env(env_for(session_for(user)))
 

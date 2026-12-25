@@ -1,5 +1,15 @@
 # Ability matrix rows. See spec/models/ability_matrix_spec.rb.
 AuthorizationMatrix.ability 'Productions and performances' do
+  check :read, :production_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :read, :production_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :read, :production_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :read, :production_copro, allow: %i[producer_copro staff], deny: %i[anonymous producer_own producer_other producer_default producer_resident_own producer_multi]
+  check :read, :performance_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :read, :performance_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :read, :performance_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
+  check :seating_quickview, :performance_a, allow: %i[producer_own producer_resident_own producer_multi staff], deny: %i[anonymous producer_other producer_default producer_copro]
+  check :seating_quickview, :performance_b, allow: %i[producer_other staff], deny: %i[anonymous producer_own producer_default producer_resident_own producer_multi producer_copro]
+  check :seating_quickview, :performance_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
   check :update, :production_a, allow: %i[staff], deny: %i[anonymous producers]
   check :duplicate, :production_a, allow: %i[staff], deny: %i[anonymous producers]
   check :send_sample_confirmation, :production_a, allow: %i[staff], deny: %i[anonymous producers]

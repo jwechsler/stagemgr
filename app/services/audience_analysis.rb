@@ -35,6 +35,35 @@ class AudienceAnalysis
 
   EVER_FLOOR = Date.new(1900, 1, 1).freeze
 
+  # The cohort segments cohort_for can build. Segments by window need one of
+  # WINDOWS; the others take none. Facility segments count attendance at every
+  # theater in the building.
+  SEGMENTS_WITHOUT_WINDOW = %w[cohort returning_any].freeze
+  FACILITY_SEGMENTS = %w[first_time_vs_building returning_vs_building three_plus_in_building].freeze
+  SEGMENTS_BY_WINDOW = (%w[first_time_vs_comparison returning_vs_comparison dedicated_customers
+                           two_plus_in_comparison] + FACILITY_SEGMENTS).freeze
+  PREVIOUS_PRODUCTION_SEGMENT = /\Aprevious_production:(\d+)\z/
+
+  # The production id named by a "previous_production:<id>" segment key, nil
+  # for any other key.
+  def self.previous_production_id(segment_key)
+    match = PREVIOUS_PRODUCTION_SEGMENT.match(segment_key.to_s)
+    match && match[1].to_i
+  end
+
+  def self.facility_segment?(segment_key)
+    FACILITY_SEGMENTS.include?(segment_key.to_s)
+  end
+
+  # Whether segment_key and window_label together name a cohort.
+  def self.known_segment?(segment_key, window_label)
+    key = segment_key.to_s
+    return WINDOWS.key?(window_label) if SEGMENTS_BY_WINDOW.include?(key)
+    return false unless SEGMENTS_WITHOUT_WINDOW.include?(key) || previous_production_id(key)
+
+    window_label.nil? || WINDOWS.key?(window_label)
+  end
+
   attr_reader :target_production, :comparison_theaters
 
   def initialize(target_production, comparison_theaters)

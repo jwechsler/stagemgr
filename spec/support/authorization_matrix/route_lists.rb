@@ -49,9 +49,6 @@ module AuthorizationMatrix
   # Public controller methods no route reaches. Most are helpers the order
   # controllers share.
   DEFINED_WITHOUT_ROUTE = {
-    'admin/addresses' => %w[
-      get_autocomplete_items get_autocomplete_order get_prefix
-    ],
     'admin/auto_complete' => %w[
       any_production_code
     ],

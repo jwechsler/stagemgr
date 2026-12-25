@@ -38,6 +38,8 @@ end
 AuthorizationMatrix.requests 'admin/service_item_templates' do
   template = ->(_w) { FactoryBot.create(:service_item_template) }
   resource_rows '/admin/service_item_templates', record: template, key: :service_item_template,
+                                                 only: %i[index show], cells: staff_only
+  resource_rows '/admin/service_item_templates', record: template, key: :service_item_template,
                                                  attributes: { name: 'Matrix Fee' }, only: %i[new create edit update],
                                                  cells: staff_only,
                                                  overrides: { update: { anonymous: :login, producers: :denied } }

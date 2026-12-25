@@ -319,26 +319,38 @@ RSpec.describe 'Public order access', type: :request do
       end
     end
 
-    # Ability has an unconditional `can :read, [TicketOrder, DonationOrder]`
-    # for every logged-in user. These two record today's behaviour, not a goal:
-    # they change when Ability scopes order reads by theater (Release 1).
+    # A theater user reads the ticket orders of their own theaters and no
+    # others; a donation with no theater credited belongs to none of them.
     [TicketOrder, DonationOrder].each do |kind|
-      it "currently lets a Producer open another theater's #{kind.model_name.human.downcase}, " \
-         'because Ability does not scope that read by theater' do
+      it "refuses a Producer another theater's #{kind.model_name.human.downcase}" do
         order = in_progress(someone_elses(kind))
         expect(producer.theater_ids).not_to include(production.theater_id)
-        expect(Ability.new(producer).can?(:read, order)).to be(true)
+        expect(Ability.new(producer).can?(:read, order)).to be(false)
         log_in(producer)
         get "/#{kind.model_name.plural}/#{order.id}/edit"
 
-        expect(response).to have_http_status(:ok)
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include('Pat Buyer')
       end
     end
 
+    it "lets a Producer open a ticket order for their own theater's production" do
+      order = in_progress(someone_elses(TicketOrder))
+      own_producer = FactoryBot.create(:user, theaters: [production.theater])
+      expect(Ability.new(own_producer).can?(:read, order)).to be(true)
+      log_in(own_producer)
+      get "/ticket_orders/#{order.id}/edit"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Pat Buyer')
+    end
+
     # The write half of the staff exception: opening an order takes :read, but
-    # changing one must take :update, which Ability gives no Producer here.
+    # changing one must take :update, which Ability gives no Producer on a
+    # donation, including one credited to their own theater.
     it 'does not let a Producer who may only read a donation order rewrite it' do
       order = in_progress(someone_elses(DonationOrder))
+      order.update_columns(theater_id: other_theater.id)
       ability = Ability.new(producer)
       expect([ability.can?(:read, order), ability.can?(:update, order)]).to eq([true, false])
       log_in(producer)

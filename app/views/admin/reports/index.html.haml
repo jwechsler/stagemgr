@@ -132,7 +132,8 @@
         Donor export
       %span.help_text
         Download donors contact information by date given for import into external systems.
-        %strong Warning: confidential email records included.
+        - if can?(:view_email, Address)
+          %strong Warning: confidential email records included.
     .small-8.cell
       = form_tag(donation_dump_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x
