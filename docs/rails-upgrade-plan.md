@@ -1,6 +1,19 @@
 # Rails Upgrade: Recommendation, Risk Assessment and Plan
 
-*Prepared 2026-09-28 against `master` at Rails 6.1.7.10 / Ruby 3.2.2.*
+*Prepared 2026-09-28 against `master` at Rails 6.1.7.10 / Ruby 3.2.2.
+Status updated 2026-12-25: production runs Rails 7.2.3.2 on Ruby 3.3.12.*
+
+**Status at 2026-12-25.** Releases 1 and 2 below are done and deployed, and two
+of the nine defaults flips that follow Release 2 have shipped. What
+remains to reach Rails 8.1 and Ruby 3.4: defaults flips 3 to 9 and the
+`has_many_inversing` flip, the 8.0 and 8.1 version steps, their defaults, and
+the Ruby 3.4 window. That work now ships through the regular release batches
+(`release/YYYY-MM<letter>`, see
+[Branches and Releases](manual/developer/releases.md)), in the same stream as
+a set of application changes planned for early 2027. The order of
+that stream is in §4, "Release batches, early 2027". Sections 1 to 3
+keep the audit as it was written; statements that have since changed are marked
+with a date.
 
 ## 1. Recommendation
 
@@ -24,6 +37,9 @@ Rails 7.2 — the natural "Rails 7" stopping point — went out of security supp
 last month, so a "Rails 7" upgrade would land on an unpatched framework. Rails
 8.1 is the only target that buys meaningful runway, and the incremental cost of
 7.2 → 8.1 is small for this codebase (about two days; see §4).
+
+(2026-12-25: 8.0 left security support in November 2026; 8.1 remains the
+target.)
 
 Ruby 3.2 also reached end-of-life in March 2026, and the newest releases of
 several gems already require Ruby ≥ 3.3. Go to **3.3 early** (it runs today's
@@ -55,9 +71,11 @@ change and each Ruby bump), with small follow-up deploys that flip framework def
 
 ## 2. Current state (audit summary)
 
-**Stack:** Rails 6.1.7.10, Ruby 3.3.12 (since 1c; production still on 3.2 until
-that release deploys), `config.load_defaults 6.1` (since 1d, with
-`has_many_inversing`, SameSite and urlsafe CSRF held explicitly), MySQL 8 (utf8mb4_0900),
+**Stack (2026-12-25):** Rails 7.2.3.2 (`Gemfile.lock:402`; 6.1.7.10 at the
+audit), Ruby 3.3.12 in production since the 2026-11e release,
+`config.load_defaults 6.1` (`config/application.rb:28`, with `has_many_inversing`
+held at `:43` and the 7.x defaults being flipped file by file, see Release 2's
+defaults flips), MySQL 8 (utf8mb4_0900),
 Redis via Resque 2.6, Sprockets 4 + jsbundling-rails (esbuild, since 1c), Passenger
 under Nginx on a Linux host (an x86_64 cloud VM, 4 vCPU / 8 GB; Ruby via rbenv,
 system Node 22 and yarn 1), deployed by `bin/deploy` (git pull → bundle → yarn →
@@ -67,12 +85,13 @@ migrate → doctor → precompile → restart).
 
 | Gem | Locked | Problem | Fix |
 |---|---|---|---|
-| authlogic | 6.5.0 (was 6.4.3) | 6.5.x allows AR `< 8.1`; 6.6.0 needs Rails >= 7.2 | 6.5.0 done in 1d; 6.6.x at Release 2 (2c) |
-| exception_notification | 4.5.0 | actionmailer `< 8` | 4.6.0 now, 5.0.x on 7.1+ |
-| cucumber-rails | 2.5.1 (pinned) | railties `< 8` | 3.1.1, later 4.1.0 |
-| rspec-rails | 5.1.2 (pinned `< 6`) | supports ≤ 7.0 | 6.1 → 7.1 → 8.0 per hop |
-| resque-web | 0.0.12 (2017) | pulls twitter-bootstrap-rails `< 8`, sassc-rails, less | **Remove — unused.** The `/admin/resque` dashboard is `Resque::Server` from the resque gem itself (`config/routes.rb:37`) |
-| sqlite3 | 1.6.9 (pinned) | Rails 8 needs ≥ 2.1 | **Remove — unused** (every env is mysql2); also ends the lockfile platform churn |
+| authlogic | 6.6.0 (was 6.4.3, then 6.5.0) | 6.5.x allows AR `< 8.1`; 6.6.0 needs Rails >= 7.2 | 6.5.0 done in 1d; 6.6.0 done in 2c. 6.6.0 allows Active Record `< 8.2`, so it covers 8.1 |
+| exception_notification | 5.0.1 (was 4.5.0) | actionmailer `< 8` | 4.6.0 in 1b, 5.0.1 in 2b (allows `< 9`) |
+| cucumber-rails | 3.1.1 (was 2.5.1, pinned) | railties `< 8` | 3.1.1 done in 1b; it allows railties `< 9`, so 4.x is optional at 8.x |
+| rspec-rails | 7.1.1 (was 5.1.2, pinned `< 6`) | supports ≤ 7.0 | 6.1 → 7.1 → 8.0 per hop; 8.0 remains, at 3a |
+| connection_pool | 2.5.5 (pinned `~> 2.5`, `Gemfile:9`) | version 3 breaks Rails 7.x `RedisCacheStore` at boot | Review the pin at 3a, with the rate-limit specs in place (see the batch section in §4) |
+| resque-web | removed in 1b (was 0.0.12, 2017) | pulls twitter-bootstrap-rails `< 8`, sassc-rails, less | **Remove — unused.** The `/admin/resque` dashboard is `Resque::Server` from the resque gem itself (`config/routes.rb:37`) |
+| sqlite3 | removed in 1b (was 1.6.9, pinned) | Rails 8 needs ≥ 2.1 | **Remove — unused** (every env is mysql2); also ends the lockfile platform churn |
 | webpacker | removed (was 5.4.4) | retired upstream; webpack 4 needed `--openssl-legacy-provider` on Node 22 | Replaced with jsbundling-rails (esbuild) in 1c |
 
 **Unused, delete:** activerecord-session_store (sessions are `:cookie_store`),
@@ -86,7 +105,8 @@ map_by_method, single_test, rbx-require-relative. Also `config/spring.rb`,
 **Bump opportunistically:** draper 4.0.6, simple_form 5.4, responders 3.2,
 activeresource 6.2 (tktprint models), activestorage-validator 0.7/0.8,
 resque 2.7 + resque-scheduler 4.11 + resque-retry 1.9, mysql2 0.5.7, chartkick
-5.2, jquery-ui-rails 8, loosen the `nio4r`/`ffi` pins.
+5.2, jquery-ui-rails 8, loosen the `nio4r`/`ffi` pins. Also image_processing
+1.13.0 → 2 (`Gemfile.lock:277`), as its own small PR with or just after 8.1.
 
 **Keep but watch (unmaintained, no Rails upper bound):**
 rails-jquery-autocomplete, cocoon, ajax-datatables-rails, decent_exposure (3 controllers),
@@ -145,20 +165,20 @@ Likelihood/impact are for this codebase specifically.
 |---|---|---|---|---|
 | R0 | **Not upgrading.** Rails 6.1 has had no security patches since Oct 2024, on a system that takes card payments and stores patron PII. Ruby 3.2 is also out of support. Each month widens the gap and more gems drop 6.1. | Certain (ongoing) | High | This plan. |
 | R1 | **Silent date/time format regressions** (`to_s(:fmt)`, `Time` default format) in tickets, confirmations, reports and exports. No exception, just wrong output. | High if unmitigated | High (customer-facing) | Sweep all 43 calls to `to_formatted_s` *before* 7.1; set `config.active_support.deprecation = :raise` in test; add spec assertions on rendered dates in mailer/ticket views; grep implicit time interpolation in views. |
-| R2 | **Mass logout / session loss** when flipping the 7.0 cookie digest default. | High if unmitigated | Medium (staff mid-order, patrons mid-checkout lose carts) | Add SHA1→SHA256 cookie rotator in the same deploy; flip in a quiet window; remove the rotator one release later. |
-| R3 | **Authentication breakage** from the authlogic bump (staff box office and patron logins). | Medium | High | Bump authlogic in an isolated PR; run the session/login specs and cucumber login features; manual check of staff login, patron login, password reset. |
+| R2 | **Mass logout / session loss** when flipping the 7.0 cookie digest default. | High if unmitigated | Medium (staff mid-order, patrons mid-checkout lose carts) | Add SHA1→SHA256 cookie rotator in the same deploy; flip in a quiet window; remove the rotator a few batches later (§4). |
+| R3 | **Authentication breakage** from the authlogic bump (administrator, box office and theater-user logins; there are no patron accounts). | Medium | High | Bump authlogic in an isolated PR; run the session/login specs and cucumber login features; manual check of login for each user role and of password reset. The same isolation applies to the sign-in changes in the 2027 batches (§4). |
 | R4 | **Payment path regressions** (Stripe PaymentIntents via ActiveMerchant, stripe_event webhooks, refunds/exchanges). No Rails dependency in the gateway gems, but controllers/callbacks around them change. | Low | Very high | Keep stripe/activemerchant versions fixed during the upgrade; per-hop manual checklist in Stripe test mode: card purchase, 3DS, refund, exchange with differential, webhook receipt. |
 | R5 | **Asset build fails on the production box.** The first esbuild build (webpacker→esbuild swap) and the native gem rebuild under a new Ruby both happen on the box for the first time at deploy. CI never runs those on the production host. (sass-embedded is not a host risk: `Gemfile.lock` already carries its `x86_64-linux-gnu` platform gem.) | Low–Medium | High (deploy aborts; site stays on old code if deploy is ordered right) | `assets:precompile` runs in CI (1a); do a dry-run precompile on the production box (in a separate checkout, under the new Ruby when it changes) before each deploy that touches assets or Ruby. The Gemfile's sass-embedded `< 1.98` cap was for the old macOS host; lifting it is a separate change, checked by the same dry run. |
 | R6 | **Production host is newly adopted.** Production moved to a Linux cloud VM (x86_64, 4 vCPU / 8 GB) that has not yet been stress tested, and may be replaced by a dedicated machine in 2027. Its sizing is unproven under on-sale load, and host-specific setup (rbenv Ruby, the Nginx `passenger_ruby` line, system Node and yarn) lives only on that box. | Medium | Medium–High | Stress test the VM before Release 2 (Q6). Keep the host-specific steps written down and repeatable on a new machine: the Ruby 3.3 checklist in 1c is the template, and each later Ruby bump updates it. |
 | R7 | **Autoload/eager-load surprises in production.** `app/models/**/` subdirectories are added as autoload roots, which are not eager loaded; one file defines the wrong constant. A class that loads fine lazily in dev can fail under eager load. | Medium | Medium | Fix the two bad files in Release 1; add a CI step that eager loads with `config.eager_load = true` (`bin/rails zeitwerk:check` plus a full eager load); consider `config.autoload_lib` in 7.1. |
 | R8 | **Unmaintained gems break quietly** (rails-jquery-autocomplete, cocoon, ajax-datatables-rails, decent_exposure, resque-lock-timeout, ri_cal). | Medium | Low–Medium (admin UX) | Per-hop smoke list covers autocomplete (addresses, ticket orders), DataTables admin grids, cocoon nested forms, calendar export. Replace any that break rather than patching. |
 | R9 | **Monkey patches interacting with new framework code** (`Hash#deep_merge`, `validates_credit_card` reopening `ActiveRecord::Validations`, HWIA `to_yaml` used by audited). | Medium | Medium | Delete `hash_extensions.rb` (equivalent to ActiveSupport); keep the others under spec coverage; re-run audited specs every hop. |
-| R10 | **Test coverage gaps.** Cucumber `@javascript` scenarios don't run in CI; the legacy `test/` dir (65 files) is never run; no precompile or eager-load check. Green CI can overstate safety for JS-heavy admin pages (seat maps, order entry, reseating). | High | Medium | Release 1a adds precompile + eager-load checks to CI and a written manual smoke checklist; run `@javascript` features locally (Docker has Firefox + geckodriver) before each deploy. |
+| R10 | **Test coverage gaps.** At the audit, Cucumber `@javascript` scenarios didn't run in CI, the legacy `test/` dir (65 files) was never run, and there was no precompile or eager-load check. Green CI can overstate safety for JS-heavy admin pages (seat maps, order entry, reseating). | High at the audit; Low–Medium now | Medium | Release 1a added precompile + eager-load checks to CI and a written manual smoke checklist; 1b deleted `test/`; CI now runs the `@javascript` features as their own step (`.github/workflows/test.yml:131-135`). The manual smoke checklist still covers what no suite drives. |
 | R11 | **Mixed-version Resque jobs at cutover.** Jobs enqueued by old code run on new workers. | Low (arguments are plain IDs/strings) | Low–Medium | Pause the scheduler, let queues drain, deploy, restart workers (`bin/deploy` already restarts them). |
 | R12 | **Rollback difficulty**, which is larger per release because Releases 2 and 3 each span several Rails versions. | Low | Medium | Rails upgrades here need no data migrations; `db/schema.rb` changes its dump notation, not its columns. Each release deploys with `load_defaults` held back, so until defaults are flipped, rollback is redeploying the previous release (`git revert` + `bin/deploy`). Flip the cookie digest last within 7.0's defaults, because rolling back past it logs users out. Schema migrations that ship with a release must be forward-compatible with the previous release's code, so a rollback leaves them applied (Release 2 ships three; see its deploy note). |
 | R13 | **Passenger / Rack compatibility.** Rails 7.1+ allows Rack 3; old Passenger versions don't support Rack 3. | Low–Medium | High (site down) | Pin `rack ~> 2.2` through the upgrade (Rails 8.x still permits it; Sinatra 3 in `Resque::Server` also wants Rack 2); move to Rack 3 only after confirming the Passenger version. |
 | R14 | **Framework defaults flipped wholesale** cause subtle behavior changes (e.g. `has_many_inversing`, `button_to` generating `<button>`, belongs_to strictness already on). | Medium | Medium | Releases deploy with defaults held back; `new_framework_defaults_X_Y.rb` settings are then flipped in small groups, each its own CI run and small deploy, before bumping `load_defaults`. |
-| R15 | **Long-lived upgrade branches diverge** from `master` while ticketing work continues, and a multi-version release is harder to bisect in production. | Medium | Medium | Everything version-independent ships in Release 1 on 6.1, so the upgrade branches stay short. Keep one commit per minor version (bisectable), merge `master` into the branch weekly, and limit branch life to 3–4 weeks. |
+| R15 | **Long-lived upgrade branches diverge** from `master` while ticketing work continues, and a multi-version release is harder to bisect in production. | Medium (Low under the batch scheme) | Medium | Everything version-independent shipped in Release 1 on 6.1, so the upgrade branches stayed short. Keep one commit per minor version (bisectable). Since 2026-12 the upgrade work also goes through the release batches, each retired when it merges, so nothing drifts for longer than one batch; the 8.x working branch is rebuilt on the open batch and lands as one batch of its own (§4). |
 
 **Overall:** moderate, well-contained risk. The two highest-impact risks, R1
 (date formats) and R4 (payments), are both preventable with targeted checks,
@@ -170,7 +190,9 @@ The risk of *not* upgrading (R0) is the largest on the table.
 ### Release structure
 
 The work ships in **three production releases**. Every Rails minor version is
-still passed through, but in CI and development, not in production:
+still passed through, but in CI and development, not in production. (Status
+2026-12-25: Releases 1 and 2 are deployed. Release 3 ships as release batches,
+see "Release batches, early 2027" below.)
 
 | Release | Production moves | Stepped through on the branch | Windows |
 |---|---|---|---|
@@ -200,12 +222,27 @@ Not everything is behind `load_defaults`. Removals (such as `legacy_connection_h
 (`to_s(:format)`, `Time#to_s`) happen as soon as the version changes. That is what
 the per-version commits on the branch are for.
 
-**Branch discipline.** Releases 2 and 3 each live on a branch (`rails-7.2`,
-`rails-8.1`) with one commit (or small PR) per minor version. Each commit is
-green in CI with deprecations raising before the next one starts. Merge `master` into the
-branch at least weekly so ticketing work doesn't diverge. Target no more than
-3–4 weeks of branch life per release. Everything that can land on 6.1 lands
-in Release 1, which keeps the upgrade branches short.
+**Branch discipline.** Release 2 lived on a branch (`rails-7.2`) with one
+commit (or small PR) per minor version, each green in CI with deprecations
+raising before the next one started, and `master` merged in at least weekly.
+Everything that could land on 6.1 landed in Release 1, which kept that branch
+short.
+
+Since 2026-12 all work, the upgrade included, follows the batch scheme in
+[Branches and Releases](manual/developer/releases.md): PRs target the newest
+`release/YYYY-MM<letter>` branch, the batch merges to `master` in one step, is
+tagged `vYYYY.MM<letter>` and deployed, and the next batch branch is cut from
+it first. Anything that reaches `master` directly (a hotfix) is merged into the
+open batch at once. For the rest of the upgrade that means:
+
+- A defaults flip is an ordinary PR into the open batch, or a batch of its own
+  when it must be isolated (see the batch table below).
+- The 8.x version steps are still built on a working branch (`rails-8.1`), one
+  commit per minor version, each green in CI with deprecations raising. The
+  branch is cut from the open batch, refreshed from it weekly, and merged as
+  the whole content of one batch.
+- The batch replaces `master` as the thing the working branch tracks. There is
+  no long-lived integration branch.
 
 **Every production deploy** (releases and defaults flips alike) happens in a
 short planned window: a weekday daytime with no on-sale, opening or show that
@@ -373,7 +410,7 @@ both CSRF token encodings, so sessions in flight across the deploy keep working.
 7. Dead code deleted on the way: `reload_associated` x3 (raised `ArgumentError`
    since Rails 5.1), the `all_line_items(reload)` flag, `FlexPass.fix_mangled_passes`
    and `has_many :exchange_payments`.
-8. Manual checks: staff login/logout, patron login and password reset (authlogic),
+8. Manual checks: staff login/logout, theater-user login and password change (authlogic),
    card exchange up and down, refunds, membership purchase with a new address
    (all in the smoke checklist).
 
@@ -441,6 +478,10 @@ Keep this list current: it is also the record of what a replacement host needs
 ---
 
 ### Release 2: Rails 6.1 → 7.2 · ~3.5 days + defaults flips
+
+*Done on `rails-7.2` and deployed: released to `master` as `v2026.11f` (tagged
+2026-12-06). The defaults flips are in progress, 2 of 9 shipped; see "Defaults
+flips" below.*
 
 On branch `rails-7.2`, one commit per step. `load_defaults` stays at `6.1`
 throughout. `app:update` generates `new_framework_defaults_7_0.rb`, `_7_1.rb` and `_7_2.rb`;
@@ -575,7 +616,9 @@ walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
 - **Last in 7.0's file: `key_generator_hash_digest_class`.** Add the SHA1→SHA256
   cookie rotator *in the same deploy* so nobody is logged out (R2). Flip it last
   because a code rollback past this deploy would sign everyone out. Remove the
-  rotator one or two releases later.
+  rotator a few batches later. (2026-12-25: now its own batch, 02b, ahead of
+  the remaining 7.1 and 7.2 flips; see the batch table. Position to be
+  confirmed.)
 - **`has_many_inversing` flip.** Deferred out of Release 1 (see 1d). Why: on
   Rails 6.1, `CollectionAssociation` dedups with `Set.new`, which is not
   identity-based. A record built with `order: x` and then saved (directly, or by
@@ -620,15 +663,82 @@ walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
 - When a file is fully enabled, delete it and bump `load_defaults` (7.0, then
   7.1, then 7.2).
 
+**Status 2026-12-25: 2 of 9 flips done** (both released in `v2026.12c`, tagged
+2026-12-21). `load_defaults` is still `6.1` (`config/application.rb:28`) and all
+three `new_framework_defaults_7_*.rb` files still exist.
+
+- **Flip 1/9** (`9e9419793`): the 7.0, 7.1 and 7.2 settings that govern
+  features the app does not use, or that already matched its configuration.
+- **Flip 2/9** (`533006adc`): `raise_on_open_redirects`,
+  `button_to_generates_button_tag`, `apply_stylesheet_media_default = false`,
+  `wrap_parameters_by_default`, the 7.1 `default_headers` (pinned by
+  `spec/requests/default_headers_spec.rb`), the HTML5 sanitizer vendor and
+  `multiple_file_field_include_hidden`. Every stylesheet link without a media
+  now says `media: screen`, so printed pages are unchanged. The login
+  return-to stores a path and ignores a stored URL on another host.
+- **Finding: `action_controller` settings belong in `config/application.rb`.**
+  rails-jquery-autocomplete loads `ActionController::Base` during
+  `Bundler.require`, and Rails copies `config.action_controller.*` onto it
+  before `config/initializers` run. The same line in a defaults file (or any
+  initializer) has no effect. `raise_on_open_redirects` is therefore set at
+  `config/application.rb:37` and stays commented in the 7.0 file. This is the
+  same shape as the 1d authlogic finding, and it applies to every later
+  `action_controller` setting, forgery-protection settings included.
+  Middleware-level configuration (`force_ssl`, `ssl_options`, `session_store`,
+  the content security policy) is not affected.
+- **Never to be set:** `allow_deprecated_parameters_hash_equality` and
+  `allow_deprecated_singular_associations_name` (7.1 file, lines 39 and 85)
+  raise a deprecation on 7.2 when assigned; `disable_to_s_conversion` is not
+  read by 7.2. They stay commented and go when the file is deleted.
+- **Still commented, 7.0 file:** `key_generator_hash_digest_class` (:26),
+  `hash_digest_class` (:31), `automatic_scope_inversing` (:53),
+  `partial_inserts` (:61).
+- **Still commented, 7.1 file:** `add_autoload_paths_to_load_path`,
+  `run_commit_callbacks_on_first_saved_instances_in_transaction` (:69),
+  `use_big_decimal_serializer` (:97), `message_serializer` (:142),
+  `use_message_serializer_for_metadata` (:155), `log_file_size` (:164),
+  `raise_on_assign_to_attr_readonly` (:172),
+  `belongs_to_required_validates_foreign_key` (:179),
+  `before_committed_on_all_records` (:192), `default_column_serializer` (:200),
+  `marshalling_format_version` (:211),
+  `run_after_transaction_callbacks_in_order_defined` (:218),
+  `commit_transaction_on_non_local_return` (:223),
+  `generate_secure_token_on` (:228) and `cache_format_version = 7.1`.
+- **Still commented, 7.2 file:** `enqueue_after_transaction_commit` (:35),
+  `yjit` (:70).
+- **Signed messages, not only cookies.** `key_generator_hash_digest_class`
+  changes the derived keys for the session cookie, every signed or encrypted
+  cookie and `Rails.application.message_verifier`; `message_serializer` and
+  `use_message_serializer_for_metadata` change the format of signed messages
+  and their purpose/expiry envelope. The cookie rotator (R2) covers cookies
+  only. A signed token issued before those flips (a `generates_token_for` link,
+  a signed form value) stops verifying after them, so they are scheduled where
+  no feature depends on a token older than a day, and they share one batch.
+- Flips 3 to 9 are grouped in the batch table below. That grouping is drawn
+  from the settings still commented out; it is provisional and may change
+  when each flip is prepared.
+
 ---
 
 ### Release 3: Rails 7.2 → 8.1 · ~2 days + defaults flips
 
-On branch `rails-8.1`. `load_defaults` stays at `7.2`.
+*Not started (2026-12-25).* On working branch `rails-8.1`, cut from the open
+release batch and merged as one batch (see "Branch discipline" above and the
+batch table below). `load_defaults` stays at `7.2`.
+
+Already clear for 8.1 in `Gemfile.lock`: authlogic 6.6.0 and audited 5.8.0
+allow Active Record `< 8.2`, exception_notification 5.0.1 allows `< 9`, and
+cucumber-rails 3.1.1 allows railties `< 9`. To settle on the branch: the
+`connection_pool ~> 2.5` pin (`Gemfile:9`), rspec-rails 8, and image_processing
+2 as its own PR. `rack ~> 2.2` stays (R13).
 
 **3a. → 8.0**
 
-1. Bump `rails ~> 8.0.0` and run `app:update`. Bump rspec-rails to 8 and cucumber-rails to 4.
+1. Bump `rails ~> 8.0.0` and run `app:update`. Bump rspec-rails to 8; cucumber-rails 4 is
+   optional. Review each `app:update` diff by hand as in 2a. It will offer again the changes
+   declined at 7.1 and 7.2 (`assume_ssl`, `force_ssl` lines in `production.rb`,
+   `filter_parameters`, the content security policy template); by then the app sets each of
+   those itself, so decline the overwrites.
 2. Confirm that nothing still pulls a `< 8` constraint
    (`bundle exec gem dependency`).
 3. Fix new deprecations until CI is green.
@@ -637,12 +747,164 @@ On branch `rails-8.1`. `load_defaults` stays at `7.2`.
 
 1. Bump `rails ~> 8.1.0`, run `app:update` and fix the deprecations.
 
-**Release 3 deploy.** This is the same pre-flight as Release 2. Deploy with `load_defaults 7.2`,
+**Release 3 deploy.** This is the same pre-flight as Release 2. 8.0 is stepped through, not
+deployed: the 8.0 and 8.1 commits release together as one batch. Deploy with `load_defaults 7.2`,
 then flip the 8.0 and 8.1 defaults in small deploys and bump `load_defaults`
 to 8.1.
 
 **3c. Ruby 3.4.** Ship it in its own window after Release 3 has soaked, then
-apply any remaining YJIT and GC tuning.
+apply any remaining YJIT and GC tuning. It repeats the host checklist under
+1c's **Deploy** with 3.4 in place of 3.3.12.
+
+---
+
+### Release batches, early 2027: the 8.1 move and application changes
+
+*Proposed 2026-12-25. Batch names are provisional: a batch is named for the
+month it is opened and gets the next free letter.*
+
+The rest of the upgrade shares its release batches with a set of application
+changes. They are listed here because they touch the same files and settings
+as the upgrade (the session store, `production.rb`, the rack-attack
+initializer, the job dashboard mount, CI) and because their specs become part
+of the upgrade's regression net. They are specified in their own PRs.
+
+**Rules for the stream.**
+
+- About one batch a week. Each release follows "Every production deploy" above:
+  a weekday daytime (in practice a morning, before the box office opens) with
+  no on-sale, opening or show that night, scheduler paused, queues drained,
+  MySQL dump and `storage/` snapshot, then the smoke checklist (§5).
+- **One cause per batch for anything that touches cookies, sign-in or
+  transport.** The transport switch, the sign-in batch, the transport batch
+  and the cookie digest flip each release separately, so a report of "I was
+  signed out" has one candidate. The same rule already applies to authlogic
+  changes (R3) and to the digest flip (R2).
+- A framework version step never shares a batch with an application change.
+  The 8.1 batch and the Ruby 3.4 batch each carry nothing else.
+- A batch with a schema migration carries only that one migration, and the
+  migration is forward-compatible with the previous batch's code (R12).
+- Batches that change Resque jobs get the usual pause and drain (R11).
+- `master` is merged into the open batch before anything else whenever
+  something has reached `master` directly, as releases.md requires.
+
+**Work items**, by title: order actions (PR #160) and order-page tidy-up;
+report mails and report file handling; CSV cell formatting; seat request
+handling and Change Seating; pass code handling and on-sale rules; production
+pages; sign-in changes; account mail flow; transport settings; admin route
+verbs and the job dashboard; rate-limit rules; browser policy (report-only);
+seating quickview removal; CI and documentation.
+
+**Proposed batch order.**
+
+| Batch | Application changes | Upgrade work | Isolation / gate |
+|---|---|---|---|
+| `2027-01a` (open) | Already on the branch: idle-account deactivation with its migration, the user form fix, the attendee export fix. Added: PR #160 (order actions), the order-page tidy-up, CI additions | This document | Merge `master` in first. Not held for later items |
+| `2027-01b` Groundwork | Report file handling; seat request handling, step 1; transport settings, step 1 (switch off); browser policy, report-only; rate-limit rules; production pages; seating quickview removed | — | Starts a week of measurement: rate-limit log lines, the policy report log, one export of each family. The operator turns the transport switch on mid-week |
+| `2027-01c` Staff-visible | Report mails; CSV cell formatting; order actions (route verbs); job dashboard | Optional: the remaining 7.0 and 7.1 settings that do not touch cookies, transactions or serialization (`partial_inserts`, `automatic_scope_inversing`, `hash_digest_class`, `raise_on_assign_to_attr_readonly`, `belongs_to_required_validates_foreign_key`, `generate_secure_token_on`, `add_autoload_paths_to_load_path`, `log_file_size`); otherwise they move to 02e | Tell staff beforehand. The dashboard is checked live before the transport batch |
+| `2027-01d` Sign-in | Sign-in changes | None | Alone. Two or three days of normal logins before the next batch |
+| `2027-02a` Transport | Transport settings, step 2 (HSTS at one hour) | None | Alone. `curl` checks straight after the deploy |
+| `2027-02b` Cookie digest | — | `key_generator_hash_digest_class` with the SHA1→SHA256 cookie rotator, `message_serializer`, `use_message_serializer_for_metadata`; then `load_defaults 7.0`, once the rest of the 7.0 file is on | Alone, after sign-in and transport have settled. A code rollback past it signs everyone out (R2). Position to be confirmed |
+| `2027-02c` Seats | Change Seating; seat request handling, step 2 | None | Needs the 01b measurements. Compare a week of reserved-seat sales with a normal week |
+| `2027-02d` Codes and on-sale | Pass code handling (the batch's only migration); on-sale rules; seat request handling, final step if 02c was quiet | None | Data check re-run on the morning of the release |
+| `2027-02e` Remaining 7.x flips | — | Transaction and callback settings; serialization settings (`default_column_serializer`, `marshalling_format_version`, `use_big_decimal_serializer`, `cache_format_version = 7.1`); `enqueue_after_transaction_commit` and `yjit`; anything held back from 01c; remove the 02b cookie rotator | Payment paths: run the R4 checks |
+| `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs; `load_defaults 7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
+| `2027-03a` Rails 8.1 | — | 3a and 3b: the 8.0 commit and the 8.1 commit; rspec-rails 8; `connection_pool` pin reviewed; `load_defaults` held at `7.2` | Alone. Release 2's pre-flight. About a week's soak |
+| `2027-03b` 8.x defaults | — | 8.0 and 8.1 defaults flips, `load_defaults 8.1`; image_processing 2; Dependabot's Rails-major ignore lifted; dependency-audit baseline trimmed | Small groups, as for 7.x |
+| `2027-03c` Ruby 3.4 | — | 3c, with the 1c host checklist | Alone |
+| `2027-03d` Close-out | Account mail flow; manual pages and release note; static-analysis CI job; transport settings tidy-up | None | The account mail flow may ride any earlier non-isolated batch after 02b. HSTS increases are `server.yml` edits and need no batch |
+
+Fourteen batches; at one a week from the first week of January that runs into
+early April 2027.
+
+**Alternative order.** Move 02e, 02f, 03a and 03b ahead of 02c. Gain: 8.1
+arrives about two weeks earlier, and the seats and codes batches are tested
+once, on 8.1. Cost: those two batches release four weeks later, and the
+version step runs without their specs. Nothing in 02c or 02d depends on the
+Rails version, so the table's order is the default; the choice is the
+owner's. If the calendar has to shrink, 02e can follow 03a, taking the
+`load_defaults 7.1`/`7.2` bumps and the file deletion with it (8.1 then
+deploys on the older `load_defaults`); the inversing flip itself should not
+move.
+
+**Where the application changes meet the upgrade.**
+
+- **SSL and host settings.** The transport batch sets `force_ssl` and
+  `ssl_options` in `production.rb` from a `server.yml` switch, so turning it
+  off is an edit and a restart. Nginx is the only proxy in front of Passenger
+  (Q9). `assume_ssl` (declined at 7.1, 2b) stays unset unless the host check
+  shows Rails does not see the request scheme. Transport lands before the 8.1
+  batch so the two have separate causes, and so the 8.0 `app:update` SSL lines
+  for `production.rb` are a plain decline. What the transport batch depends on
+  in the Nginx site file (the request scheme Passenger is given, the port 80
+  server block) joins the 1c host checklist, so a replacement host repeats it
+  (R6).
+- **Cookie and session defaults flips.**
+  `config/initializers/session_store.rb` takes its cookie options from the
+  same switch and states `same_site: :lax` (the 6.1 default already in effect
+  since 1d). Four changes can sign users out or change the session cookie:
+  the transport switch, the sign-in batch, `force_ssl`, and the digest flip.
+  Each has its own batch, in that order. The digest and message-serializer
+  flips also change signed tokens (see the status notes under "Defaults
+  flips"), so 02b is placed where no feature depends on a signed token older
+  than a day.
+- **CSRF handling.** `urlsafe_csrf_tokens` and SameSite shipped in 1d; no 7.x
+  defaults file holds a pending CSRF setting. Any forgery-protection setting
+  goes in `config/application.rb`, not an initializer (the load-order finding
+  under "Defaults flips"). The main layout emits the token tag
+  (`app/views/layouts/application.html.haml:23`) and so does the production
+  site wrapper layout (Q10). After each `app:update`, check that no
+  forgery-protection line was added to an initializer.
+- **Content security policy initializer.** The report-only policy is set in
+  `config/initializers/content_security_policy.rb` in 01b. The configuration
+  API is the same from 7.2 to 8.1, so the policy carries over unchanged;
+  decline the template the 8.0 `app:update` offers. Reports collected across
+  the 8.1 batch show whether 8.x changes any emitted markup. An enforcing
+  policy is a later project.
+- **Job dashboard mount and the Sinatra/rack pin.** The dashboard is
+  `Resque::Server` mounted at `config/routes.rb:37`. Sinatra 3.2.0 requires
+  `rack ~> 2.2` (`Gemfile.lock:557`), so `rack ~> 2.2` stays pinned through 8.1
+  (R13, Q1). Nothing about the mount gets easier after 8.1, so the job
+  dashboard change lands first (01c) and its request specs then cover the
+  dashboard across both version steps. Dependabot ignores major versions of
+  rack, sinatra, resque and connection_pool until Rack 3 is taken up as its
+  own project.
+- **rack-attack and Rails rate limiting.** rack-attack 6.8.0 does not depend
+  on the Rails version; its store is a `RedisCacheStore`
+  (`config/initializers/rack_attack.rb:4`), which is why `connection_pool` is
+  pinned to 2.x. Every rate-limit rule in these batches sits on that store,
+  so their specs must exist before the pin is reviewed at 03a. Controller
+  `rate_limit` is available already (Rails 7.2), but it counts by
+  `request.remote_ip` in the Rails cache store while rack-attack counts by
+  `req.ip` in its own store. These batches keep one mechanism, rack-attack;
+  `rate_limit` stays a later simplification (§6). The `cache_format_version`
+  flip (02e) costs at most one counting window.
+- **Authentication generator and authlogic.** The sign-in changes are built on
+  authlogic 6.6.0, which already allows 8.1, and are isolated as R3 requires.
+  The account mail flow uses `generates_token_for` (7.1), with no token
+  column. Rails 8's authentication generator is not used; replacing authlogic
+  remains the longer-term option in §6.
+- **`app:update` at 8.0 and 8.1.** Besides the SSL and policy items above, it
+  will offer `filter_parameters` changes. The app keeps its own filter list,
+  so that diff is a decline too. New keys go in `server.yml`, secrets through
+  `AppSecrets`.
+- **Jobs, mail and audit records.** Report jobs change in 01b and 01c (R11).
+  Mailed links are built from `host`, `host_protocol` and `sub_uri` in
+  `server.yml`; confirm `host_protocol` is `https` in production before the
+  first link mail. History entries write plain types only, so
+  `yaml_column_permitted_classes` (2b) needs no new class.
+- **CI additions.** The new jobs sit beside the existing zeitwerk, eager-load,
+  RSpec, Cucumber and production precompile steps. The dependency audit starts
+  from a baseline grouped by the upgrade that clears each entry; the baseline
+  is trimmed in 03b. Dependabot ignores Rails majors until 03a has released.
+  The Redis service image is pinned to a major version. The static-analysis
+  job joins at close-out.
+- **Smoke checklist additions.** Each batch adds its rows to
+  `docs/runbooks/upgrade-smoke-checklist.md` in the PR that makes them true:
+  sign-in, transport (`curl -sI` on the login URL), job dashboard, report
+  mails, Change Seating, scanner and webhook rate limits, the policy report
+  log. 02b adds: a user signed in before it is still signed in after it. The
+  "Patron login" rows are reworded to the user roles that exist.
 
 ---
 
@@ -666,19 +928,24 @@ Summary:
 
 Public: browse productions → select performance → GA purchase → reserved-seat
 purchase with seat picker → Stripe test card + 3DS → confirmation email renders
-with correct dates/times → patron login and account page → flex pass and
+with correct dates/times → theater-user login and account page → flex pass and
 membership purchase → donation.
 
 Box office/admin: staff login → order entry and payment → exchange with price
 differential → refund → reseating → seat map editor (Konva pack) →
 DataTables grids with filters → address autocomplete → cocoon nested forms →
 reports and CSV exports (spot-check date columns) → house counts →
-`/admin/resque` (Resque::Server behind basic auth) → iCal export → membership
-card render.
+`/admin/resque` (Resque::Server behind basic auth; the row changes with the
+job dashboard batch, see §4) → iCal export → membership card render.
 
 Ops: `rake setup:doctor`, the Resque workers and scheduler running, the Stripe
 webhook arriving, exception mail delivered, and no new deprecation warnings in
 `log/production.log` (also check `log/test.log` from the release branch's suite run).
+
+The 2027 batches add rows for sign-in, transport, the job dashboard, report
+mails, seating and rate limits. They are listed under "Smoke checklist
+additions" in §4 and enter the working checklist with the batch that makes
+each one true.
 
 ## 6. Benefits of upgrading
 
@@ -715,19 +982,23 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
   fields, with deterministic mode where you need lookups.
 - **Tokens:** `generates_token_for` (7.1) for signed, expiring links
   (password resets, ticket/claim links, email unsubscribes) without token columns.
-- **Rate limiting:** controller `rate_limit` (8.0) for login and checkout,
-  complementing or simplifying parts of `rack-attack`.
+- **Rate limiting:** controller `rate_limit` (7.2, so available now) for login
+  and checkout, complementing or simplifying parts of `rack-attack`. It counts
+  by `request.remote_ip` in the Rails cache store, so adopt it only as a
+  replacement for a rack-attack rule, not beside one (§4).
 - **Parameters:** `params.expect` (8.0) to tighten the 18 `params.permit!`
   admin actions incrementally.
 - **Error reporting:** the `Rails.error` reporter (7.0+) gives one hook for
   exception_notification plus the scattered `rescue` blocks in reports and
   jobs.
 - **Health check:** the built-in `/up` endpoint (7.1) gives `bin/deploy` a proper
-  smoke target instead of curling the login page.
+  smoke target instead of curling the login page. If adopted, exempt it from
+  the per-address limits and decide whether the HTTPS redirect covers it.
 - **Authentication, longer term:** Rails 8's `has_secure_password` +
   `authenticate_by` + authentication generator could eventually replace
   authlogic + scrypt. Not needed for the upgrade, but it removes a gem that
-  historically lags Rails releases.
+  historically lags Rails releases. The 2027 sign-in changes stay on authlogic
+  (§4).
 - **Background jobs, longer term:** ActiveJob continuations/`perform_all_later`
   exist, but Resque works fine. Don't migrate ~60 job classes as part of this.
 
@@ -738,7 +1009,8 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
    6.2.1, running Ruby 3.3.12 since the Release 2026-11e deploy. Confirm
    against Passenger's release notes that 6.2.1 supports Rack 3 before lifting
    the `rack ~> 2.2` pin (R13); the pin stays through the upgrade regardless,
-   for Sinatra 3 in `Resque::Server`.
+   for Sinatra 3 in `Resque::Server`. Nginx is the only proxy in front of
+   Passenger (Q9).
 2. **Ruby on the box:** answered 2026-11-19. rbenv in `/home/deploy/.rbenv` on an
    x86_64 Linux cloud VM (4 vCPU / 8 GB), user `deploy`, checkout at
    `/home/deploy/stagemgr`; 3.3.12 is installed alongside 3.2.11. Under 3.3.12
@@ -760,4 +1032,14 @@ webhook arriving, exception mail delivered, and no new deprecation warnings in
 7. **Backups:** how `storage/` (ActiveStorage, local disk) and MySQL are backed up
    today, for pre-deploy snapshots.
 8. **Legacy layouts:** are the facebook/orders/none/performances layouts (which
-   reference missing formtastic CSS) still reachable? Delete them if not.
+   reference missing formtastic CSS) still reachable? Delete them if not. Any
+   that stay are kept in step with the main layout (§4).
+9. **Proxies and plain http:** answered 2026-12-25. Nginx is the only proxy in
+   front of Passenger; there is no load balancer or CDN ahead of it. Nothing
+   reaches the app over plain `http://`. Still to read off the box before the
+   transport batch, from `/etc/nginx/sites-available/stagemgr`: the request
+   scheme Passenger is given, and the port 80 server block.
+10. **CSRF meta tag in the production layout:** answered 2026-12-25. The
+    production site wrapper layout (the `ext_site_wrapper` symlink target,
+    outside this repository) already emits the CSRF meta tag in `<head>`, as
+    the in-repo main layout does (`app/views/layouts/application.html.haml:23`).
