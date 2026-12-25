@@ -32,7 +32,10 @@ class Address < ApplicationRecord
   before_save :set_search_name
   before_save :purge_duplicate_tags
   before_destroy :ensure_no_finalized_orders
-  after_commit :cap_photo_resolution
+  # Commit callbacks run last-declared first, and has_one_attached declares the
+  # one that puts an uploaded photo into storage. Prepending this one makes it
+  # run after that, when the photo is there to be resized.
+  after_commit :cap_photo_resolution, prepend: true
 
   MAILLIST_STATUS = (
     REQUESTED, SAVED =

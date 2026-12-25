@@ -30,6 +30,9 @@ class Ability
     # The user's one role; every tier boundary below reads it from here.
     role = user.permission_level
 
+    # A stored file (report or import) belongs to the user who made it.
+    can :download, FileStore, user_id: user.id
+
     signed_in_rules(role)
     if role == User::THEATERUSER
       theater_user_rules(user)

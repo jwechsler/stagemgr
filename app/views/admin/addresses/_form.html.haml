@@ -21,8 +21,7 @@
       = f.input :email
       = f.input :phone
       .small-12.cell
-        = f.input :photo, label: "Patron Photo", as: :file, direct_upload: true,
-            input_html: { data: { direct_upload_url: rails_direct_uploads_url } }
+        = f.input :photo, label: "Patron Photo", as: :file
         - if address.photo.attached?
           = image_tag url_for(address.photo.variant(resize_and_pad: Address::PHOTO_THUMB)), class: "address-photo-thumb"
       = render :partial=>'/admin/addresses/tags', :locals=>{:f=>f}

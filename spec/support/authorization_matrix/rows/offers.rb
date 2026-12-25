@@ -47,7 +47,3 @@ AuthorizationMatrix.requests 'admin/memberships' do
                                       cells: staff_only
   row :id_card, :get, ->(w) { "/admin/memberships/#{membership.call(w).id}/id_card" }, **staff_only
 end
-
-AuthorizationMatrix.requests 'admin/auto_complete' do
-  row :index, :get, '/admin/auto_complete', anonymous: :login, producers: :not_found, staff: :not_found
-end
