@@ -42,6 +42,7 @@ class Ability
     can %i[cancel cru], FlexPassOrder
     can %i[manage duplicate create delete release_held_seats email_attendees], Performance
     can :read, Address
+    can :merge, Address # the patron list's Merge Selected
     can %i[read create edit update duplicate send_sample_confirmation send_sample_followup], Production
     can :preview, :markdown # the live preview under every markdown-enabled admin field
     can :view_system_options, UserSession
@@ -101,7 +102,7 @@ class Ability
     can :analyze_passes, Analysis # the Pass Sales tab (membership analysis)
     can :manage, MembershipOffer
     can :manage, Festival
-    can %i[merge lgl_sync], Address # merge: Admin > Merge customers
+    can :lgl_sync, Address
     can :manage, :lgl_sync # Admin > Little Green Light sync status page and run-now buttons
     can :destroy, SeatMap
     can :destroy, Production

@@ -41,8 +41,11 @@ class Admin::AddressMergesController < Admin::ApplicationController
   end
 
   # The LGL constituent an LGL Review row's Merge was for; nil when absent or
-  # not a number.
+  # not a number. Only whoever manages the LGL sync works with one, so a merge
+  # from the Customers page by other staff never re-links or re-syncs.
   def assign_constituent_id
+    return unless can?(:manage, :lgl_sync)
+
     @constituent_id = Integer(params[:constituent_id].to_s, exception: false)
   end
 

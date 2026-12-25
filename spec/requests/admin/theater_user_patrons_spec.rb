@@ -113,9 +113,9 @@ RSpec.describe 'Theater user patrons', :authz, type: :request do
       expect(listed(:box_office, search: 'Matrix Ticketa').to_json).to include(code, 'FlexPass Holder')
     end
 
-    it 'offers New address to staff and Merge Selected to administrators' do
+    it 'offers New address and Merge Selected to staff' do
       expectations = { producer_own: [false, false], producer_default: [false, false],
-                       box_office: [true, false], administrator: [true, true] }
+                       box_office: [true, true], administrator: [true, true] }
       expectations.each do |persona, (new_link, merge)|
         as(persona)
         get '/admin/addresses'

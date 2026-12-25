@@ -23,7 +23,7 @@ AuthorizationMatrix.ability 'Patrons' do
   check :create, Address, allow: %i[staff], deny: %i[anonymous producers]
   check :autocomplete_address, Address, allow: %i[producers staff], deny: %i[anonymous]
   check :autocomplete_tag, Address, allow: %i[producers staff], deny: %i[anonymous]
-  check :merge, Address, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :merge, Address, allow: %i[box_office administrator], deny: %i[anonymous producers]
   check :lgl_sync, Address, allow: %i[administrator], deny: %i[anonymous producers box_office]
   check :destroy, :patron_unrelated, deny: %i[everyone]
 end

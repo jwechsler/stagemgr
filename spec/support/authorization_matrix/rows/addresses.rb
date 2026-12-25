@@ -48,6 +48,6 @@ AuthorizationMatrix.requests 'admin/address_merges' do
   ids = ->(w) { { ids: [w.patron_unrelated.id, w.patron_tag_a.id] } }
   unchanged = ->(_w) { Address.count }
 
-  row :new, :get, '/admin/address_merge/new', params: ids, **admin_only
-  row :create, :post, '/admin/address_merge', params: ids, unchanged: unchanged, **admin_only
+  row :new, :get, '/admin/address_merge/new', params: ids, **staff_only
+  row :create, :post, '/admin/address_merge', params: ids, unchanged: unchanged, **staff_only
 end
