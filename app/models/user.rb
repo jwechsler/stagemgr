@@ -114,7 +114,8 @@ class User < ApplicationRecord
   end
 
   # The tags this user sees and edits: staff, every tag; a theater user, the
-  # tags of their own theaters, less the staff-only labels.
+  # tags of their own theaters, less the staff-only labels (see
+  # AddressTag::STAFF_ONLY_LABELS).
   def allowed_tags(tags)
     return tags.to_a unless is_theater_user?
 

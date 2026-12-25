@@ -2,9 +2,10 @@ require 'rails_helper'
 require Rails.root.join('spec/support/authorization_matrix')
 
 # A patron's tags belong to theaters. A theater user sees and edits the tags
-# of their own theaters; the labels written by imports and the donor system
-# are for staff. Donor tiers are shown to whoever may view donor information,
-# and a patron's email is shown on the page to everyone who reaches the patron.
+# of their own theaters, the External ID among them; the labels written by
+# the donor system are for staff. Donor tiers are shown to whoever may view
+# donor information, and a patron's email is shown on the page to everyone
+# who reaches the patron.
 RSpec.describe 'Theater user patron tags and donor information', :authz, type: :request do
   include RequestLogin
   include AuthorizationMatrix::RequestHelpers
@@ -61,12 +62,13 @@ RSpec.describe 'Theater user patron tags and donor information', :authz, type: :
       own = tag(patron, world.theater_a, 'Own List')
       tag(patron, world.theater_b, 'Other List')
       AddressTag.create!(address: patron, theater: nil, tag_label: 'House List')
-      tag(patron, world.theater_a, AddressTag::EXTERNAL_ID, 'EXT-1')
+      external = tag(patron, world.theater_a, AddressTag::EXTERNAL_ID, 'EXT-1')
+      tag(patron, world.theater_b, AddressTag::EXTERNAL_ID, 'EXT-2')
 
       entries = form_entries(edit_form(:producer_own))
 
-      expect(entries.values.pluck('id')).to eq([own.id.to_s])
-      expect(response.body).not_to include('Other List', 'House List', 'EXT-1')
+      expect(entries.values.pluck('id')).to contain_exactly(own.id.to_s, external.id.to_s)
+      expect(response.body).not_to include('Other List', 'House List', 'EXT-2')
     end
 
     it 'offers staff every tag' do
@@ -214,7 +216,6 @@ RSpec.describe 'Theater user patron tags and donor information', :authz, type: :
        { id: lgl_tag.id, tag_label: 'Renamed', theater_id: house.id },
        { id: lgl_tag.id, _destroy: '1' },
        { id: ordinary.id, tag_label: 'lgl review', theater_id: house.id },
-       { id: ordinary.id, tag_label: " #{AddressTag::EXTERNAL_ID} ", theater_id: house.id },
        *AddressTag::STAFF_ONLY_LABELS.map { |label| { tag_label: label, theater_id: house.id, tag_value: '77' } },
        { tag_label: 'LGL id', theater_id: house.id, tag_value: '77' }].each do |entry|
         save(:producer_default, { '0' => entry }, address: linked, phone: '555-0104')
@@ -257,6 +258,110 @@ RSpec.describe 'Theater user patron tags and donor information', :authz, type: :
       as(:box_office)
       get '/admin/addresses/autocomplete_tag', params: { term: 'L' }
       expect(response.parsed_body).to include('Lgl Friends', 'Lgl Others', AddressTag::LGL_REVIEW, AddressTag::LGL_ID)
+    end
+  end
+
+  describe 'the External ID' do
+    let(:own_theater) { world.theater_a }
+    let(:other_theater) { world.theater_b }
+
+    def external_id_at(theater)
+      patron.reload.external_id([theater.id])
+    end
+
+    it "is shown to a theater user for their own theater, on the patron page and the edit form" do
+      own = tag(patron, own_theater, AddressTag::EXTERNAL_ID, 'EXT-OWN-1')
+      tag(patron, other_theater, AddressTag::EXTERNAL_ID, 'EXT-OTHER-1')
+
+      entries = form_entries(edit_form(:producer_own)).values
+      expect(entries.pluck('id')).to eq([own.id.to_s])
+      expect(entries.pluck('tag_label', 'tag_value')).to eq([[AddressTag::EXTERNAL_ID, 'EXT-OWN-1']])
+      expect(response.body).not_to include('EXT-OTHER-1')
+
+      get "/admin/addresses/#{patron.id}"
+      expect(response.body).to include(AddressTag::EXTERNAL_ID, 'EXT-OWN-1')
+      expect(response.body).not_to include('EXT-OTHER-1')
+    end
+
+    it "is shown to a user of several theaters for each of them and for no other" do
+      tag(patron, world.theater_a, AddressTag::EXTERNAL_ID, 'EXT-A-1')
+      tag(patron, world.theater_c, AddressTag::EXTERNAL_ID, 'EXT-C-1')
+      tag(patron, world.theater_b, AddressTag::EXTERNAL_ID, 'EXT-B-1')
+
+      values = form_entries(edit_form(:producer_multi)).values.pluck('tag_value')
+
+      expect(values).to contain_exactly('EXT-A-1', 'EXT-C-1')
+    end
+
+    it 'is added, changed and removed by a theater user at their own theater' do
+      save(:producer_own, [{ tag_label: AddressTag::EXTERNAL_ID, theater_id: own_theater.id, tag_value: 'EXT-NEW' }])
+      expect(saved?).to be(true)
+      expect(external_id_at(own_theater)).to eq('EXT-NEW')
+
+      own = patron.address_tags.find_by!(tag_label: AddressTag::EXTERNAL_ID, theater_id: own_theater.id)
+      save(:producer_own, { '0' => { id: own.id, tag_label: AddressTag::EXTERNAL_ID, theater_id: own_theater.id,
+                                     tag_value: 'EXT-CHANGED' } })
+      expect(external_id_at(own_theater)).to eq('EXT-CHANGED')
+
+      save(:producer_own, { '0' => { id: own.id, _destroy: '1' } })
+      expect(saved?).to be(true)
+      expect(AddressTag.exists?(own.id)).to be(false)
+    end
+
+    it "stays as it is at another theater, whatever a theater user's form says about it" do
+      foreign = tag(patron, other_theater, AddressTag::EXTERNAL_ID, 'EXT-OTHER-1')
+      before = tag_state(foreign)
+      count = AddressTag.count
+
+      [{ id: foreign.id, tag_label: AddressTag::EXTERNAL_ID, theater_id: other_theater.id, tag_value: 'EXT-MINE' },
+       { id: foreign.id, tag_label: AddressTag::EXTERNAL_ID, theater_id: own_theater.id },
+       { id: foreign.id, tag_label: AddressTag::EXTERNAL_ID, tag_value: 'EXT-MINE' },
+       { id: foreign.id, _destroy: '1' },
+       { tag_label: AddressTag::EXTERNAL_ID, theater_id: other_theater.id, tag_value: 'EXT-MINE' },
+       { tag_label: AddressTag::EXTERNAL_ID, tag_value: 'EXT-MINE' }].each do |entry|
+        save(:producer_own, { '0' => entry }, phone: '555-0107')
+
+        expect(saved?).to be(true), entry.inspect
+        expect(tag_state(foreign)).to eq(before), entry.inspect
+      end
+      expect(AddressTag.count).to eq(count)
+      expect(patron.reload.phone).to eq('555-0107')
+    end
+
+    it "stays at the theater user's own theater when their form names another theater for it" do
+      own = tag(patron, own_theater, AddressTag::EXTERNAL_ID, 'EXT-OWN-1')
+      before = tag_state(own)
+
+      [{ id: own.id, tag_label: AddressTag::EXTERNAL_ID, theater_id: other_theater.id, tag_value: 'EXT-MOVED' },
+       { id: own.id, tag_label: AddressTag::LGL_ID, theater_id: own_theater.id, tag_value: 'EXT-OWN-1' }].each do |entry|
+        save(:producer_own, { '0' => entry })
+
+        expect(saved?).to be(true), entry.inspect
+        expect(tag_state(own)).to eq(before), entry.inspect
+      end
+    end
+
+    it 'is offered to a theater user typing a tag label once it is in use at their theater' do
+      tag(patron, other_theater, AddressTag::EXTERNAL_ID, 'EXT-OTHER-1')
+
+      as(:producer_own)
+      get '/admin/addresses/autocomplete_tag', params: { term: 'Ext' }
+      expect(response.parsed_body).to eq([])
+
+      tag(patron, own_theater, AddressTag::EXTERNAL_ID, 'EXT-OWN-1')
+      get '/admin/addresses/autocomplete_tag', params: { term: 'Ext' }
+      expect(response.parsed_body).to eq([AddressTag::EXTERNAL_ID])
+    end
+
+    it 'is shown to staff and edited by them for every theater' do
+      tag(patron, own_theater, AddressTag::EXTERNAL_ID, 'EXT-OWN-1')
+      foreign = tag(patron, other_theater, AddressTag::EXTERNAL_ID, 'EXT-OTHER-1')
+
+      expect(form_entries(edit_form(:box_office)).values.pluck('tag_value')).to contain_exactly('EXT-OWN-1',
+                                                                                                'EXT-OTHER-1')
+      save(:box_office, { '0' => { id: foreign.id, tag_label: AddressTag::EXTERNAL_ID,
+                                   theater_id: other_theater.id, tag_value: 'EXT-STAFF' } })
+      expect(external_id_at(other_theater)).to eq('EXT-STAFF')
     end
   end
 

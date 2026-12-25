@@ -50,4 +50,58 @@ RSpec.describe DonationList do
   it 'has no email when the report has no reporting user' do
     expect(rows_for(nil, visiting).pluck(:Email)).to eq([''])
   end
+
+  describe 'ClientPatronID, the External ID a theater keeps for the donor' do
+    before do
+      { visiting => 'EXT-VISITING', resident => 'EXT-RESIDENT' }.each do |theater, value|
+        AddressTag.create!(address: donor, theater: theater, tag_label: AddressTag::EXTERNAL_ID, tag_value: value)
+      end
+    end
+
+    it 'is that of the theater exported, for a user of several theaters' do
+      user = FactoryBot.create(:user, :producer, theaters: [resident, visiting])
+
+      expect(rows_for(user, visiting).pluck(:ClientPatronID)).to eq(['EXT-VISITING'])
+      expect(rows_for(user, resident).pluck(:ClientPatronID)).to eq(['EXT-RESIDENT'])
+    end
+
+    it 'is blank for staff, whatever theaters their accounts name, with the donor id still there' do
+      [FactoryBot.create(:user, :box_office, theaters: [visiting]), FactoryBot.create(:admin_user)].each do |user|
+        rows = rows_for(user, visiting)
+
+        expect(rows.pluck(:ClientPatronID).uniq).to eq([''])
+        expect(rows.pluck(:StagemgrPatronID).uniq).to eq([donor.id])
+      end
+    end
+
+    it 'is blank when the report has no reporting user' do
+      expect(rows_for(nil, visiting).pluck(:ClientPatronID)).to eq([''])
+    end
+
+    it 'is that of the theater exported whatever theaters the report was given' do
+      user = FactoryBot.create(:user, :producer, theaters: [resident, visiting])
+      FactoryBot.create(:donation_order, theater: visiting, status: Order::PROCESSED, address: donor)
+
+      [{}, { theater_ids: [resident.id] }, { theater_ids: [house.id] }].each do |options|
+        report = described_class.new(Date.current - 1.day, Date.current + 1.day, visiting.id, user.id, **options)
+        allow(report).to receive(:save_report_to_filestore)
+        report.create
+
+        expect(report.data.fetch('DON').pluck(:ClientPatronID)).to eq(['EXT-VISITING']), options.inspect
+      end
+    end
+
+    it 'is blank for a theater user who does not belong to the theater exported' do
+      user = FactoryBot.create(:user, :producer, theaters: [resident])
+
+      expect(rows_for(user, visiting).pluck(:ClientPatronID)).to eq([''])
+    end
+
+    it 'is blank when the reporting user is not on file' do
+      user = FactoryBot.create(:user, :producer, theaters: [visiting])
+      user.destroy
+
+      expect(rows_for(user, visiting).pluck(:ClientPatronID)).to eq([''])
+    end
+  end
 end

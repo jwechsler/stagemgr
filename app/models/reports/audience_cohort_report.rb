@@ -70,7 +70,7 @@ class AudienceCohortReport < MailingList
       is_opted_in    = email_downcased.present? && email_allowlist.key?(email_downcased)
       include_email  = @allow_email_export || is_opted_in
 
-      hash = mailing_hash_from_buyer(addr, include_email)
+      hash = mailing_hash_from_buyer(addr, include_email, @target_production.theater_id)
       hash[:Title]           = @segment_name
       hash[:Season]          = @target_production.season.to_i
       hash[:OptedInForEmail] = is_opted_in ? 'Y' : 'N'

@@ -17,7 +17,7 @@ class DonationList < MailingList
       consolidation_code = 'DON'
       season_tag = order.created_at.year
       address = order.address
-      hash = mailing_hash_from_buyer(address, export_email?)
+      hash = mailing_hash_from_buyer(address, export_email?, theater.id)
       hash[:Title] = 'All Donors'
       hash[:Season] = season_tag
       hash[:CloseDate] = order.created_at.to_date

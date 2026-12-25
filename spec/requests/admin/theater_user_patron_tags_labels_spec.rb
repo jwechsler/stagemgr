@@ -1,8 +1,8 @@
 require 'rails_helper'
 require Rails.root.join('spec/support/authorization_matrix')
 
-# The labels written by imports and the donor system are matched by the
-# database without regard to case or accents. A label the database would take
+# The labels written by the donor system are matched by the database without
+# regard to case or accents. A label the database would take
 # for one of them is one of them, however a theater user spells it. Donor
 # information belongs to the default theater: the users of a co-producer or a
 # resident company see none of it.
@@ -36,8 +36,7 @@ RSpec.describe 'Theater user patron tags: label spellings and donor information'
               .pluck(:id, :tag_label, :tag_value, :theater_id)
   end
 
-  spellings = ['LGL ÍD', 'lgl íd', 'LGL ID ', ' LGL ID', "LGL ID\t", 'ＬＧＬ ＩＤ', 'LGL Réview', 'LGL Lapsëd',
-               'Externál ID', 'EXTERNAL ID']
+  spellings = ['LGL ÍD', 'lgl íd', 'LGL ID ', ' LGL ID', "LGL ID\t", 'ＬＧＬ ＩＤ', 'LGL Réview', 'LGL Lapsëd']
 
   it 'takes no tag from a user of the default theater whose label the database reads as a staff-only one' do
     before = staff_only_tags(linked)
@@ -73,6 +72,15 @@ RSpec.describe 'Theater user patron tags: label spellings and donor information'
       expect(staff_only_tags(patron)).to be_empty, label.inspect
       expect(patron.reload.external_id([world.theater_a.id])).to be_blank, label.inspect
     end
+  end
+
+  it "takes an External ID at a theater user's own theater" do
+    patron = world.patron_order_a
+
+    save(:producer_own, patron, { tag_label: AddressTag::EXTERNAL_ID, theater_id: world.theater_a.id, tag_value: 'EXT-7' })
+
+    expect(staff_only_tags(patron)).to be_empty
+    expect(patron.reload.external_id([world.theater_a.id])).to eq('EXT-7')
   end
 
   it 'still takes an ordinary label that only resembles one' do

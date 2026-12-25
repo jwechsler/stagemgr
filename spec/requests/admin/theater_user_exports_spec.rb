@@ -333,6 +333,41 @@ RSpec.describe 'Reports and exports for a theater user', :authz, type: :request 
         expect(files.size).to eq(1)
         expect(files.first).to include('Donorb')
       end
+
+      it "has the External ID of the theater exported for a theater user, and none for staff" do
+        { theater_a: 'EXT-COMPANY-A', theater_c: 'EXT-COMPANY-C' }.each do |key, value|
+          AddressTag.create!(address: world.patron_donor_a, theater: world[key], tag_label: AddressTag::EXTERNAL_ID,
+                             tag_value: value)
+        end
+        multi = world.user(:producer_multi)
+
+        perform(DonorListExport, day - 1.day, day + 1.day, world.theater_a.id, multi.id, multi.theater_ids)
+        perform(DonorListExport, day - 1.day, day + 1.day, world.theater_a.id, user_id(:box_office),
+                multi.theater_ids)
+
+        expect(files.first).to include('Donora', 'EXT-COMPANY-A')
+        expect(files.first).not_to include('EXT-COMPANY-C')
+        expect(files.last).to include('Donora')
+        expect(files.last).not_to include('EXT-COMPANY')
+      end
+
+      it 'has the External ID of the theater exported whatever theaters the job names, or when it names none' do
+        { theater_a: 'EXT-COMPANY-A', theater_c: 'EXT-COMPANY-C', theater_b: 'EXT-COMPANY-B' }.each do |key, value|
+          AddressTag.create!(address: world.patron_donor_a, theater: world[key], tag_label: AddressTag::EXTERNAL_ID,
+                             tag_value: value)
+        end
+        multi = world.user(:producer_multi)
+
+        perform(DonorListExport, day - 1.day, day + 1.day, world.theater_a.id, multi.id)
+        perform(DonorListExport, day - 1.day, day + 1.day, world.theater_a.id, multi.id,
+                [world.theater_c.id, world.theater_b.id])
+
+        expect(files.size).to eq(2)
+        files.each do |file|
+          expect(file).to include('Donora', 'EXT-COMPANY-A')
+          expect(file).not_to include('EXT-COMPANY-C', 'EXT-COMPANY-B')
+        end
+      end
     end
 
     describe 'the production attendees export' do
@@ -368,6 +403,33 @@ RSpec.describe 'Reports and exports for a theater user', :authz, type: :request 
         perform(ProductionAttendeeExport, [world.production_b.id, world.production_a.id], true, user_id(:box_office))
 
         expect(files.first).to include('Ticketa', 'Ticketb')
+      end
+
+      it "has the External ID of the production's theater for a theater user, and none for staff" do
+        { theater_a: 'EXT-COMPANY-A', theater_c: 'EXT-COMPANY-C' }.each do |key, value|
+          AddressTag.create!(address: world.patron_order_a, theater: world[key], tag_label: AddressTag::EXTERNAL_ID,
+                             tag_value: value)
+        end
+
+        perform(ProductionAttendeeExport, [world.production_a.id], false, user_id(:producer_multi))
+        AuthorizationMatrix::STAFF.each do |persona|
+          perform(ProductionAttendeeExport, [world.production_a.id], false, user_id(persona))
+        end
+
+        expect(files.first).to include('EXT-COMPANY-A')
+        expect(files.first).not_to include('EXT-COMPANY-C')
+        files.drop(1).each { |file| expect(file).not_to include('EXT-COMPANY') }
+        expect(files.size).to eq(1 + AuthorizationMatrix::STAFF.size)
+      end
+
+      it "has the External ID of the production's theater when the job names one production on its own" do
+        AddressTag.create!(address: world.patron_order_a, theater: world.theater_a, tag_label: AddressTag::EXTERNAL_ID,
+                           tag_value: 'EXT-COMPANY-A')
+
+        perform(ProductionAttendeeExport, world.production_a.id, false, user_id(:producer_own))
+
+        expect(files.size).to eq(1)
+        expect(files.first).to include('EXT-COMPANY-A')
       end
     end
 

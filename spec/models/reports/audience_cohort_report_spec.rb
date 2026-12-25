@@ -83,7 +83,7 @@ RSpec.describe AudienceCohortReport do
     end
 
     let(:target) do
-      instance_double(Production, id: 42, production_code: 'TGT', name: 'Target', season: 2025)
+      instance_double(Production, id: 42, production_code: 'TGT', name: 'Target', season: 2025, theater_id: 7)
     end
 
     let(:analysis) { instance_double(AudienceAnalysis) }
@@ -169,6 +169,41 @@ RSpec.describe AudienceCohortReport do
       r = described_class.new(42, [7], :cohort, nil, false, [], 99)
       allow(r).to receive(:save_report_to_filestore)
       r.create
+    end
+
+    # ClientPatronID is the External ID kept by the target production's
+    # theater, in a theater user's file only.
+    describe 'ClientPatronID' do
+      let(:target_theater) { FactoryBot.create(:theater) }
+      let(:second_theater) { FactoryBot.create(:theater) }
+
+      before do
+        allow(target).to receive(:theater_id).and_return(target_theater.id)
+        by_theater = { target_theater.id => 'EXT-TARGET', second_theater.id => 'EXT-SECOND' }
+        [opted_in_address, silent_address].each do |a|
+          allow(a).to receive(:external_id) { |theater_ids| by_theater.values_at(*theater_ids).compact.last.to_s }
+        end
+        allow(Admin::ReportsHelper).to receive(:attendees_on_email_list_for_productions).and_return({})
+      end
+
+      def client_patron_ids(user)
+        r = described_class.new(42, [7], :cohort, nil, false, [target_theater.id, second_theater.id], user.id)
+        allow(r).to receive(:save_report_to_filestore)
+        r.create
+        r.data[AudienceCohortReport::TRG_SEGMENT_CODE].pluck(:ClientPatronID).uniq
+      end
+
+      it "is the target production's theater's External ID for a user of several theaters" do
+        user = FactoryBot.create(:user, :producer, theaters: [target_theater, second_theater])
+
+        expect(client_patron_ids(user)).to eq(['EXT-TARGET'])
+      end
+
+      it 'is blank for an administrator, whatever theaters the account names' do
+        user = FactoryBot.create(:admin_user, theaters: [target_theater, second_theater])
+
+        expect(client_patron_ids(user)).to eq([''])
+      end
     end
   end
 end

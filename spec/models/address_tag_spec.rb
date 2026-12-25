@@ -42,20 +42,20 @@ RSpec.describe AddressTag do
   end
 
   describe 'the staff-only labels' do
-    it 'are the import and donor-system labels' do
+    it 'are the donor-system labels' do
       expect(described_class::STAFF_ONLY_LABELS)
-        .to contain_exactly('External ID', 'LGL ID', 'LGL Review', 'LGL Lapsed')
+        .to contain_exactly('LGL ID', 'LGL Review', 'LGL Lapsed')
     end
 
     it 'are recognised whatever their case or surrounding spaces' do
-      ['LGL ID', 'lgl id', ' LGL Review ', 'external id', 'LGL LAPSED'].each do |label|
+      ['LGL ID', 'lgl id', ' LGL Review ', 'lgl lapsed', 'LGL LAPSED'].each do |label|
         expect(described_class.staff_only_label?(label)).to be(true), label
         expect(described_class.new(tag_label: label).staff_only?).to be(true), label
       end
     end
 
     it 'are recognised in any spelling the database reads as one of them' do
-      ['LGL ÍD', 'lgl íd', 'ＬＧＬ ＩＤ', 'LGL Réview', 'Externál ID'].each do |label|
+      ['LGL ÍD', 'lgl íd', 'ＬＧＬ ＩＤ', 'LGL Réview', 'LGL Lapsëd'].each do |label|
         address = FactoryBot.create(:address)
         tag = described_class.create!(address: address, tag_label: label, tag_value: '1')
 
@@ -73,6 +73,13 @@ RSpec.describe AddressTag do
     it 'do not include other labels' do
       [nil, '', 'Friends', 'LGL', 'LGL ID 2', 'External'].each do |label|
         expect(described_class.staff_only_label?(label)).to be(false), label.inspect
+      end
+    end
+
+    it "do not include the External ID, which a theater's own users keep" do
+      ['External ID', 'external id', ' EXTERNAL ID ', 'Externál ID'].each do |label|
+        expect(described_class.staff_only_label?(label)).to be(false), label
+        expect(described_class.new(tag_label: label).staff_only?).to be(false), label
       end
     end
   end
