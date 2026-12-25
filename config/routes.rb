@@ -247,15 +247,6 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :auto_complete do
-      collection do
-        get :production_code
-        get :performance_code
-        get :ticket_class_code
-        get :address
-      end
-    end
-
     resources :orders do
       collection do
         post :unclaim_selected
@@ -328,6 +319,10 @@ Rails.application.routes.draw do
     resources :payment_types do
       get :new_external_payment, on: :collection
       post :create_external_payment, on: :collection
+    end
+
+    resources :file_stores, only: [] do
+      get :download, on: :member
     end
 
     resources :imports do
@@ -411,15 +406,10 @@ Rails.application.routes.draw do
     post 'lgl_sync/campaign', to: 'lgl_sync#campaign', as: :lgl_sync_campaign
   end
 
+  # A logged-in user's own home page and account settings. Theaters,
+  # productions and users are managed under Admin:: only.
   namespace :current_user do
-    # Editing and deleting theaters/productions is admin-only (Admin::); these
-    # controllers only check that someone is logged in.
-    resources :theaters, except: %i[edit update destroy] do
-      resources :productions, except: %i[edit update destroy] do
-        resources :performances
-      end
-    end
-    resource :account
+    resource :account, only: %i[show edit update]
   end
 
   # JSON API for the usher scanner app (digital tickets at the door). Devices

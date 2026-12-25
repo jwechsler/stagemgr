@@ -11,7 +11,6 @@
 //= require reveal_confirm
 //= require jquery.dataTables.yadcf
 //= require utility
-//= require activestorage
 //= require cocoon
 //= require jquery-ui/widgets/autocomplete
 //= require autocomplete-rails

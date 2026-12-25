@@ -5,9 +5,6 @@ module AuthorizationMatrix
   # Routes whose controller has neither the action nor a template for it.
   # A request to one raises instead of answering.
   ROUTED_WITHOUT_ACTION = {
-    'admin/auto_complete' => %w[
-      address create destroy edit new show update
-    ],
     'admin/donation_orders' => %w[
       destroy
     ],
@@ -51,9 +48,6 @@ module AuthorizationMatrix
   DEFINED_WITHOUT_ROUTE = {
     'admin/addresses' => %w[
       get_autocomplete_items get_autocomplete_order get_prefix
-    ],
-    'admin/auto_complete' => %w[
-      any_production_code
     ],
     'admin/donation_orders' => %w[
       common_params convert_button_label_to_state fulfill_without_printing lgl_replicate pass_donation_charge_text

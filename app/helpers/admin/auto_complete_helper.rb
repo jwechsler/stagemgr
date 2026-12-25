@@ -1,2 +1,0 @@
-module Admin::AutoCompleteHelper
-end

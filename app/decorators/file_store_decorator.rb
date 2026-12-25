@@ -11,7 +11,7 @@ class FileStoreDecorator < ApplicationDecorator
   #   end
 
   def datafile_url
-    h.rails_blob_url(object.datafile)
+    h.download_admin_file_store_url(object)
   end
 
   def datafile
