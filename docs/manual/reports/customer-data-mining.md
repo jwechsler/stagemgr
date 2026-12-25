@@ -19,7 +19,7 @@ CSV uses the TRG Arts import layout so it drops straight into a TRG upload.
 1. Navigate to **Admin Menu > Reports**.
 2. In the **Mine Customer Data** section, set the criteria fields (see below).
 3. Click **Download**. The report runs as a background job.
-4. When processing completes, you receive an email with a download link. The report also
+4. When processing completes, you receive an email with the file attached. The report also
    appears in the **Generated Reports** section at the bottom of the Reports page.
 
 !!! note "Background Job"
@@ -73,7 +73,7 @@ Email addresses are **not** exported by this report; the `Email` column is blank
 | **Email** | Blank (not exported) |
 | **Address1**, **Address2**, **City**, **State**, **Zip** | Mailing address |
 | **HomePhone** | Phone number |
-| **ClientPatronID** | The patron's id in your external system, if tagged for one of your theaters |
+| **ClientPatronID** | The patron's Stagemgr customer id (the same value as **StagemgrPatronID**) |
 | **StagemgrPatronID** | The patron's Stagemgr customer id |
 | **PrimaryTheatreAttendee** | `*` when the patron has ever attended a producing (in-house) theater |
 | **LastAttended** | Date of the patron's most recent performance, any status |

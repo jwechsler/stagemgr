@@ -1,7 +1,7 @@
 # Managing Patrons
 
-!!! info "Role: Box Office Staff, Managers, Administrators"
-    Patron records (called "Addresses" in Stagemgr) are the foundation of customer management. Every ticket buyer, donor, member, and comp recipient has an address record.
+!!! info "Role: Box Office, Administrators; Theater Users for their own patrons"
+    Patron records (called "Addresses" in Stagemgr) are the foundation of customer management. Every ticket buyer, donor, member, and comp recipient has an address record. Theater users work with the patrons of their own theaters only; see [What Theater Users See](#what-theater-users-see).
 
 **Navigation:** Admin > Addresses
 
@@ -24,14 +24,21 @@ Stagemgr provides an autocomplete search that appears throughout the system wher
 !!! tip
     Typing at least three characters triggers the autocomplete dropdown. If you do not see the patron you expect, try searching by last name only or by email address from the full Addresses index page.
 
+For a theater user, the search and the Addresses list contain only
+[their own patrons](#what-theater-users-see), and the recent productions shown
+beside a result are those of their own theaters.
+
 ---
 
 ## Creating a New Patron Record
 
+!!! info "Role: Box Office, Administrators"
+    Theater users have no **New address** button. Their patrons are created by placing an order.
+
 1. Navigate to **Admin > Addresses**.
-2. Click **New Address**.
+2. Click **New address**.
 3. Fill in the required and optional fields (see table below).
-4. Click **Save**.
+4. Click **Save Customer**.
 
 ### Patron Fields
 
@@ -60,8 +67,12 @@ Stagemgr provides an autocomplete search that appears throughout the system wher
 
 1. Navigate to **Admin > Addresses** and search for the patron.
 2. Click the patron's name to open their record.
-3. Edit any fields as needed.
-4. Click **Save**.
+3. Click **Edit** and change any fields as needed.
+4. Click **Save Customer**.
+
+A theater user can edit their own patrons in the same way. On the edit form
+they see and change only the tags that belong to their own theaters (see
+[Patron Tags](patron-tags.md#who-sees-which-tags)).
 
 ---
 
@@ -80,6 +91,10 @@ Each patron record supports a photo attachment. Uploaded images are processed in
 2. Click the photo upload area or **Choose File**.
 3. Select an image file and save the record.
 
+The photo is sent with the rest of the form when you save. The web server's
+request size limit applies to the whole form: 10 MB in the Nginx configuration
+shipped with Stagemgr (`client_max_body_size`).
+
 ---
 
 ## Shared Address Records Across Theaters
@@ -97,15 +112,38 @@ Address records in Stagemgr are **shared across all theaters** in the system. A 
 
 ## What Theater Users See
 
-Theater users see a narrower view of a patron than box office staff and
-administrators:
+Theater users work with their own patrons, and see a narrower view of each
+one than box office staff and administrators.
 
+**Their patrons** are the people who have:
+
+- a ticket order or a donation order at one of the theaters the user is
+  associated with, whatever the order's status; or
+- a tag that belongs to one of those theaters.
+
+A theater counts even when it is inactive. Buying a flex pass or a membership
+does not by itself make someone a theater's patron.
+
+The customer list, the customer page, the edit form and the patron search in
+order entry contain only these patrons. Any other patron's page is refused.
+
+- **Customer list**: there is no **New address** button and no **Merge
+  Selected** button. The **Visits** column counts visits at the theater
+  user's own theaters only.
 - **Notes column** (customer list): an active member shows as
   **Member [Offer Name]**, the membership offer's name as plain text, instead
-  of the linked member code.
-- **Customer page**: there is no **Active Memberships** box and no donor tier
-  labels. The tag list still shows. **Productions Attended** lists only
-  productions at the theater user's own theaters.
+  of the linked member code. Flex pass codes are not shown.
+- **Customer page**: there is no **Active Memberships** box and no **Active
+  Flex Passes** box. Donor tier labels are shown only to theater users who
+  belong to the default theater. The tag list shows the tags that belong to
+  the theater user's own theaters (see
+  [Patron Tags](patron-tags.md#who-sees-which-tags)). **Productions Attended**
+  lists only productions at the theater user's own theaters, and **Order
+  History** lists only ticket orders and donation orders at those theaters.
+- **Email addresses** are shown on screen, on the customer list and the
+  customer page. Whether email addresses are included in a theater user's
+  exports depends on the theaters they belong to; see
+  [User Roles & Permissions](../getting-started/user-roles.md#resident-status).
 
 ---
 

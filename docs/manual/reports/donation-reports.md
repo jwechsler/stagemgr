@@ -1,7 +1,9 @@
 # Donation Reports
 
 !!! info "Roles"
-    **Donor export:** All Users (Show Reports permission)
+    **Donor export:** All Users (Show Reports permission). Theater Users export donations
+    credited to their own theaters only.
+
     **Donation Totals:** Box Office, Admin (Box Office Reports permission)
 
 **Navigation:** Admin Menu > Reports > Donor export / Donation Totals
@@ -30,7 +32,7 @@ thank-you letter mail merges.
 2. In the **Donor export** section, enter a **start date** and **end date**.
 3. Select a **theater** from the dropdown.
 4. Click **Generate**. The report runs as a background job.
-5. When processing completes, you will receive an email with a download link. The report also
+5. When processing completes, you will receive an email with the file attached. The report also
    appears in the **Generated Reports** section at the bottom of the Reports page.
 
 ### Input Fields
@@ -39,7 +41,7 @@ thank-you letter mail merges.
 |---|---|---|
 | **Start Date** | Yes | Include donations on or after this date |
 | **End Date** | Yes | Include donations on or before this date |
-| **Theater** | Yes | Filter donations to a specific theater |
+| **Theater** | Yes | Filter donations to a specific theater. Theater Users are offered only their own theaters |
 
 ### Report Contents
 
@@ -48,9 +50,11 @@ thank-you letter mail merges.
 | **Donor Name** | Full name of the donor |
 | **Address** | Mailing address |
 | **Phone** | Phone number |
-| **Email** | Email address |
+| **Email** | Email address. Included for Administrators, Box Office and Theater Users with resident status; blank for other Theater Users (see [Email Filtering in Exports](trg-exports.md#email-filtering-in-exports)) |
 | **Donation Date** | Date of the donation |
 | **Amount** | Donation amount |
+| **ClientPatronID** | For a Theater User, the patron's **External ID** for the selected theater; for Administrators and Box Office, the patron's Stagemgr customer id (see [Patron ID Columns](trg-exports.md#patron-id-columns)) |
+| **StagemgrPatronID** | The patron's Stagemgr customer id |
 
 !!! note "Background Job"
     This report runs as a background job and is delivered via email. Processing time depends on

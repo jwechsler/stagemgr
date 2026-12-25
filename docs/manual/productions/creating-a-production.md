@@ -128,6 +128,8 @@ Flagged productions show an **External sales** label on the production page's Se
 
 Upload a promotional image for the production. Recommended size: **250x375 pixels**. This image appears on the website calendar, production listing, and in some email templates.
 
+The image is sent with the rest of the form when you save. The web server's request size limit applies to the whole form: 10 MB in the Nginx configuration shipped with Stagemgr (`client_max_body_size`).
+
 ### Credit Lines
 
 Text block for artistic credits (director, cast, designers). Displayed on the production's public page.

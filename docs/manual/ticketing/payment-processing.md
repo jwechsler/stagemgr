@@ -105,6 +105,8 @@ Flex pass payments redeem a previously purchased flex pass for tickets.
 
 See [Flex Pass Orders](flex-pass-orders.md) for details on purchasing and managing flex passes.
 
+Pass codes are shown to Box Office and Administrator users. A Theater User who opens an order paid by flex pass sees the payment without its code.
+
 !!! warning "Flex Pass Restrictions"
     Flex pass redemption may be limited by expiration date and remaining uses. If the pass is expired or has no remaining uses, the system will reject the payment.
 

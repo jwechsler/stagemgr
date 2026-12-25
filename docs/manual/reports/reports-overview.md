@@ -2,7 +2,8 @@
 
 !!! info "Access"
     All users can access basic reports. Box Office and Admin users have access to additional
-    operational and reconciliation reports. Admin-only reports are noted below.
+    operational and reconciliation reports. Admin-only reports are noted below. Theater Users
+    run their reports for their own theaters and productions only.
 
 **Navigation:** Admin Menu > Reports
 
@@ -18,12 +19,28 @@ you see depend on your user role.
 
 | Permission Group | Reports | Roles |
 |---|---|---|
-| **Show Reports** | Production Sales By Performance, Royalty Report, Production Attendees, TRGArts Production Export, Donor export | All users |
-| **Box Office Reports** | Daily Receipts, Print Tickets, Donation Totals, Membership Orders, FlexPass Patron Report, TRGArts Export by Performance Date, First Time Attendees (TRG) | Box Office, Admin |
+| **Show Reports** | Production Sales By Performance, Royalty Report, Production Attendees, Donor export | All users |
+| **Box Office Reports** | Daily Receipts, Print Tickets, Donation Totals, Membership Orders, FlexPass Patron Report, TRGArts Production Export, TRGArts Export by Performance Date, First Time Attendees (TRG) | Box Office, Admin |
 | **House Management** | House Management Seating Report | Box Office, Admin |
 | **Reconciliation** | FlexPass Sales, Weekly Box Office | Box Office, Admin |
 | **Membership** | Membership Usage | Box Office, Admin |
 | **Customer Data Mining** | Mine Customer Data | Admin only |
+
+### What Theater Users Can Run
+
+A Theater User sees the four **Show Reports** on the Reports page and nothing else:
+
+| Report | Scope for a Theater User |
+|---|---|
+| **Production Sales By Performance** | Productions of their own theaters |
+| **Royalty Report** | Productions of their own theaters |
+| **Production Attendees** | Productions of their own theaters |
+| **Donor export** | Donations credited to one of their own theaters |
+
+Patron email addresses in the files a Theater User exports depend on **resident status**:
+the user must belong to an **Active** theater whose class is **Resident Company**,
+**Co-production** or **Default**. See
+[Email Address Inclusion Rules](production-attendees.md#email-address-inclusion-rules).
 
 ## Selecting a Production
 
@@ -89,7 +106,7 @@ Larger or more complex reports run as background jobs. When you submit one of th
 
 1. The system queues the report for processing.
 2. You see a confirmation message that the report has been queued.
-3. When processing completes, the system emails you a download link.
+3. When processing completes, the system emails you the file as an attachment.
 4. The generated report also appears in the **Generated Reports** section at the bottom of the Reports page.
 
 !!! note "Background Job Reports"
@@ -120,6 +137,12 @@ The bottom of the Reports page displays a list of previously generated reports. 
 Generated reports remain available for download until they are cleaned up by the system. If you
 need a report again after it has been removed, simply re-run it.
 
+!!! note "Your reports only"
+    The list shows only the reports **you** generated. A generated report can be downloaded
+    from Stagemgr only by the user who generated it, while signed in, and the notification
+    email with the file attached goes to that user alone. To share a report, send the file
+    yourself.
+
 ## Common Input Fields
 
 Most reports require you to specify a scope before generating:
@@ -128,7 +151,7 @@ Most reports require you to specify a scope before generating:
 |---|---|---|
 | **Production** | Production Sales By Performance, Royalty Report, Production Attendees, TRGArts Production Export | Search for a production with the [production picker](../productions/finding-productions.md#the-production-search-picker) |
 | **Date Range** | Daily Receipts, Donations, Memberships, FlexPass, Weekly Box Office | Start and end dates to filter records |
-| **Theater** | Donor export, Donation Totals | Filter by producing theater |
+| **Theater** | Donor export | Filter by producing theater. Theater Users are offered only their own theaters |
 | **Performance Date** | House Management Seating Report | Select a specific performance date |
 
 !!! warning "Date Range Limits"

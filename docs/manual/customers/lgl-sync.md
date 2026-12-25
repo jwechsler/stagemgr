@@ -1,8 +1,9 @@
 # Little Green Light Sync
 
 !!! info "Role: Administrators"
-    Anyone can see a customer's LGL ID. The **Re-sync with LGL** button and the
-    sync status page are for administrators.
+    Box office staff and administrators see a customer's `LGL ID`, `LGL Review`
+    and `LGL Lapsed` tags; theater users do not. The **Re-sync with LGL** button
+    and the sync status page are for administrators.
 
 When Little Green Light (LGL) sync is configured, Stagemgr keeps each customer
 linked to the matching constituent in the default theater's LGL account, so a
@@ -137,8 +138,9 @@ new LGL record for them.
 ## The LGL Review Tag
 
 When Stagemgr cannot decide safely, it does not guess. It adds an `LGL Review`
-tag to the customer whose value says why (`1234` stands for an LGL constituent
-id, `#5678` for a Stagemgr customer id):
+tag (seen by box office staff and administrators) to the customer whose value
+says why (`1234` stands for an LGL constituent id, `#5678` for a Stagemgr
+customer id):
 
 | Reason | Meaning |
 |---|---|

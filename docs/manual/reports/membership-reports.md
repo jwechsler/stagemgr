@@ -119,7 +119,7 @@ date range, with an optional TRG-compatible format for TRG Arts integration.
 4. Optionally, limit the export to one or more membership offers using the
    [offer picker](reports-overview.md#selecting-offers) -- search by offer name or tag.
 5. Click **Generate**. The report runs as a background job.
-6. When processing completes, you will receive an email with a download link. The report also
+6. When processing completes, you will receive an email with the file attached. The report also
    appears in the **Generated Reports** section at the bottom of the Reports page.
 
 ### Input Fields

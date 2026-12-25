@@ -28,6 +28,8 @@ The following operations are processed as background jobs:
 
 When you click **Download** on a report, the job is queued and you will receive the completed CSV by email. You do not need to keep the browser open.
 
+The finished file is also listed under **Generated reports** at the bottom of the Reports page. The list holds only the files you generated yourself, and a generated file can be downloaded only by the user who generated it.
+
 !!! tip "Show vs. Download"
     Some reports offer both a **Show** option (displays results in the browser immediately) and a **Download** option (generates a CSV in the background). Use Show for quick lookups and Download for large datasets.
 
@@ -42,7 +44,7 @@ All [import operations](../imports/imports-overview.md) run as background jobs:
 - Flex Pass Orders Import
 - Donor Levels Import
 
-After uploading your CSV, the import is queued for processing. When the import finishes, a per-row result file is generated for Bulk Orders, Flex Pass Orders, and Donor Levels imports, and is emailed to you if any row failed. See [Result File](../imports/imports-overview.md#result-file) for details.
+The CSV is sent with the import form itself, so the web server's request size limit applies to the whole form: 10 MB in the Nginx configuration shipped with Stagemgr (`client_max_body_size`). After uploading your CSV, the import is queued for processing. When the import finishes, a per-row result file is generated for Bulk Orders, Flex Pass Orders, and Donor Levels imports, and is emailed to you if any row failed. See [Result File](../imports/imports-overview.md#result-file) for details.
 
 ### House Count Calculations
 

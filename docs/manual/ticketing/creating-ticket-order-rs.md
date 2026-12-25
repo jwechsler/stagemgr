@@ -9,6 +9,9 @@
 
 Reserved seating ticket orders allow patrons to select specific seats from the venue's seat map. The process is similar to general admission ordering but includes an interactive seat selection step instead of simple quantity entry.
 
+!!! note "Theater Users"
+    A **Theater User** can place orders too, for their own theaters only. The patron lookup suggests only their own patrons -- people with a ticket or donation order at one of their theaters, or a tag belonging to one of them -- and the attended history under each suggestion lists only their own productions. The **Performance** field accepts only performances of their own theaters' productions. A patron who is new to their theaters is entered in the address fields and becomes their patron when the order is placed.
+
 ## Step-by-Step Process
 
 ### Step 1: Customer Lookup
