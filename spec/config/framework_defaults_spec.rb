@@ -106,8 +106,16 @@ RSpec.describe 'framework defaults' do
       expect($LOAD_PATH.map(&:to_s)).to include(Rails.root.join('lib').to_s)
     end
 
+    # The second half reads the log device itself: a value that reaches the
+    # configuration after the logger was created would pass the first line
+    # and leave the file uncapped.
     it 'caps the test log at 100 MB' do
       expect(Rails.application.config.log_file_size).to eq(100.megabytes)
+
+      devices = Rails.logger.broadcasts.filter_map { |logger| logger.instance_variable_get(:@logdev) }
+      test_log = devices.find { |device| device.filename.to_s == Rails.root.join('log/test.log').to_s }
+      expect(test_log).to be_present
+      expect(test_log.instance_variable_get(:@shift_size)).to eq(100.megabytes)
     end
   end
 
