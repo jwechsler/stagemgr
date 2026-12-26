@@ -6,6 +6,9 @@ class ApplicationController < ActionController::Base
   # What a visitor who is not logged in sees instead of an unexpected error's text.
   GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again or contact the box office.'.freeze
 
+  # What anyone sees when a form is posted from a page whose token is no longer current.
+  OUT_OF_DATE_PAGE_MESSAGE = 'Your page was out of date. Please try again.'.freeze
+
   # RAILS_RAISE_ERRORS disables the global rescue so the real exception (with
   # backtrace) surfaces in test runs instead of collapsing into a redirect loop.
   rescue_from StandardError, with: :handle_exception unless Rails.env.development? || ENV['RAILS_RAISE_ERRORS'].present?
@@ -20,6 +23,12 @@ class ApplicationController < ActionController::Base
       format.js   { head :forbidden, content_type: 'text/html' }
     end
   end
+
+  # A form posted without a current authenticity token: the page it came from
+  # was loaded before the session changed (a login, a logout, a long wait).
+  # Declared below the StandardError rescue so this handler is the one used.
+  # It asks for another try and files no error report.
+  rescue_from ActionController::InvalidAuthenticityToken, with: :handle_out_of_date_page
 
   attr_accessor :markdown
 
@@ -134,6 +143,19 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # Sends a full-page request back to the page the form was on, to be loaded
+  # again; a script or JSON request gets the message as JSON.
+  def handle_out_of_date_page(_exception)
+    Rails.logger.info "Out-of-date page: #{request.request_method} #{request.path}"
+
+    if request.xhr? || request.format.json?
+      render json: { error: OUT_OF_DATE_PAGE_MESSAGE }, status: :unprocessable_entity
+    else
+      flash[:error] = OUT_OF_DATE_PAGE_MESSAGE
+      redirect_to(same_host_referer? ? request.referer : root_path)
+    end
+  end
+
   # The session lookup can itself be what failed (database down), and must not
   # raise again inside the error handler.
   def logged_in_for_error_message?
@@ -147,10 +169,16 @@ class ApplicationController < ActionController::Base
   # raise_on_open_redirects is on), and not to the page that just failed,
   # which would loop.
   def referer_safe_after_error?
+    same_host_referer? && URI.parse(request.referer).path != request.path
+  end
+
+  # A form's page may have the address the form posts to (a page that posts
+  # to itself); loading it again is a GET, so the same-path rule above is not
+  # needed for it.
+  def same_host_referer?
     return false if request.referer.blank?
 
-    referer = URI.parse(request.referer)
-    referer.host == request.host && referer.path != request.path
+    URI.parse(request.referer).host == request.host
   rescue URI::InvalidURIError
     false
   end
