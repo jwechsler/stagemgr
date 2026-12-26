@@ -117,7 +117,7 @@ RSpec.describe 'Admin authorization check', type: :controller do
     end
   end
 
-  context 'when a missing check raises (every environment but production)' do
+  context 'when a missing check raises (every environment)' do
     it_behaves_like 'the login check and a refusal come first'
 
     it 'raises for a rendered page, a redirect and a JSON answer alike' do
@@ -148,7 +148,7 @@ RSpec.describe 'Admin authorization check', type: :controller do
     end
   end
 
-  context 'when a missing check is only reported (production)' do
+  context 'when a missing check is only reported (the setting is true)' do
     before { report_only! }
 
     it_behaves_like 'the login check and a refusal come first'
