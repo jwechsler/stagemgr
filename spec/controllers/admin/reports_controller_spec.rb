@@ -607,6 +607,18 @@ RSpec.describe Admin::ReportsController, type: :controller do
         expect(response.body).to include('Resource Pull Sheet')
       end
 
+      # The jQuery UI date picker writes the chosen date to the first element with its
+      # field's id, so a shared id changes another report's date.
+      it 'gives every date field its own id and points each label at a field' do
+        get :index
+
+        page = Nokogiri::HTML(response.body)
+        ids = page.css('input.date_picker').pluck('id')
+        expect(ids).to include('house_management_seating_performance_day', 'resource_pull_performance_day')
+        expect(ids.tally.select { |_id, count| count > 1 }).to be_empty
+        expect(page.css('label[for*="_date"], label[for$="_day"]').pluck('for') - ids).to be_empty
+      end
+
       it 'shows the Print Tickets block and its Download button when no print service is configured' do
         Rails.configuration.x.tktprint = { 'service' => '' }
         expect(TicketPrinters).not_to be_configured
