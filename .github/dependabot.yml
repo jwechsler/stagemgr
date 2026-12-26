@@ -1,0 +1,39 @@
+# Dependabot opens pull requests for security fixes only. Routine version
+# updates are off (open-pull-requests-limit: 0); security updates are not
+# limited by that setting. Each ecosystem's security fixes arrive grouped in
+# one pull request.
+#
+# GitHub reads this file from the default branch only, and security update
+# pull requests always target the default branch. See
+# docs/manual/developer/linting.md for how they join a release batch.
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      ruby-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      javascript-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
