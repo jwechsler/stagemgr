@@ -1,5 +1,19 @@
 # haml-lint (bin/haml-lint). Its RuboCop linter reads .rubocop.yml; keep the
 # line limit in step with RuboCop's default of 120.
+#
+# .haml-lint_todo.yml is the baseline of messages that existed when the CI
+# check was added: per linter, the files that are not yet clean. Regenerate it
+# with the command in its header (docs/manual/developer/linting.md); it only
+# ever shrinks.
+inherits_from: .haml-lint_todo.yml
+
+# A bare `bin/haml-lint` lints every .haml file under the current directory.
+# Keep installed gems and packages out of it, so it covers the same files
+# (app/views and sites) on a workstation as in CI.
+exclude:
+  - 'vendor/**/*'
+  - 'node_modules/**/*'
+
 linters:
   LineLength:
     max: 120
