@@ -145,9 +145,12 @@ module TktprintPrintable
     # admission classes (TicketAdmission#prints_ticket?) print; virtual (streaming) and other classes print no
     # ticket but stay on the receipt line items/amount.
     seat_pool = performance.production.has_reserved_seating? ? seats.to_a : []
+    # Tickets go out in seat order (see tickets_in_seat_order): tktprint prints
+    # them in the order received.
+    tickets = []
     ticket_line_items.select { |tli| tli.ticket_class&.prints_ticket? }.each do |tli|
       tli.ticket_count.times do
-        seat_location = ""
+        seat = nil
         if tli.ticket_class&.holds_seats?
           sa = if tli.seat_assignment_id.present?
                  seat_pool.find { |s| s.id == tli.seat_assignment_id }
@@ -156,18 +159,27 @@ module TktprintPrintable
                end
           if sa
             seat_pool.delete(sa)
-            seat_location = sa.seat.location
+            seat = sa.seat
           end
         end
 
-        order_payload[:tickets_attributes] << {
-          ticket_class: tli.ticket_class.class_code,
-          seat: seat_location
-        }
+        tickets << [tli.ticket_class.class_code, seat]
       end
+    end
+    order_payload[:tickets_attributes] = tickets_in_seat_order(tickets).map do |class_code, ticket_seat|
+      { ticket_class: class_code, seat: ticket_seat ? ticket_seat.location : "" }
     end
 
     PrinterTextSanitizer.sanitize_payload(order_payload)
+  end
+
+  # Sorts [class_code, seat] pairs by row, then by seat number as a number (2
+  # before 10), whatever the ticket class. Shorter row names come first, so row
+  # AA follows Z and row 10 follows 9. Tickets without a seat (general
+  # admission, add-ons) go last, in the order given.
+  def tickets_in_seat_order(tickets)
+    seated, unseated = tickets.partition { |_class_code, seat| seat }
+    seated.sort_by { |_class_code, seat| [seat.row.length, seat.row.upcase, seat.seat_number] } + unseated
   end
 
   def reprint_existing_order(batch_id, batch_sequence, client)
