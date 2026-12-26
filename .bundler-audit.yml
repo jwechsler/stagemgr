@@ -43,7 +43,7 @@ ignore:
   # jquery-ui-rails 7.0: resolved by jquery-ui-rails 8.0 or later
   - CVE-2022-31160
 
-  # puma 6.5: resolved by puma 7.2 or later
+  # puma 6.5: resolved by puma 7.2.4 / 8.0.5 / 8.1.3 or later
   - CVE-2026-47736
   - CVE-2026-47737
   - GHSA-4v6q-hvv7-49h9
