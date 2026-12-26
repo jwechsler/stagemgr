@@ -31,3 +31,60 @@ jobs:
 
       - name: Run RuboCop
         run: rubocop --format github
+
+  haml-lint:
+    name: HAML lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+
+      # Standalone for the same reason as RuboCop above. haml-lint runs its
+      # RuboCop linter in-process, so it needs the rubocop gems as well. The
+      # versions are read from Gemfile.lock, so the check lints with what
+      # bin/haml-lint uses locally and a gem bump changes one file. parser and
+      # rubocop-ast come first: installed ahead of rubocop, they satisfy its
+      # dependency and no newer release is pulled in beside them.
+      - name: Install haml-lint
+        run: |
+          gems=$(ruby -rbundler -e '
+            locked = Bundler::LockfileParser.new(File.read("Gemfile.lock")).specs.to_h { |s| [s.name, s.version] }
+            names = %w[parser rubocop-ast rubocop rubocop-rails haml haml_lint]
+            puts names.map { |name| "#{name}:#{locked.fetch(name)}" }.join(" ")
+          ')
+          echo "Installing $gems"
+          gem install --no-document $gems
+
+      # No path argument: every .haml file in the checkout (app/views and
+      # sites), as a bare bin/haml-lint does locally. .haml-lint.yml inherits
+      # the baseline in .haml-lint_todo.yml, so only messages that are not in
+      # the baseline fail the job.
+      - name: Run haml-lint
+        run: haml-lint --reporter github
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+
+      # bundler-audit only reads Gemfile.lock, so it is installed standalone
+      # too and is not part of the bundle.
+      - name: Install bundler-audit
+        run: gem install --no-document bundler-audit:0.9.3
+
+      # The advisory database (rubysec/ruby-advisory-db) is fetched from GitHub
+      # on every run, so a newly published advisory fails the next run even
+      # when Gemfile.lock has not changed.
+      - name: Fetch the advisory database
+        run: bundle-audit update
+
+      # Advisory ids listed in .bundler-audit.yml are skipped; anything else
+      # reported against a gem in Gemfile.lock fails the job.
+      - name: Run bundler-audit
+        run: bundle-audit check

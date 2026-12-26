@@ -33,8 +33,8 @@ gh pr create --base release/2026-10f
 ```
 
 CI runs on every PR, on every push to a release branch, and on every push to
-`master`. Small chores can be committed straight to the release branch, as
-they used to be to `master`.
+`master` ([what it checks](linting.md)). Small chores can be committed
+straight to the release branch, as they used to be to `master`.
 
 ## Hotfixes
 
