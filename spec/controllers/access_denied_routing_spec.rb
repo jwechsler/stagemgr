@@ -143,13 +143,28 @@ RSpec.describe 'CanCan::AccessDenied routing' do
     end
 
     # production.rb is not loaded in a spec run, so its setting is read from
-    # the file: every line that assigns it, comments left out.
+    # the file: the value on every line that assigns it, however the
+    # configuration object is named there, comment lines left out.
     def report_only_settings(path)
-      path.read.scan(/^\s*config\.x\.authorization_check_report_only\s*=\s*(.+?)\s*$/).flatten
+      path.read.scan(/^[^#\n]*\.x\.authorization_check_report_only\s*=(?!=)\s*(\w+)/).flatten
     end
 
     it 'raises in production: the setting there is false, and set once' do
       expect(report_only_settings(Rails.root.join('config/environments/production.rb'))).to eq(['false'])
+    end
+
+    it 'reads the setting however the line is written' do
+      file = Pathname.new(Dir.mktmpdir).join('sample.rb')
+      file.write(<<~RUBY)
+        # config.x.authorization_check_report_only = true
+        Rails.application.config.x.authorization_check_report_only = true
+        Rails.configuration.x.authorization_check_report_only=false # a note
+        raise if config.x.authorization_check_report_only == true
+      RUBY
+
+      expect(report_only_settings(file)).to eq(%w[true false])
+    ensure
+      file&.dirname&.rmtree
     end
 
     it 'is switched to reporting only by no environment or initializer' do
