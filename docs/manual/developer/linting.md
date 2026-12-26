@@ -121,3 +121,25 @@ with the upgrade that resolves each group.
 **Entries are removed as upgrades land.** A PR that updates a gem also deletes
 that gem's ids from `.bundler-audit.yml`; `bundle-audit check` passing with the
 entries removed confirms the update cleared them.
+
+## Dependabot security updates
+
+Dependabot (GitHub's dependency service) opens a pull request when a fixed
+version exists for a gem, JavaScript package or GitHub Action with a published
+advisory. `.github/dependabot.yml` groups those fixes into one pull request per
+ecosystem and keeps routine version updates off. The feature itself is switched
+on in the repository's settings (Dependabot alerts, Dependabot security updates
+and grouped security updates).
+
+Two things follow from how GitHub runs it:
+
+- **The file is read from the default branch.** A change to it takes effect
+  when the release that carries it reaches `master`.
+- **Its pull requests target `master`.** Change the base to the open release
+  branch before merging, so the fix ships with the batch
+  ([Releases](releases.md)). Treat one as a hotfix only when it cannot wait.
+
+A Dependabot pull request that updates a gem should also delete that gem's ids
+from `.bundler-audit.yml`, as any other gem update does. It may propose a major
+version (for example where an advisory has no fix in the current series);
+close those that belong to a planned upgrade.

@@ -810,7 +810,7 @@ seating quickview removal; CI and documentation.
 | `2027-02e` Remaining 7.x flips | — | Transaction and callback settings; serialization settings (`default_column_serializer`, `marshalling_format_version`, `use_big_decimal_serializer`, `cache_format_version = 7.1`); `enqueue_after_transaction_commit` and `yjit`; anything held back from 01c; remove the 02b cookie rotator | Payment paths: run the R4 checks |
 | `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs; `load_defaults 7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
 | `2027-03a` Rails 8.1 | — | 3a and 3b: the 8.0 commit and the 8.1 commit; rspec-rails 8; `connection_pool` pin reviewed; `load_defaults` held at `7.2` | Alone. Release 2's pre-flight. About a week's soak |
-| `2027-03b` 8.x defaults | — | 8.0 and 8.1 defaults flips, `load_defaults 8.1`; image_processing 2; Dependabot's Rails-major ignore lifted; dependency-audit baseline trimmed | Small groups, as for 7.x |
+| `2027-03b` 8.x defaults | — | 8.0 and 8.1 defaults flips, `load_defaults 8.1`; image_processing 2; Dependabot configuration revisited (version updates on or off); dependency-audit baseline trimmed | Small groups, as for 7.x |
 | `2027-03c` Ruby 3.4 | — | 3c, with the 1c host checklist | Alone |
 | `2027-03d` Close-out | Account mail flow; manual pages and release note; static-analysis CI job; transport settings tidy-up | None | The account mail flow may ride any earlier non-isolated batch after 02b. HSTS increases are `server.yml` edits and need no batch |
 
@@ -866,9 +866,9 @@ move.
   `rack ~> 2.2` (`Gemfile.lock:557`), so `rack ~> 2.2` stays pinned through 8.1
   (R13, Q1). Nothing about the mount gets easier after 8.1, so the job
   dashboard change lands first (01c) and its request specs then cover the
-  dashboard across both version steps. Dependabot ignores major versions of
-  rack, sinatra, resque and connection_pool until Rack 3 is taken up as its
-  own project.
+  dashboard across both version steps. Major versions of rack, sinatra,
+  resque and connection_pool wait until Rack 3 is taken up as its own
+  project; a Dependabot pull request proposing one is closed.
 - **rack-attack and Rails rate limiting.** rack-attack 6.8.0 does not depend
   on the Rails version; its store is a `RedisCacheStore`
   (`config/initializers/rack_attack.rb:4`), which is why `connection_pool` is
@@ -896,7 +896,11 @@ move.
 - **CI additions.** The new jobs sit beside the existing zeitwerk, eager-load,
   RSpec, Cucumber and production precompile steps. The dependency audit starts
   from a baseline grouped by the upgrade that clears each entry; the baseline
-  is trimmed in 03b. Dependabot ignores Rails majors until 03a has released.
+  is trimmed in 03b. Dependabot is set to grouped security updates only
+  (`.github/dependabot.yml`, 2026-12-26); a Rails-major pull request it opens
+  before 03a is closed. **Revisit the Dependabot configuration once 8.1 has
+  released (03b):** whether to turn on weekly version updates, how to group
+  them, and which majors to hold back.
   The Redis service image is pinned to a major version. The static-analysis
   job joins at close-out.
 - **Smoke checklist additions.** Each batch adds its rows to
