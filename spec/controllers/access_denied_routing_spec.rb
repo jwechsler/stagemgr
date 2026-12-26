@@ -106,7 +106,7 @@ RSpec.describe 'CanCan::AccessDenied routing' do
       allow(controller).to receive(:current_user).and_return(user)
     end
 
-    it 'raises, after notifying, outside production' do
+    it 'raises, after notifying' do
       expect { get :index }.to raise_error(CanCan::AuthorizationNotPerformed)
       expect(ExceptionNotifier).to have_received(:notify_exception)
         .with(an_instance_of(CanCan::AuthorizationNotPerformed), hash_including(:env)).once
@@ -142,9 +142,35 @@ RSpec.describe 'CanCan::AccessDenied routing' do
       expect(ExceptionNotifier).not_to have_received(:notify_exception)
     end
 
-    it 'is switched to reporting only in production' do
-      expect(Rails.root.join('config/environments/production.rb').read)
-        .to match(/^  config\.x\.authorization_check_report_only = true$/)
+    # production.rb is not loaded in a spec run, so its setting is read from
+    # the file: the value on every line that assigns it, however the
+    # configuration object is named there, comment lines left out.
+    def report_only_settings(path)
+      path.read.scan(/^[^#\n]*\.x\.authorization_check_report_only\s*=(?!=)\s*(\w+)/).flatten
+    end
+
+    it 'raises in production: the setting there is false, and set once' do
+      expect(report_only_settings(Rails.root.join('config/environments/production.rb'))).to eq(['false'])
+    end
+
+    it 'reads the setting however the line is written' do
+      file = Pathname.new(Dir.mktmpdir).join('sample.rb')
+      file.write(<<~RUBY)
+        # config.x.authorization_check_report_only = true
+        Rails.application.config.x.authorization_check_report_only = true
+        Rails.configuration.x.authorization_check_report_only=false # a note
+        raise if config.x.authorization_check_report_only == true
+      RUBY
+
+      expect(report_only_settings(file)).to eq(%w[true false])
+    ensure
+      file&.dirname&.rmtree
+    end
+
+    it 'is switched to reporting only by no environment or initializer' do
+      files = Rails.root.glob('config/{application.rb,environments/*.rb,initializers/**/*.rb}')
+
+      expect(files.flat_map { |path| report_only_settings(path) }).to all(eq('false'))
       expect(Rails.configuration.x.authorization_check_report_only).not_to be(true)
     end
   end
