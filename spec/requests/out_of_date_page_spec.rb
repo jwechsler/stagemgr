@@ -1,5 +1,6 @@
 require 'rails_helper'
 require Rails.root.join('spec/support/authorization_matrix/matchers')
+require Rails.root.join('spec/support/request_login')
 
 # A form posted without a current authenticity token is answered with a
 # request to try again, on public and admin pages alike, and is not filed as
