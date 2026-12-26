@@ -4,8 +4,9 @@
 Status updated 2026-12-25: production runs Rails 7.2.3.2 on Ruby 3.3.12.*
 
 **Status at 2026-12-25.** Releases 1 and 2 below are done and deployed, and two
-of the nine defaults flips that follow Release 2 have shipped. What
-remains to reach Rails 8.1 and Ruby 3.4: defaults flips 3 to 9 and the
+of the nine defaults flips that follow Release 2 have shipped (a third is on
+`release/2027-01a` as of 2026-12-26). What
+remains to reach Rails 8.1 and Ruby 3.4: defaults flips 4 to 9 and the
 `has_many_inversing` flip, the 8.0 and 8.1 version steps, their defaults, and
 the Ruby 3.4 window. That work now ships through the regular release batches
 (`release/YYYY-MM<letter>`, see
@@ -480,8 +481,8 @@ Keep this list current: it is also the record of what a replacement host needs
 ### Release 2: Rails 6.1 → 7.2 · ~3.5 days + defaults flips
 
 *Done on `rails-7.2` and deployed: released to `master` as `v2026.11f` (tagged
-2026-12-06). The defaults flips are in progress, 2 of 9 shipped; see "Defaults
-flips" below.*
+2026-12-06). The defaults flips are in progress, 2 of 9 shipped and a third
+on `release/2027-01a`; see "Defaults flips" below.*
 
 On branch `rails-7.2`, one commit per step. `load_defaults` stays at `6.1`
 throughout. `app:update` generates `new_framework_defaults_7_0.rb`, `_7_1.rb` and `_7_2.rb`;
@@ -663,9 +664,10 @@ walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
 - When a file is fully enabled, delete it and bump `load_defaults` (7.0, then
   7.1, then 7.2).
 
-**Status 2026-12-25: 2 of 9 flips done** (both released in `v2026.12c`, tagged
-2026-12-21). `load_defaults` is still `6.1` (`config/application.rb:28`) and all
-three `new_framework_defaults_7_*.rb` files still exist.
+**Status 2026-12-26: 3 of 9 flips done** (flips 1 and 2 released in
+`v2026.12c`, tagged 2026-12-21; flip 3 is on `release/2027-01a`).
+`load_defaults` is still `6.1` (`config/application.rb:28`) and all three
+`new_framework_defaults_7_*.rb` files still exist.
 
 - **Flip 1/9** (`9e9419793`): the 7.0, 7.1 and 7.2 settings that govern
   features the app does not use, or that already matched its configuration.
@@ -676,6 +678,48 @@ three `new_framework_defaults_7_*.rb` files still exist.
   `multiple_file_field_include_hidden`. Every stylesheet link without a media
   now says `media: screen`, so printed pages are unchanged. The login
   return-to stores a path and ignores a stored URL on another host.
+- **Flip 3/9** (2027-01a): the remaining 7.0 and 7.1 settings that do not
+  touch cookies or signed messages, transactions, serialization formats or
+  association inversing. All are pinned in
+  `spec/config/framework_defaults_spec.rb`, which also pins the held-back
+  settings at their current values.
+  - `partial_inserts = false`: an INSERT names every column instead of only
+    the changed ones. No table in `db/schema.rb` has a generated column, a
+    function default or a trigger, no model sets `ignored_columns`, and for
+    every model the value a new record holds for an untouched column is the
+    database default, so the stored rows are the same. One thing changes for
+    deploys: a process still running the old code lists a column that a
+    migration has just dropped or renamed, so its INSERTs into that table
+    fail until it restarts (before, only when that attribute had been
+    assigned). Restart straight after such a migration, as already done.
+  - `hash_digest_class = SHA256` (`ActiveSupport::Digest`, was SHA1): used
+    for `fresh_when`/`stale?` ETags, view fragment cache digests, relation
+    cache keys, and cache keys too long for the store. The app uses none of
+    the first three, and its `Rails.cache` keys are short and built with
+    `Digest::MD5`/`Digest::SHA256` directly, so no cache entry is lost.
+  - `raise_on_assign_to_attr_readonly = true`: no model or gem in the bundle
+    declares `attr_readonly` or a counter cache.
+  - `belongs_to_required_validates_foreign_key = false`: a required
+    `belongs_to` (90 of them) is validated when its foreign key is nil or
+    has changed, no longer on every save. An update no longer loads each
+    parent to validate it. A row whose parent has since been deleted can be
+    saved again as long as the foreign key is not touched; before, that
+    save failed with "must exist".
+  - `generate_secure_token_on = :initialize`: the app has no
+    `has_secure_token`; Active Storage's blob key is the only user.
+  - `add_autoload_paths_to_load_path = false` and `log_file_size` (100 MB,
+    development and test only) are set in `config/application.rb`: Rails
+    reads both during boot, before `config/initializers` run.
+    `spec/lib/hud_table_formatter_spec.rb` required an `app/lib` file by
+    name; that line is gone. `lib/` stays on the load path. Production's log
+    is unchanged: `config/environments/production.rb` builds its own logger
+    (ten files of 100 MB), which does not read `log_file_size`.
+  - Timing: nothing loads `ActiveRecord::Base` before `config/initializers`
+    have run (checked in test, in test with eager loading, and in a
+    production boot), so the Active Record lines take effect from the
+    defaults files. The `action_controller` finding below does not extend
+    to them.
+  - Rollback is a revert of the commit; nothing is written in a new format.
 - **Finding: `action_controller` settings belong in `config/application.rb`.**
   rails-jquery-autocomplete loads `ActionController::Base` during
   `Bundler.require`, and Rails copies `config.action_controller.*` onto it
@@ -687,23 +731,28 @@ three `new_framework_defaults_7_*.rb` files still exist.
   Middleware-level configuration (`force_ssl`, `ssl_options`, `session_store`,
   the content security policy) is not affected.
 - **Never to be set:** `allow_deprecated_parameters_hash_equality` and
-  `allow_deprecated_singular_associations_name` (7.1 file, lines 39 and 85)
+  `allow_deprecated_singular_associations_name` (7.1 file, lines 40 and 86)
   raise a deprecation on 7.2 when assigned; `disable_to_s_conversion` is not
   read by 7.2. They stay commented and go when the file is deleted.
+- **To be confirmed in 02e:** `use_big_decimal_serializer` (7.1 file, :98)
+  and `commit_transaction_on_non_local_return` (:227) also raise a
+  deprecation on 7.2 when assigned or read
+  (`activejob-7.2.3.2/lib/active_job.rb:52`,
+  `activerecord-7.2.3.2/lib/active_record.rb:347`); 7.2 behaves as if both
+  were on. They probably join the list above.
 - **Still commented, 7.0 file:** `key_generator_hash_digest_class` (:26),
-  `hash_digest_class` (:31), `automatic_scope_inversing` (:53),
-  `partial_inserts` (:61).
-- **Still commented, 7.1 file:** `add_autoload_paths_to_load_path`,
-  `run_commit_callbacks_on_first_saved_instances_in_transaction` (:69),
-  `use_big_decimal_serializer` (:97), `message_serializer` (:142),
-  `use_message_serializer_for_metadata` (:155), `log_file_size` (:164),
-  `raise_on_assign_to_attr_readonly` (:172),
-  `belongs_to_required_validates_foreign_key` (:179),
-  `before_committed_on_all_records` (:192), `default_column_serializer` (:200),
-  `marshalling_format_version` (:211),
-  `run_after_transaction_callbacks_in_order_defined` (:218),
-  `commit_transaction_on_non_local_return` (:223),
-  `generate_secure_token_on` (:228) and `cache_format_version = 7.1`.
+  `automatic_scope_inversing` (:53). (`raise_on_open_redirects` at :66 is
+  set in `config/application.rb`.)
+- **Still commented, 7.1 file:**
+  `run_commit_callbacks_on_first_saved_instances_in_transaction` (:70),
+  `use_big_decimal_serializer` (:98), `message_serializer` (:143),
+  `use_message_serializer_for_metadata` (:156),
+  `before_committed_on_all_records` (:196), `default_column_serializer` (:204),
+  `marshalling_format_version` (:215),
+  `run_after_transaction_callbacks_in_order_defined` (:222),
+  `commit_transaction_on_non_local_return` (:227) and
+  `cache_format_version = 7.1`. (`add_autoload_paths_to_load_path` and
+  `log_file_size` are set in `config/application.rb`.)
 - **Still commented, 7.2 file:** `enqueue_after_transaction_commit` (:35),
   `yjit` (:70).
 - **Signed messages, not only cookies.** `key_generator_hash_digest_class`
@@ -714,7 +763,7 @@ three `new_framework_defaults_7_*.rb` files still exist.
   only. A signed token issued before those flips (a `generates_token_for` link,
   a signed form value) stops verifying after them, so they are scheduled where
   no feature depends on a token older than a day, and they share one batch.
-- Flips 3 to 9 are grouped in the batch table below. That grouping is drawn
+- Flips 4 to 9 are grouped in the batch table below. That grouping is drawn
   from the settings still commented out; it is provisional and may change
   when each flip is prepared.
 
@@ -799,16 +848,16 @@ seating quickview removal; CI and documentation.
 
 | Batch | Application changes | Upgrade work | Isolation / gate |
 |---|---|---|---|
-| `2027-01a` (open) | Already on the branch: idle-account deactivation with its migration, the user form fix, the attendee export fix. Added: PR #160 (order actions), the order-page tidy-up, CI additions | This document | Merge `master` in first. Not held for later items |
+| `2027-01a` (open) | Already on the branch: idle-account deactivation with its migration, the user form fix, the attendee export fix. Added: PR #160 (order actions), the order-page tidy-up, CI additions | This document. Flip 3/9: `partial_inserts`, `hash_digest_class`, `raise_on_assign_to_attr_readonly`, `belongs_to_required_validates_foreign_key`, `generate_secure_token_on`, `add_autoload_paths_to_load_path`, `log_file_size` | Merge `master` in first. Not held for later items |
 | `2027-01b` Groundwork | Report file handling; seat request handling, step 1; transport settings, step 1 (switch off); browser policy, report-only; rate-limit rules; production pages; seating quickview removed | — | Starts a week of measurement: rate-limit log lines, the policy report log, one export of each family. The operator turns the transport switch on mid-week |
-| `2027-01c` Staff-visible | Report mails; CSV cell formatting; order actions (route verbs); job dashboard | Optional: the remaining 7.0 and 7.1 settings that do not touch cookies, transactions or serialization (`partial_inserts`, `automatic_scope_inversing`, `hash_digest_class`, `raise_on_assign_to_attr_readonly`, `belongs_to_required_validates_foreign_key`, `generate_secure_token_on`, `add_autoload_paths_to_load_path`, `log_file_size`); otherwise they move to 02e | Tell staff beforehand. The dashboard is checked live before the transport batch |
+| `2027-01c` Staff-visible | Report mails; CSV cell formatting; order actions (route verbs); job dashboard | None (the settings once listed here went out in 01a as flip 3/9, except `automatic_scope_inversing`, now in 02f) | Tell staff beforehand. The dashboard is checked live before the transport batch |
 | `2027-01d` Sign-in | Sign-in changes | None | Alone. Two or three days of normal logins before the next batch |
 | `2027-02a` Transport | Transport settings, step 2 (HSTS at one hour) | None | Alone. `curl` checks straight after the deploy |
 | `2027-02b` Cookie digest | — | `key_generator_hash_digest_class` with the SHA1→SHA256 cookie rotator, `message_serializer`, `use_message_serializer_for_metadata`; then `load_defaults 7.0`, once the rest of the 7.0 file is on | Alone, after sign-in and transport have settled. A code rollback past it signs everyone out (R2). Position to be confirmed |
 | `2027-02c` Seats | Change Seating; seat request handling, step 2 | None | Needs the 01b measurements. Compare a week of reserved-seat sales with a normal week |
 | `2027-02d` Codes and on-sale | Pass code handling (the batch's only migration); on-sale rules; seat request handling, final step if 02c was quiet | None | Data check re-run on the morning of the release |
-| `2027-02e` Remaining 7.x flips | — | Transaction and callback settings; serialization settings (`default_column_serializer`, `marshalling_format_version`, `use_big_decimal_serializer`, `cache_format_version = 7.1`); `enqueue_after_transaction_commit` and `yjit`; anything held back from 01c; remove the 02b cookie rotator | Payment paths: run the R4 checks |
-| `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs; `load_defaults 7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
+| `2027-02e` Remaining 7.x flips | — | Transaction and callback settings; serialization settings (`default_column_serializer`, `marshalling_format_version`, `use_big_decimal_serializer`, `cache_format_version = 7.1`); `enqueue_after_transaction_commit` and `yjit`; remove the 02b cookie rotator | Payment paths: run the R4 checks |
+| `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs, and `automatic_scope_inversing`; `load_defaults 7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
 | `2027-03a` Rails 8.1 | — | 3a and 3b: the 8.0 commit and the 8.1 commit; rspec-rails 8; `connection_pool` pin reviewed; `load_defaults` held at `7.2` | Alone. Release 2's pre-flight. About a week's soak |
 | `2027-03b` 8.x defaults | — | 8.0 and 8.1 defaults flips, `load_defaults 8.1`; image_processing 2; Dependabot's Rails-major ignore lifted; dependency-audit baseline trimmed | Small groups, as for 7.x |
 | `2027-03c` Ruby 3.4 | — | 3c, with the 1c host checklist | Alone |
