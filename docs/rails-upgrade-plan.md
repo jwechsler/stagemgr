@@ -619,7 +619,11 @@ walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
   because a code rollback past this deploy would sign everyone out. Remove the
   rotator a few batches later. (2026-12-25: now its own batch, 02b, ahead of
   the remaining 7.1 and 7.2 flips; see the batch table. Position to be
-  confirmed.)
+  confirmed.) (2026-12-26: no longer the last line of the 7.0 file.
+  `automatic_scope_inversing` is held for 02f, and `load_defaults 7.0` would
+  switch it on, so the bump to 7.0 moves to 02f as well. Bumping earlier
+  would need an explicit `config.active_record.automatic_scope_inversing =
+  false` in `config/application.rb`, as `has_many_inversing` has.)
 - **`has_many_inversing` flip.** Deferred out of Release 1 (see 1d). Why: on
   Rails 6.1, `CollectionAssociation` dedups with `Set.new`, which is not
   identity-based. A record built with `order: x` and then saved (directly, or by
@@ -684,14 +688,29 @@ walking through `new_framework_defaults_7_0.rb` → `_7_1.rb` → `_7_2.rb`:
   `spec/config/framework_defaults_spec.rb`, which also pins the held-back
   settings at their current values.
   - `partial_inserts = false`: an INSERT names every column instead of only
-    the changed ones. No table in `db/schema.rb` has a generated column, a
-    function default or a trigger, no model sets `ignored_columns`, and for
-    every model the value a new record holds for an untouched column is the
-    database default, so the stored rows are the same. One thing changes for
-    deploys: a process still running the old code lists a column that a
-    migration has just dropped or renamed, so its INSERTs into that table
-    fail until it restarts (before, only when that attribute had been
-    assigned). Restart straight after such a migration, as already done.
+    the changed ones. No table in `db/schema.rb` has a generated column or a
+    function default (Rails leaves a generated column out of an INSERT in
+    any case), no model sets `ignored_columns`, and for every model the
+    value a new record holds for an untouched column is the database
+    default, so the stored rows are the same. The check ran against a
+    database loaded from `db/schema.rb`, which does not record triggers; it
+    has none. The production database was not inspected: before the deploy,
+    look at `information_schema.TRIGGERS` and at `EXTRA` in
+    `information_schema.COLUMNS` there.
+    One thing changes for later deploys. `bin/deploy` migrates first and
+    restarts Passenger and Resque only after the health check and the asset
+    precompile, so the old code runs against the new schema for that whole
+    stretch. During it, old processes name every column they loaded at
+    boot: after a migration that drops or renames a column, each of their
+    INSERTs into that table fails until the restart (before, only an INSERT
+    that had assigned the column), and after a migration that changes a
+    column default they keep writing the old default (before, they left the
+    column out and the row got the new one). Rule for later batches (02d
+    has a migration): a column is dropped or renamed in the release after
+    the one whose code stops using it, with `ignored_columns` in between,
+    and a changed default is not relied on until the restart. This release
+    is not affected: the processes running during its deploy are the
+    earlier code.
   - `hash_digest_class = SHA256` (`ActiveSupport::Digest`, was SHA1): used
     for `fresh_when`/`stale?` ETags, view fragment cache digests, relation
     cache keys, and cache keys too long for the store. The app uses none of
@@ -853,11 +872,11 @@ seating quickview removal; CI and documentation.
 | `2027-01c` Staff-visible | Report mails; CSV cell formatting; order actions (route verbs); job dashboard | None (the settings once listed here went out in 01a as flip 3/9, except `automatic_scope_inversing`, now in 02f) | Tell staff beforehand. The dashboard is checked live before the transport batch |
 | `2027-01d` Sign-in | Sign-in changes | None | Alone. Two or three days of normal logins before the next batch |
 | `2027-02a` Transport | Transport settings, step 2 (HSTS at one hour) | None | Alone. `curl` checks straight after the deploy |
-| `2027-02b` Cookie digest | — | `key_generator_hash_digest_class` with the SHA1→SHA256 cookie rotator, `message_serializer`, `use_message_serializer_for_metadata`; then `load_defaults 7.0`, once the rest of the 7.0 file is on | Alone, after sign-in and transport have settled. A code rollback past it signs everyone out (R2). Position to be confirmed |
+| `2027-02b` Cookie digest | — | `key_generator_hash_digest_class` with the SHA1→SHA256 cookie rotator, `message_serializer`, `use_message_serializer_for_metadata`; `load_defaults` stays at 6.1 (the bump to 7.0 is in 02f) | Alone, after sign-in and transport have settled. A code rollback past it signs everyone out (R2). Position to be confirmed |
 | `2027-02c` Seats | Change Seating; seat request handling, step 2 | None | Needs the 01b measurements. Compare a week of reserved-seat sales with a normal week |
 | `2027-02d` Codes and on-sale | Pass code handling (the batch's only migration); on-sale rules; seat request handling, final step if 02c was quiet | None | Data check re-run on the morning of the release |
 | `2027-02e` Remaining 7.x flips | — | Transaction and callback settings; serialization settings (`default_column_serializer`, `marshalling_format_version`, `use_big_decimal_serializer`, `cache_format_version = 7.1`); `enqueue_after_transaction_commit` and `yjit`; remove the 02b cookie rotator | Payment paths: run the R4 checks |
-| `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs, and `automatic_scope_inversing`; `load_defaults 7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
+| `2027-02f` Inversing | — | `has_many_inversing` with its seven pinning specs, and `automatic_scope_inversing`; `load_defaults 7.0`, `7.1`, then `7.2`; delete the three defaults files | Alone: it changes payment collections in memory |
 | `2027-03a` Rails 8.1 | — | 3a and 3b: the 8.0 commit and the 8.1 commit; rspec-rails 8; `connection_pool` pin reviewed; `load_defaults` held at `7.2` | Alone. Release 2's pre-flight. About a week's soak |
 | `2027-03b` 8.x defaults | — | 8.0 and 8.1 defaults flips, `load_defaults 8.1`; image_processing 2; Dependabot's Rails-major ignore lifted; dependency-audit baseline trimmed | Small groups, as for 7.x |
 | `2027-03c` Ruby 3.4 | — | 3c, with the 1c host checklist | Alone |
