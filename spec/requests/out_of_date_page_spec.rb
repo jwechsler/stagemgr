@@ -12,10 +12,7 @@ RSpec.describe 'A form posted from an out-of-date page', type: :request do
   let(:login_page) { "http://www.example.com#{new_user_session_path}" }
   let(:login_params) { { user_session: { email: 'nobody@example.com', password: 'wrong' } } }
 
-  before do
-    skip 'global rescue_from disabled by RAILS_RAISE_ERRORS' if ENV['RAILS_RAISE_ERRORS'].present?
-    allow(ExceptionNotifier).to receive(:notify_exception)
-  end
+  before { allow(ExceptionNotifier).to receive(:notify_exception) }
 
   # The test environment turns the token check off; these examples run with it
   # on, as production does.
@@ -138,10 +135,14 @@ RSpec.describe 'A form posted from an out-of-date page', type: :request do
     end
   end
 
-  describe 'any other exception' do
+  # RAILS_RAISE_ERRORS leaves the general handler out; the examples above do
+  # not depend on it.
+  describe 'beside the general handler' do
+    before { skip 'global rescue_from disabled by RAILS_RAISE_ERRORS' if ENV['RAILS_RAISE_ERRORS'].present? }
+
     let(:error) { ActiveRecord::StatementInvalid.new('Unknown column') }
 
-    it 'still gets the general message and an error report' do
+    it 'leaves any other exception its general message and error report' do
       allow(TicketOrder).to receive(:find_by).and_raise(error)
       allow(Rails.logger).to receive(:error)
 
@@ -150,11 +151,11 @@ RSpec.describe 'A form posted from an out-of-date page', type: :request do
       expect(flash[:error]).to eq(ApplicationController::GENERIC_ERROR_MESSAGE)
       expect(ExceptionNotifier).to have_received(:notify_exception).with(error, env: kind_of(Hash)).once
     end
-  end
 
-  it 'is handled ahead of the general handler' do
-    handlers = ApplicationController.rescue_handlers.map(&:first)
+    it 'is handled ahead of the general handler' do
+      handlers = ApplicationController.rescue_handlers.map(&:first)
 
-    expect(handlers.index('ActionController::InvalidAuthenticityToken')).to be > handlers.index('StandardError')
+      expect(handlers.index('ActionController::InvalidAuthenticityToken')).to be > handlers.index('StandardError')
+    end
   end
 end
