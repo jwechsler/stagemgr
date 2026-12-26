@@ -192,6 +192,24 @@ RSpec.describe 'reserved-seating orders with non-seat-holding tickets' do
       expect(seats_printed).to match_array(locations)
       expect(tickets.find { |t| t[:ticket_class] == addon.class_code }[:seat]).to eq('')
     end
+
+    it 'sends tickets by row and numeric seat number across classes, unseated tickets last' do
+      classes = Array.new(2) { allocated_class(holds_seats: true) }
+      addon = allocated_class(holds_seats: false)
+      order = new_order
+      add_non_seat_ticket(order, addon)
+      [['AA', 1], ['B', 10], ['B', 2], ['A', 11], ['A', 9]].each_with_index do |(row, number), index|
+        sa = add_seat_ticket(order, classes[index % 2])
+        sa.seat.update!(row: row, seat_number: number, location: "#{row}-#{number}")
+      end
+      order.save!
+
+      payload = order.send(:build_tktprint_payload, 'BATCH-1', 1)
+
+      expect(payload[:tickets_attributes].pluck(:seat)).to eq(['A-9', 'A-11', 'B-2', 'B-10', 'AA-1', ''])
+      expect(payload[:tickets_attributes].pluck(:ticket_class))
+        .to eq([classes[0], classes[1], classes[0], classes[1], classes[0], addon].map(&:class_code))
+    end
   end
 
   describe 'nested-attributes key scheme' do
