@@ -150,12 +150,12 @@ class Admin::ReportsController < Admin::ApplicationController
   # whom. Gated on the same ability as house_management_seating (see
   # authorize_resource except: above) rather than a new ability action.
   def resource_pull
+    authorize! :house_management_reports, Report
     if params[:performance_day].blank?
       flash[:alert] = 'Please provide a performance date.'
       redirect_to admin_reports_path and return
     end
 
-    authorize! :house_management_reports, Report
     @date = params[:performance_day].to_date
     report = ResourcePullReport.new(@date)
     @headers, @report_data = report.create
@@ -202,11 +202,13 @@ class Admin::ReportsController < Admin::ApplicationController
     redirect_to admin_reports_path
   end
 
+  # Donations credited to one theater the user may read. DonorListExport
+  # makes the same test again when it runs.
   def donation_dump
     dates = parse_date_params(starting_date: params[:starting_date_donor], ending_date: params[:ending_date_donor])
-    theater_id = params[:theater_id].to_i
+    theater = readable_theaters.find(params[:theater_id])
 
-    Resque.enqueue(DonorListExport, dates[:starting_date], dates[:ending_date], theater_id, current_user.id,
+    Resque.enqueue(DonorListExport, dates[:starting_date], dates[:ending_date], theater.id, current_user.id,
                    current_user.theater_ids)
     flash[:notice] = "Your export is queued for generation. You'll receive notification when the process is complete."
     redirect_to admin_reports_path
@@ -339,6 +341,8 @@ class Admin::ReportsController < Admin::ApplicationController
     )
   end
 
+  # The Production Attendees export, for productions the user may read.
+  # ProductionAttendeeExport narrows the list again when it runs.
   def order_dump
     production_ids = production_ids_param(:production_ids)
     raise ReportProcessor::ParameterError, 'Select at least one production' if production_ids.empty?

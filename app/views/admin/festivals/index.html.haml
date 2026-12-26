@@ -20,10 +20,10 @@
             %td= link_to festival.name, admin_festival_path(festival)
             %td= festival.formatted_date_range
             %td= festival.status
-            %td= festival.productions.count
+            %td= festival.productions.accessible_by(current_ability, :read).count
             %td.text-center= checkmark(festival.landing_page_enabled?)
             %td
-              = link_to 'Edit', edit_admin_festival_path(festival), class: 'tiny button'
+              = link_to 'Edit', edit_admin_festival_path(festival), class: 'tiny button' if can?(:update, festival)
               - if can? :destroy, festival
                 = link_to 'Destroy', admin_festival_path(festival), data: destroy_confirm_data, method: :delete, class: 'tiny alert button'
 

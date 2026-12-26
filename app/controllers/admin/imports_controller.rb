@@ -139,7 +139,11 @@ class Admin::ImportsController < Admin::ApplicationController
     authorize! :read, :import_operations
   end
 
+  # The file to import arrives with the form post, as an uploaded file.
   def file_store_params
-    params.require(:file_store).permit!
+    permitted = params.require(:file_store).permit!
+    raise ActionController::ParameterMissing, :datafile unless permitted[:datafile].respond_to?(:read)
+
+    permitted
   end
 end

@@ -172,6 +172,19 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
   end
 
+  describe '#inactivity_warning' do
+    it 'tells the user the date and links to the sign-in page' do
+      FactoryBot.create(:theater, name: 'Test House', theater_class: Theater::DEFAULT)
+      user = FactoryBot.create(:user, email: 'idle@example.com')
+
+      mail = described_class.inactivity_warning(user, Date.new(2027, 1, 22))
+
+      expect(mail.to).to eq(['idle@example.com'])
+      expect(mail.subject).to eq('Your Test House ticketing account will be deactivated on January 22, 2027')
+      expect(mail.body.encoded).to include('Test House', 'idle@example.com', 'January 22, 2027', '/login')
+    end
+  end
+
   describe '#membership_expiry_failed_alert' do
     let(:failures) do
       [{ id: 41, member_code: 'TW-AAAAAA', expires_on: Date.new(2026, 10, 5), error: 'ActiveRecord::RecordInvalid: Address is invalid' },

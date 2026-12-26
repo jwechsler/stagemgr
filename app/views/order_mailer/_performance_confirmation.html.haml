@@ -1,6 +1,10 @@
 = content_for :email_title do
   Your tickets for
-  = raw("<i>#{order.performance.production.name}#{!order.theater.is_default? ? ',</i> presented by ' + order.theater.name : '</i>'}")
+  - if order.theater.is_default?
+    %i= order.performance.production.name
+  - else
+    %i #{order.performance.production.name},
+    presented by #{order.theater.name}
 
 %h3
   Thanks for your order!

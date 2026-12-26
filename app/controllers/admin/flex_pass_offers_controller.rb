@@ -4,8 +4,10 @@ class Admin::FlexPassOffersController < Admin::ApplicationController
   load_and_authorize_resource except: %i[autocomplete_tag search resolve_group activate_selected deactivate_selected]
 
   def autocomplete_tag
+    authorize! :read, FlexPassOffer
     term = params[:term].to_s
-    names = FlexPassOfferTag.where('name LIKE ?', "#{term}%")
+    names = FlexPassOfferTag.where(flex_pass_offer_id: FlexPassOffer.accessible_by(current_ability, :read).select(:id))
+                            .where('name LIKE ?', "#{term}%")
                             .order(:name).limit(20).pluck(:name).uniq
     render json: names
   end
@@ -46,12 +48,15 @@ class Admin::FlexPassOffersController < Admin::ApplicationController
 
   # GET /flex_pass_offers/1
   # GET /flex_pass_offers/1.json -- feeds the outstanding-passes table, as the
-  #   membership page's redemptions table does
+  #   membership page's redemptions table does. Pass codes and pass holders
+  #   are for users who may :view_passes; the page leaves the table out for
+  #   anyone else who may read the offer.
   # GET /flex_pass_offers/1.xml
   def show
     respond_to do |format|
       format.html { @usage = FlexPassOfferUsage.new(@flex_pass_offer) }
       format.json do
+        authorize! :view_passes, @flex_pass_offer
         params.permit!
         render json: FlexPassOfferPassesDatatable.new(params, current_user: current_user,
                                                               flex_pass_offer: @flex_pass_offer)

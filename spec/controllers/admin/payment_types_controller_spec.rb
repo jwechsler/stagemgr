@@ -1,13 +1,14 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/authorization_stub')
 
 RSpec.describe Admin::PaymentTypesController, type: :controller do
   before do
-    user_double = double('User', id: 1, email: 'admin@example.com', role: User::ADMIN,
+    user_double = double('User', id: 1, email: 'admin@example.com', role: User::ADMIN, permission_level: User::ADMIN,
                                  theater_ids: [], is_box_office_user?: false,
                                  is_theater_user?: false, is_resident?: false, can?: true)
     allow(user_double).to receive(:ability).and_return(Ability.new(user_double))
     allow(controller).to receive(:current_user).and_return(user_double)
-    allow(controller).to receive(:authorize!).and_return(true)
+    stub_authorization
   end
 
   describe 'DELETE #destroy' do

@@ -103,17 +103,7 @@ module Admin::ReportsHelper
   end
 
   def self.attendees_on_email_list(production)
-    members_by_email = {}
-    # @todo fix MyEmma for this error on attendees Mr. Burns
-    unless MyEmma.disabled? || production.use_myemma_attendee_group.nil?
-      grp = MyEmma::Group.find(production.use_myemma_attendee_group)
-      members = grp.members
-
-      members.each do |m|
-        members_by_email[m.email.downcase] = m unless m.email.nil?
-      end
-    end
-    members_by_email
+    attendees_on_email_list_for_productions([production])
   end
 
   # Union of MyEmma attendee-group members across many productions. Returns
@@ -131,14 +121,21 @@ module Admin::ReportsHelper
 
     members_by_email = {}
     group_ids.each do |gid|
-      grp = MyEmma::Group.find(gid)
-      next if grp.nil?
-
-      grp.members.each do |m|
+      emma_group_members(gid).each do |m|
         members_by_email[m.email.downcase] = m unless m.email.nil?
       end
     end
     members_by_email
+  end
+
+  # An Emma group's members, or none when Emma no longer has the group: Group.find
+  # then answers an empty Group (no id, no counts), not nil, and #members raises.
+  def self.emma_group_members(group_id)
+    grp = MyEmma::Group.find(group_id)
+    return grp.members if grp&.member_group_id.present?
+
+    Rails.logger.warn("[MyEmma] attendee group #{group_id} not found in Emma; treating it as having no members")
+    []
   end
 
   def self.trg_hash(address)

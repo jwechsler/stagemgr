@@ -29,6 +29,37 @@ RSpec.describe Admin::ReportsHelper do
     end
   end
 
+  describe '.attendees_on_email_list_for_productions' do
+    # What MyEmma::Group.find builds from Emma's 404 body for a deleted group.
+    let(:missing_group) { MyEmma::Group.new('error' => 'Entity not found') }
+    let(:member) { instance_double(MyEmma::Member, email: 'Pat@Example.com') }
+    let(:live_group) { instance_double(MyEmma::Group, member_group_id: 22, members: [member]) }
+
+    def production_with_group(group_id)
+      instance_double(Production, use_myemma_attendee_group: group_id)
+    end
+
+    before do
+      allow(MyEmma).to receive(:disabled?).and_return(false)
+      allow(MyEmma::Group).to receive(:find).with('11').and_return(missing_group)
+      allow(MyEmma::Group).to receive(:find).with('22').and_return(live_group)
+    end
+
+    it 'treats a group Emma no longer has as having no members' do
+      expect(described_class.attendees_on_email_list_for_productions([production_with_group('11')])).to eq({})
+    end
+
+    it 'still returns the members of the other groups' do
+      productions = [production_with_group('11'), production_with_group('22')]
+
+      expect(described_class.attendees_on_email_list_for_productions(productions)).to eq('pat@example.com' => member)
+    end
+
+    it 'gives the single-production list no members for a missing group' do
+      expect(described_class.attendees_on_email_list(production_with_group('11'))).to eq({})
+    end
+  end
+
   describe '#ticket_printer_options' do
     let(:service) { 'http://user:secret@tktprint.test:3000' }
 

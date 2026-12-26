@@ -32,7 +32,10 @@ class Address < ApplicationRecord
   before_save :set_search_name
   before_save :purge_duplicate_tags
   before_destroy :ensure_no_finalized_orders
-  after_commit :cap_photo_resolution
+  # Commit callbacks run last-declared first, and has_one_attached declares the
+  # one that puts an uploaded photo into storage. Prepending this one makes it
+  # run after that, when the photo is there to be resized.
+  after_commit :cap_photo_resolution, prepend: true
 
   MAILLIST_STATUS = (
     REQUESTED, SAVED =
@@ -569,7 +572,10 @@ end
   end
 
   def external_id(theater_ids)
-    found = address_tags.select { |tag| theater_ids.include?(tag.theater_id) && tag.tag_label.eql?(AddressTag::EXTERNAL_ID) }
+    # The label is matched whatever its capitals, as tag lookups elsewhere do.
+    found = address_tags.select do |tag|
+      theater_ids.include?(tag.theater_id) && tag.tag_label.to_s.strip.casecmp?(AddressTag::EXTERNAL_ID)
+    end
     if found.empty?
       ""
     else

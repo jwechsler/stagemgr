@@ -151,6 +151,8 @@ Navigate to **Orders > Donation Orders** to view the donation orders list. You c
 
 See [Order Search](order-search.md) for general search guidance.
 
+A **Theater User** sees only donation orders credited to one of their own theaters. They can open such an order to view it; creating, fulfilling, canceling and refunding donation orders is for Box Office and Administrator users.
+
 ## Troubleshooting
 
 | Issue | Resolution |

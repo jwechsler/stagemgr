@@ -1,3 +1,5 @@
+-# A pass code in the history is shown to users who may view passes.
+- hidden_fields = can?(:view_passes, FlexPassOffer) ? [] : %w[flex_pass_code]
 - if !order_form.audits.empty?
   %h4 Change history
   - order_form.audits.each do |revision|
@@ -8,10 +10,10 @@
         = distance_of_time_in_words_to_now revision.created_at
       .small-6.cell
         - if revision.action == "create"
-          - revision.audited_changes.each do |fld,changes|
+          - revision.audited_changes.except(*hidden_fields).each do |fld,changes|
             = safe_join(["#{fld} is #{changes}", tag.br]) unless changes.nil? || changes.blank?
         - else
-          - revision.audited_changes.each do |fld,changes|
+          - revision.audited_changes.except(*hidden_fields).each do |fld,changes|
             = safe_join(["#{fld} changed to #{changes}", tag.br]) unless changes.nil?
         -# e.g. Add to Order's "Added: 1× Captioning tablet by jdoe"
         - if revision.comment.present?

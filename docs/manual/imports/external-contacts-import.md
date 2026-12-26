@@ -24,7 +24,7 @@ Use this import when migrating contacts from another ticketing system, CRM, dono
 
 | Header | Description |
 |--------|-------------|
-| `ExternalId` | External system identifier (creates an "ExternalId" tag for cross-reference) |
+| `ExternalId` | External system identifier (creates an "External ID" tag belonging to the selected theater, for cross-reference) |
 | `FirstName` | Primary contact's first name |
 | `MiddleName` | Primary contact's middle name |
 | `LastName` | Primary contact's last name |
@@ -77,7 +77,7 @@ When a row includes both primary contact fields (`FirstName`, `LastName`) and se
 
 ### External ID Tracking
 
-The `ExternalId` field creates a tag on each imported record that preserves the original system's identifier. This is valuable for:
+The `ExternalId` field creates an **External ID** tag on each imported record that preserves the original system's identifier. The tag belongs to the theater selected in **Associate to Theater** on the import form: that theater's users see and maintain it on the patron page, and it is the id their exports carry (see [Patron ID Columns](../reports/trg-exports.md#patron-id-columns)). This is valuable for:
 
 - Cross-referencing records between Stagemgr and your source system
 - Identifying records during future imports from the same source

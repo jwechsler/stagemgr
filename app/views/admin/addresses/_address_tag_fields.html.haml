@@ -1,6 +1,8 @@
 .nested-fields
   %div.grid-x
     %div.small-3.cell= f.input_field :tag_label, :as=>:autocomplete, :url=> autocomplete_tag_admin_addresses_path
-    %div.small-3.cell= f.collection_select(:theater_id, Theater.allowed(current_user), :id, :name)
+    -# The tag's own theater is always offered, so saving never moves a tag away from a theater that is not active.
+    - tag_theaters = Theater.allowed(current_user).to_a | [f.object.theater].compact
+    %div.small-3.cell= f.collection_select(:theater_id, tag_theaters, :id, :name)
     %div.small-4.cell= f.input_field :tag_value
     %div.small-2.cell= link_to_remove_association "remove", f, :class=>'tiny button'

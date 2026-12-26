@@ -182,12 +182,13 @@ RSpec.describe OfferSearch do
       expect(names).to contain_exactly('Wit Pass', 'Anywhere Pass')
     end
 
-    it 'limits theater users to their granted theaters (public offers stay visible)' do
+    it 'limits theater users to offers redeemable only at one of their theaters' do
       private_elsewhere = FactoryBot.create(:flex_pass_offer, name: 'Private Pass',
                                                               theater: other_theater, on_sale_to_public: false)
       names = result_names(described_class.new(theater_ability, 'flex_pass').search('Pass'))
-      expect(names).to include('Wit Pass', 'Anywhere Pass') # Anywhere Pass is on public sale
-      expect(names).not_to include(private_elsewhere.name)
+      expect(names).to include('Wit Pass')
+      # Not theirs: unrestricted, every theater but theirs, another theater's.
+      expect(names).not_to include('Anywhere Pass', 'Roving Pass', private_elsewhere.name)
     end
 
     it 'returns an empty list for a garbage group key' do

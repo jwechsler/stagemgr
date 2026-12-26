@@ -55,8 +55,13 @@ class Admin::AnalysisController < Admin::ApplicationController
     @comparison_result = @comparison_production ? TicketRevenueAnalysis.new(@comparison_production).compute : nil
   end
 
-  FACILITY_SEGMENT_KEYS = %w[first_time_vs_building returning_vs_building three_plus_in_building].freeze
+  FACILITY_SEGMENT_KEYS = AudienceAnalysis::FACILITY_SEGMENTS
+  UNKNOWN_COHORT_NOTICE = 'That cohort cannot be exported.'.freeze
 
+  # POST: queues one cohort of the target show as a file. The target show, the
+  # comparison theaters and a previous show named by the cohort are all taken
+  # from what the user may read; AudienceCohortExport makes the same tests
+  # again when it runs.
   def audience_export
     target = Production.accessible_by(current_ability, :read).find(params[:target_production_id])
     only_theater = single_theater
@@ -68,8 +73,9 @@ class Admin::AnalysisController < Admin::ApplicationController
     segment_key  = params[:segment_key].to_s
     window_label = params[:window_label].presence
 
-    if FACILITY_SEGMENT_KEYS.include?(segment_key) && !current_user.is_administrator?
-      flash[:error] = 'Only administrators can export facility-wide cohorts.'
+    error = cohort_export_error(segment_key, window_label)
+    if error
+      flash[:error] = error
       redirect_to audience_admin_analysis_index_path(target_production_id: target.id,
                                                      comparison_theater_ids: comparison_theater_ids) and return
     end
@@ -144,6 +150,20 @@ class Admin::AnalysisController < Admin::ApplicationController
   end
 
   private
+
+  # Why the named cohort may not be exported, or nil when it may. A previous
+  # show the user cannot read gets the same answer as one that does not exist.
+  def cohort_export_error(segment_key, window_label)
+    return UNKNOWN_COHORT_NOTICE unless AudienceAnalysis.known_segment?(segment_key, window_label)
+
+    previous_id = AudienceAnalysis.previous_production_id(segment_key)
+    return UNKNOWN_COHORT_NOTICE if previous_id && !readable_productions.exists?(id: previous_id)
+    if AudienceAnalysis.facility_segment?(segment_key) && !current_user.is_administrator?
+      return 'Only administrators can export facility-wide cohorts.'
+    end
+
+    nil
+  end
 
   # A production analysis runs once its form was submitted, marked by +marker+
   # being in the params (the forms carry it as a blank hidden field, so a

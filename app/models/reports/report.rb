@@ -73,6 +73,29 @@ class Report
 
   protected
 
+  # The theaters whose External ID tags a row may carry, out of the theaters
+  # the row is about. External IDs go into a theater user's file only, and
+  # only for theaters that user belongs to; the file of box office staff, of
+  # an administrator, or of a report with no reporting user carries none.
+  def external_id_theater_ids(row_theater_ids)
+    reporting_theater_user_theater_ids & Array(row_theater_ids).map(&:to_i)
+  end
+
+  def reporting_theater_user_theater_ids
+    @reporting_theater_user_theater_ids ||= reporting_user&.is_theater_user? ? reporting_user.theater_ids : []
+  end
+
+  # Whether the file is for box office staff or an administrator.
+  def reported_by_staff?
+    reporting_user.present? && !reporting_user.is_theater_user?
+  end
+
+  def reporting_user
+    return @reporting_user if defined?(@reporting_user)
+
+    @reporting_user = User.find_by(id: reporting_user_id)
+  end
+
   def report_filename(filename)
     dir_name = File.dirname(filename)
     extension = File.extname(filename)

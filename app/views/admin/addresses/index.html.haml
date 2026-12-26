@@ -7,7 +7,8 @@
   .small-12.cell
     :ruby
       table_data = { source: admin_addresses_path(format: :json), search: params[:search].presence,
-                     merge_url: new_admin_address_merge_path, merge_max: Address::ManualMerge::MAX_RECORDS }
+                     merge_url: new_admin_address_merge_path, merge_max: Address::ManualMerge::MAX_RECORDS,
+                     can_merge: can?(:merge, Address) }
     %table#address-listing{ data: table_data }
       %thead
         %tr
@@ -17,8 +18,9 @@
           %th Visits
           %th Notes
 
-  .small-12.cell
-    =link_to 'New address', new_admin_address_path, :class=>'small button right'
+  - if can?(:create, Address)
+    .small-12.cell
+      = link_to 'New address', new_admin_address_path, :class=>'small button right'
 
 = content_for :js do
   :javascript
@@ -58,7 +60,7 @@
           {data: 'description', orderable: false}
         ],
         dom: 'lfrBtip',
-        buttons: [
+        buttons: !$('#address-listing').data('can-merge') ? [] : [
                 {
                   attr: { id: 'merge-selected-button' },
                   text: 'Merge Selected',

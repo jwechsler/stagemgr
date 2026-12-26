@@ -1,7 +1,7 @@
 # Merging Duplicate Patrons
 
-!!! info "Role: Administrators Only"
-    Merging duplicate patron records is a permanent, irreversible operation restricted to administrators. Use caution and verify selections before confirming a merge.
+!!! info "Role: Box Office, Administrators"
+    Merging duplicate patron records is a permanent, irreversible operation for box office staff and administrators. Theater users have no **Merge Selected** button. Merging from the LGL Review list is for administrators. Use caution and verify selections before confirming a merge.
 
 **Navigation:** Admin > Addresses > Merge Selected, or **Merge** on the LGL Review list of the [LGL Sync Status page](lgl-sync.md#the-sync-status-page)
 
@@ -68,14 +68,19 @@ exclude that record and merge the rest.
 Below the table, a summary says which record is kept and which are deleted,
 which values come from records other than the master, and how many orders and
 memberships move to the master. It updates as you change the choices. When
-you came from the LGL Review list it also says the master will be re-linked to
-the LGL constituent, and the page shows the constituent's number with a
-**View in LGL** link when the LGL web address is configured.
+an administrator came from the LGL Review list it also says the master will
+be re-linked to the LGL constituent, and the page shows the constituent's
+number with a **View in LGL** link when the LGL web address is configured.
 
 Click **Merge into #id** to merge, or **Cancel** to go back without changing
 anything. After a merge from the Customers page you land on the master's
 page; after a merge from the LGL Review list you return to the LGL Sync
 Status page.
+
+The LGL Sync Status page, its LGL Review list and the re-link to the LGL
+constituent that follows a merge started there are for administrators. A
+merge that box office staff start from **Merge Selected** follows the same
+[Merge Rules](#merge-rules).
 
 ---
 
@@ -137,7 +142,7 @@ Review the following checklist before performing a merge:
 - [ ] Check the chosen name, street address, email, phone and LGL constituent on the Merge customers page.
 - [ ] Read the summary below the table: which record is kept, which are deleted and what moves.
 - [ ] Review tags on all records. A tag on the newer record replaces the original's tag with the same label for the same theater, and any `LGL Review` tag is removed by the merge.
-- [ ] Confirm you have administrator access.
+- [ ] Confirm you are signed in as Box Office or Administrator.
 
 ---
 
@@ -171,5 +176,6 @@ merging, or on the original afterwards.
 
 ## Restrictions
 
-- Only users with **administrator** privileges can perform merges.
+- Only **Box Office** and **Administrator** users can use **Merge Selected** and the Merge customers page. Theater users cannot.
+- Merging from the LGL Review list, and the re-link to the LGL constituent that follows it, is for administrators.
 - Records associated with finalized orders can be merged (their orders move to the original record), but individual records with finalized orders cannot be deleted outside of the merge process.

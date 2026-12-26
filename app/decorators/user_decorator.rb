@@ -14,7 +14,7 @@ class UserDecorator < ApplicationDecorator
     labels << h.raw('<span class="success label">Administrator</span>') if object.is_administrator?
     labels << h.raw('<span class="success label">Box Office</span>') if object.is_box_office_user?
     object.theaters.each do |t|
-      labels << h.raw("<span class=\"label secondary\">#{t}</span>")
+      labels << h.content_tag(:span, t.name, class: 'label secondary')
     end
     h.safe_join(labels, ' ')
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_24_130000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -47,6 +47,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
     t.index ["address_id"], name: "address_tags_to_address"
+    t.index ["theater_id", "address_id"], name: "index_address_tags_on_theater_id_and_address_id"
     t.index ["theater_id"], name: "address_tags_to_theater"
   end
 
@@ -424,6 +425,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
     t.index ["review_flagged_at"], name: "index_orders_on_review_flagged_at"
     t.index ["split_source_id"], name: "index_orders_on_split_source_id"
     t.index ["status"], name: "index_orders_on_status"
+    t.index ["theater_id", "address_id"], name: "index_orders_on_theater_id_and_address_id"
     t.index ["ticket_token"], name: "index_orders_on_ticket_token", unique: true
     t.index ["type", "status"], name: "index_orders_on_type_and_status"
     t.index ["updated_at", "performance_id"], name: "index_orders_on_updated_at_and_performance_id"
@@ -881,6 +883,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_15_120000) do
     t.datetime "updated_at", precision: nil
     t.string "status", default: "Active"
     t.string "role"
+    t.date "deactivates_on"
     t.index ["email"], name: "index_users_on_email"
     t.index ["perishable_token"], name: "index_users_on_perishable_token"
   end

@@ -42,6 +42,7 @@ Hold orders can be created by:
 
 - **Box office staff** -- For phone-in reservations and walk-up holds
 - **Administrators** -- For VIP reservations, press holds, and season seating
+- **Theater Users** -- For performances of their own theaters' productions, and only with a payment type that has **Expand theater user permissions** checked (see [Payment Types](../setup/payment-types.md)). For a Theater User the **Hold** button appears on an order that already exists and has not yet been processed.
 
 ## Converting a Hold to a Sale
 
@@ -64,6 +65,8 @@ If the patron does not confirm the reservation:
 3. Confirm the cancellation
 4. The order status changes to **Canceled**
 5. All held seats are released back to available inventory
+
+Canceling a hold is for Box Office and Administrator users. A Theater User can cancel a held order only for a production in **Season Seating** status, with **Cancel Order** on the order's edit form.
 
 !!! warning "Unprocessed Holds"
     Regularly review outstanding hold orders, especially as a performance date approaches. Holds that are never converted tie up inventory and can prevent sales to other patrons.

@@ -1,5 +1,5 @@
 class Admin::PerformancesController < Admin::ApplicationController
-  prepend_before_action :find_production, except: [:seating_quickview]
+  before_action :find_production, except: [:seating_quickview]
   # before_action :find_performance, :only => [:show, :edit, :update, :destroy, :duplicate]
 
   load_and_authorize_resource
@@ -152,8 +152,8 @@ class Admin::PerformancesController < Admin::ApplicationController
   private
 
   def find_production
-    @theater = Theater.find(params[:theater_id])
-    @production = @theater.productions.find(params[:production_id])
+    @theater = readable_theaters.find(params[:theater_id])
+    @production = @theater.productions.accessible_by(current_ability, :read).find(params[:production_id])
   end
 
   def find_performance

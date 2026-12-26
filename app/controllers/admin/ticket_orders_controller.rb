@@ -7,6 +7,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
   before_action :ensure_splittable, only: %i[split finalize_split]
   # An addition (merge_target_id) is created by the normal create action.
   before_action :authorize_addition, only: :create
+  before_action :authorize_submitted_performance, only: %i[create update]
 
   expose :order_production_id, lambda {
     if !@ticket_order.nil? && !@ticket_order.performance.nil?
@@ -20,7 +21,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
     end
   }
 
-  expose :order_production, -> { Production.find(order_production_id) }
+  expose :order_production, -> { readable_productions.find(order_production_id) }
 
   autocomplete :production, :production_code
   autocomplete :ticket_class, :ticket_class_code
@@ -75,7 +76,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
   end
 
   def autocomplete_special_offer_special_offer_code
-    performance = Performance.find_by(id: params[:performance_id])
+    performance = Performance.accessible_by(current_ability).find_by(id: params[:performance_id])
     if performance.nil?
       render json: []
     else
@@ -89,7 +90,7 @@ class Admin::TicketOrdersController < Admin::OrdersController
   def new_for_production
     @ticket_order = TicketOrder.new
     @ticket_order.address = Address.new
-    @production = Production.find(params[:new_production_id])
+    @production = readable_productions.find(params[:new_production_id])
     @ticket_order.ticket_line_items.build
     @ticket_order.status = Order::NEW
     @ticket_order.create_default_service_fees(@production)
@@ -425,6 +426,16 @@ class Admin::TicketOrdersController < Admin::OrdersController
     authorize!(:add_to, TicketOrder) if params.dig(:ticket_order, :merge_target_id).present?
   end
 
+  # The performance code posted with an order decides which performance, and
+  # so which theater, the order belongs to. An order is placed on, or moved
+  # to, only a performance the user may read; this runs before anything is
+  # saved. A code that matches no performance is left for the action to report.
+  def authorize_submitted_performance
+    code = params.dig(:ticket_order, :performance_code)
+    performance = Performance.find_by(performance_code: code) if code.present?
+    authorize!(:read, performance) if performance
+  end
+
   private
 
   # create switched a digital order with no email address to pickup
@@ -490,6 +501,12 @@ class Admin::TicketOrdersController < Admin::OrdersController
     # authorize_addition) and only starts a new addition: an existing order can
     # never become one. The public order pages never permit it.
     addition_params = action_name == 'create' ? [:merge_target_id] : []
-    params.require(:ticket_order).permit(*ticket_order_common_params, *addition_params)
+    permitted = params.require(:ticket_order).permit(*ticket_order_common_params, *addition_params)
+    # The order form posts the order's status back. A theater user changes a
+    # status only through the buttons their role is given (place, hold), so a
+    # status they post is not read: it could otherwise mark an order
+    # cancelled, refunded or fulfilled, which are box office actions.
+    permitted.delete(:status) if current_user.is_theater_user?
+    permitted
   end
 end

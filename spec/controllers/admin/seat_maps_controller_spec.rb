@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/authorization_stub')
 
 RSpec.describe Admin::SeatMapsController, type: :controller do
   describe '#update_geometry' do
@@ -46,13 +47,13 @@ RSpec.describe Admin::SeatMapsController, type: :controller do
     let(:seat_map) { FactoryBot.create(:seat_map, venue: venue, seat_count: 3) }
 
     before do
-      user_double = double('User', id: 1, email: 'admin@example.com', role: User::ADMIN,
+      user_double = double('User', id: 1, email: 'admin@example.com', role: User::ADMIN, permission_level: User::ADMIN,
                                    theater_ids: [], is_box_office_user?: false,
                                    is_theater_user?: false, is_resident?: false, can?: true)
       # Admin::ApplicationController#current_ability asks the user, like User#ability.
       allow(user_double).to receive(:ability).and_return(Ability.new(user_double))
       allow(controller).to receive(:current_user).and_return(user_double)
-      allow(controller).to receive(:authorize!).and_return(true)
+      stub_authorization
     end
 
     # Measured by SeatMap#save_image_dimensions on save; not square, so a

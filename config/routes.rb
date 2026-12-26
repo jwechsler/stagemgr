@@ -170,7 +170,6 @@ Rails.application.routes.draw do
       collection do
         get :autocomplete_address
         get :autocomplete_tag
-        get :autocomplete_address_tag_tag_label
       end
     end
 
@@ -182,7 +181,7 @@ Rails.application.routes.draw do
         get :search
         get :resolve_group
       end
-      resources :orders, controller: 'flex_pass_offer_orders'
+      resources :orders, controller: 'flex_pass_offer_orders', only: :new
     end
 
     resources :festivals
@@ -244,15 +243,6 @@ Rails.application.routes.draw do
         get :ticket_revenue
         get :audience
         post :audience_export
-      end
-    end
-
-    resources :auto_complete do
-      collection do
-        get :production_code
-        get :performance_code
-        get :ticket_class_code
-        get :address
       end
     end
 
@@ -328,6 +318,10 @@ Rails.application.routes.draw do
     resources :payment_types do
       get :new_external_payment, on: :collection
       post :create_external_payment, on: :collection
+    end
+
+    resources :file_stores, only: [] do
+      get :download, on: :member
     end
 
     resources :imports do
@@ -411,15 +405,10 @@ Rails.application.routes.draw do
     post 'lgl_sync/campaign', to: 'lgl_sync#campaign', as: :lgl_sync_campaign
   end
 
+  # A logged-in user's own home page and account settings. Theaters,
+  # productions and users are managed under Admin:: only.
   namespace :current_user do
-    # Editing and deleting theaters/productions is admin-only (Admin::); these
-    # controllers only check that someone is logged in.
-    resources :theaters, except: %i[edit update destroy] do
-      resources :productions, except: %i[edit update destroy] do
-        resources :performances
-      end
-    end
-    resource :account
+    resource :account, only: %i[show edit update]
   end
 
   # JSON API for the usher scanner app (digital tickets at the door). Devices

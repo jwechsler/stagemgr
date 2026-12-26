@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/shared_examples/datatable_row_id')
 
 RSpec.describe Admin::TheatersController, type: :controller do
   render_views
@@ -94,6 +95,183 @@ RSpec.describe Admin::TheatersController, type: :controller do
     end
   end
 
+  context 'when the user is a theater user' do
+    let(:own_theater) do
+      FactoryBot.create(:theater, name: 'Own Company', theater_class: Theater::VISITING, url: 'https://own.example.com')
+    end
+    let(:other_theater) { FactoryBot.create(:theater, name: 'Other Company') }
+    let(:theater_user) { FactoryBot.create(:user, :producer, theaters: [own_theater]) }
+    let(:changes) do
+      { name: 'Renamed Company', url: 'https://renamed.example.com', theater_class: Theater::RESIDENT,
+        status: Theater::INACTIVE, default_service_items: 'None', donation_appeal: 'New appeal' }
+    end
+
+    before { allow(controller).to receive(:current_user).and_return(theater_user) }
+
+    include DatatableRowIdParams
+
+    def expect_refused
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to be_present
+    end
+
+    it 'shows their own theater without an edit link' do
+      get :show, params: { id: own_theater.id }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Own Company')
+      expect(response.body).not_to include('Edit theater')
+      expect(response.body).not_to include(edit_admin_theater_path(own_theater))
+    end
+
+    it "does not show another company's theater" do
+      get :show, params: { id: other_theater.id }
+
+      expect_refused
+    end
+
+    it 'lists their own theater with no edit or destroy action' do
+      other_theater
+      get :index, format: :json, params: datatable_row_id_params(%w[name home theater_class actions])
+
+      rows = response.parsed_body['data']
+      expect(rows.size).to eq(1)
+      expect(rows.first['name']).to include('Own Company')
+      expect(rows.first['actions']).not_to include('Edit')
+      expect(rows.first['actions']).not_to include('Destroy')
+    end
+
+    it 'does not open the edit form for their own theater' do
+      get :edit, params: { id: own_theater.id }
+
+      expect_refused
+      expect(response.body).not_to include('theater[theater_class]')
+    end
+
+    it 'does not update their own theater' do
+      expect { patch :update, params: { id: own_theater.id, theater: changes } }
+        .not_to(change { own_theater.reload.attributes })
+
+      expect_refused
+    end
+
+    it 'does not update their own theater when only the link is changed' do
+      expect { patch :update, params: { id: own_theater.id, theater: { url: 'https://renamed.example.com' } } }
+        .not_to(change { own_theater.reload.attributes })
+
+      expect_refused
+    end
+
+    it 'does not destroy their own theater' do
+      delete :destroy, params: { id: own_theater.id }
+
+      expect_refused
+      expect(Theater.exists?(own_theater.id)).to be true
+    end
+
+    it "does not open the edit form for another company's theater" do
+      get :edit, params: { id: other_theater.id }
+
+      expect_refused
+      expect(response.body).not_to include('theater[theater_class]')
+    end
+
+    it "does not update another company's theater" do
+      expect { patch :update, params: { id: other_theater.id, theater: changes } }
+        .not_to(change { other_theater.reload.attributes })
+
+      expect_refused
+    end
+
+    it "does not destroy another company's theater" do
+      delete :destroy, params: { id: other_theater.id }
+
+      expect_refused
+      expect(Theater.exists?(other_theater.id)).to be true
+    end
+
+    it 'does not update their own theater through PUT, XML or the route nested under a user' do
+      expect do
+        put :update, params: { id: own_theater.id, theater: changes }
+        patch :update, format: :xml, params: { id: own_theater.id, theater: changes }
+        patch :update, params: { user_id: theater_user.id, id: own_theater.id, theater: changes }
+      end.not_to(change { own_theater.reload.attributes })
+
+      expect(response).not_to have_http_status(:ok)
+    end
+
+    it 'does not update any theater they belong to when they have several' do
+      second = FactoryBot.create(:theater, name: 'Second Company', theater_class: Theater::VISITING)
+      theater_user.theaters << second
+
+      expect { patch :update, params: { id: second.id, theater: changes } }
+        .not_to(change { second.reload.attributes })
+
+      expect_refused
+    end
+
+    it 'does not open the new theater form or create a theater' do
+      get :new
+      expect_refused
+
+      expect { post :create, params: { theater: { name: 'Brand New Company' } } }.not_to change(Theater, :count)
+      expect_refused
+    end
+  end
+
+  context 'when the user is a box office user' do
+    let(:theater) { FactoryBot.create(:theater, name: 'Staffed Company', theater_class: Theater::VISITING) }
+
+    before { allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, :box_office)) }
+
+    it 'shows the edit link and opens the edit form' do
+      get :show, params: { id: theater.id }
+      expect(response.body).to include(edit_admin_theater_path(theater))
+
+      get :edit, params: { id: theater.id }
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('theater[theater_class]')
+    end
+
+    it 'is refused when deleting a theater, which stays' do
+      delete :destroy, params: { id: theater.id }
+
+      expect(Theater.exists?(theater.id)).to be true
+    end
+
+    it 'updates the theater, including its class' do
+      patch :update, params: { id: theater.id, theater: { name: 'Restaffed Company', theater_class: Theater::RESIDENT } }
+
+      expect(theater.reload).to have_attributes(name: 'Restaffed Company', theater_class: Theater::RESIDENT)
+    end
+  end
+
+  context 'when the user is an administrator' do
+    let(:theater) { FactoryBot.create(:theater, name: 'Managed Company', theater_class: Theater::VISITING) }
+
+    it 'shows the edit link and offers the class on the edit form' do
+      get :show, params: { id: theater.id }
+      expect(response.body).to include(edit_admin_theater_path(theater))
+
+      get :edit, params: { id: theater.id }
+      expect(response.body).to include('theater[theater_class]')
+    end
+
+    it 'updates the theater, including its class and status' do
+      patch :update, params: { id: theater.id, theater: { name: 'Remanaged Company', theater_class: Theater::RESIDENT,
+                                                          status: Theater::INACTIVE, url: 'https://managed.example.com' } }
+
+      expect(theater.reload).to have_attributes(name: 'Remanaged Company', theater_class: Theater::RESIDENT,
+                                                status: Theater::INACTIVE, url: 'https://managed.example.com')
+    end
+
+    it 'destroys a theater with no productions' do
+      delete :destroy, params: { id: theater.id }
+
+      expect(Theater.exists?(theater.id)).to be false
+    end
+  end
+
   describe 'GET #show appeals tab' do
     it 'shows the stored default appeal as markdown' do
       theater = FactoryBot.create(:theater, name: 'Shown House', donation_appeal: 'Love **us**')
@@ -176,12 +354,13 @@ RSpec.describe Admin::TheatersController, type: :controller do
       end
     end
 
-    it 'redirects an anonymous request to the login page' do
+    it 'answers an anonymous request with 401 and no data' do
       allow(controller).to receive(:current_user).and_return(nil)
 
       get :search, params: { q: 'Pickerton' }, format: :json
 
-      expect(response).to redirect_to(login_path)
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).to be_empty
     end
   end
 

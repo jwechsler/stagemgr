@@ -36,6 +36,7 @@ class Admin::OrderReviewsController < Admin::ApplicationController
 
   def find_order
     @order = Order.find(params[:order_id])
+    authorize! :review, @order
   end
 
   def note

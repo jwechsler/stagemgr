@@ -1,7 +1,7 @@
 class Admin::AddressesController < Admin::ApplicationController
+  # New and Create are checked before the record is built from the form.
+  before_action(only: %i[new create]) { authorize! :create, Address }
   load_and_authorize_resource
-
-  autocomplete :address_tag, :tag_label
 
   respond_to :html, :json
 
@@ -82,7 +82,9 @@ class Admin::AddressesController < Admin::ApplicationController
       # A true merge: field-copying alone (the old behavior) left the edited
       # record and all of its orders behind as a permanent duplicate.
       begin
-        match.merge_and_purge(@address, clear_lgl_review: true)
+        # Staff saving the form settle a donor-system review on either record;
+        # a theater user's save leaves the review for staff.
+        match.merge_and_purge(@address, clear_lgl_review: !current_user.is_theater_user?)
         @address = match
         queue_lgl_link_after_merge(match)
         notice = "Updated data merged with existing audience member"
@@ -134,73 +136,71 @@ class Admin::AddressesController < Admin::ApplicationController
     redirect_to(admin_address_path(@address), notice: 'Queued a sync with Little Green Light')
   end
 
+  # Order entry's patron lookup, over the patrons the user may read.
   def autocomplete_address
     _, first_name, _, last_name = Address.parse_name(params[:term])
     last_name = first_name if last_name.blank?
     first_name = "" if first_name.nil?
-    # val = params[:q].gsub(Address::SEARCHABLE_REGEXP,'').upcase
+    readable = Address.accessible_by(current_ability, :read)
 
-    # addresses = Address.where("search_name like :search_expr and id in (select address_id from orders)", {:search_expr=>'%' + val + '%'}).limit(10).order(
-    #    'last_name', 'first_name', 'id');
     if first_name.blank? || last_name.eql?(first_name)
-      Rails.logger.debug("**** CASE 2 last_name = #{last_name} and first_name = #{first_name}")
-
       if last_name.eql?(first_name)
-        addresses = Address.where("search_name like ? or last_first_name like ?", (last_name + '%').upcase,
-                                  (last_name + '%').upcase).order("addresses.last_name, addresses.first_name, addresses.id").limit(7)
+        addresses = readable.where("search_name like ? or last_first_name like ?", (last_name + '%').upcase,
+                                   (last_name + '%').upcase).order("addresses.last_name, addresses.first_name, addresses.id").limit(7)
       else
-        addresses = Address.where("search_name like ? or last_first_name like ?", (first_name + last_name + '%').upcase,
-                                  (last_name + first_name + '%').upcase).order("addresses.last_name, addresses.first_name, addresses.id").limit(7)
+        addresses = readable.where("search_name like ? or last_first_name like ?", (first_name + last_name + '%').upcase,
+                                   (last_name + first_name + '%').upcase).order("addresses.last_name, addresses.first_name, addresses.id").limit(7)
       end
     else
-      addresses = Address.where("(first_name like ?) AND (last_name like ?)",
-                                "#{first_name}%",
-                                "#{last_name}%").order("addresses.last_name, addresses.first_name, addresses.id").limit(15)
+      addresses = readable.where("(first_name like ?) AND (last_name like ?)",
+                                 "#{first_name}%",
+                                 "#{last_name}%").order("addresses.last_name, addresses.first_name, addresses.id").limit(15)
     end
-    if addresses.nil?
-      render :json => []
-    else
-      render :json => addresses.to_a.uniq { |a| [a.first_name, a.last_name, a.email] }.map { |a|
-        a.full_name
-        member_code = a.is_current_member? ? a.current_membership.member_code : nil
-        # tags = current_user.allowed_tags(a.address_tags).map {|t|
-        #  "<div class=\"small-6 columns quick-lookup-history label\">#{t.tag_label}</div><div class=\"small-6 columns quick-lookup-history\">#{t.tag_value}</div>"
-        #  }.join(" ")
-        label = a.full_name
-        label += " [MEMBER]" unless member_code.nil?
-        label += " #{a.line1} #{a.city} #{a.zipcode}" if a.line1.present?
-        label += " #{a.email}" if a.email.present?
-        attended = a.productions.uniq.sort { |a, b|
-          b.closing_at <=> a.closing_at
-        }[0..9].map { |p| "<div class=\"small-6 columns quick-lookup-history\">#{p.name}</div>" }.join(' ')
-        { :id => a.id,
-          :label => label,
-          :value => a.full_name,
-          :full_name => a.full_name,
-          :email => a.email,
-          :line1 => a.line1,
-          :line2 => a.line2,
-          :city => a.city,
-          :state => a.state,
-          :zipcode => a.zipcode,
-          :phone => a.phone,
-          :member_code => member_code,
-          :tags => [],
-          :attended => attended }
-      }
-    end
+    render :json => addresses.to_a.uniq { |a| [a.first_name, a.last_name, a.email] }.map { |a|
+      member_code = a.is_current_member? ? a.current_membership.member_code : nil
+      label = a.full_name
+      label += " [MEMBER]" unless member_code.nil?
+      label += " #{a.line1} #{a.city} #{a.zipcode}" if a.line1.present?
+      label += " #{a.email}" if a.email.present?
+      attended = attended_productions(a).uniq.sort { |a, b|
+        b.closing_at <=> a.closing_at
+      }[0..9].map { |p| "<div class=\"small-6 columns quick-lookup-history\">#{p.name}</div>" }.join(' ')
+      { :id => a.id,
+        :label => label,
+        :value => a.full_name,
+        :full_name => a.full_name,
+        :email => a.email,
+        :line1 => a.line1,
+        :line2 => a.line2,
+        :city => a.city,
+        :state => a.state,
+        :zipcode => a.zipcode,
+        :phone => a.phone,
+        :member_code => member_code,
+        :tags => [],
+        :attended => attended }
+    }
   end
 
+  # Tag labels offered while typing a tag; a theater user is offered the
+  # labels in use at their own theaters.
   def autocomplete_tag
-    # tags = AddressTag.order(:tag_label).select('tag_label').where('tag_label like ?', "#{params[:term]}%").uniq
-    # render :json => tags.map do |tag|
-    #  { :id=>tag.tag_label, :label=>tag.tag_label, :value=>tag.tag_label }
-    # end
-    tags = AddressTag.order(:tag_label).select('tag_label').where("tag_label like :tl", tl: "#{params[:term]}%").uniq
-    render :json => tags.map { |t| t.tag_label }
+    tags = AddressTag.order(:tag_label).select('tag_label').where("tag_label like :tl", tl: "#{params[:term]}%")
+    if current_user.is_theater_user?
+      tags = tags.where(theater_id: current_user.theater_ids).where.not(tag_label: AddressTag::STAFF_ONLY_LABELS)
+    end
+    render :json => tags.uniq.map { |t| t.tag_label }
   end
 
   private
+
+  # The productions shown beside a looked-up patron: for a theater user, those
+  # of their own theaters.
+  def attended_productions(address)
+    return address.productions unless current_user.is_theater_user?
+
+    address.productions.where(theater_id: current_user.theater_ids)
+  end
 
   # merge_and_purge already queues the merge sync for a keeper with an LGL ID.
   # A keeper with none still gets one run, as before, which links it by
@@ -214,7 +214,48 @@ class Admin::AddressesController < Admin::ApplicationController
   end
 
   def address_params
-    params.require(:address).permit(:full_name, :line1, :line2, :city, :state, :zipcode, :email, :phone, :street_number, :address_tags_attributes, :_destroy, :vip, :placeholder, :photo,
-                                    address_tags_attributes: [:tag_label, :theater_id, :tag_value, :_destroy, :id])
+    permitted = params.require(:address).permit(:full_name, :line1, :line2, :city, :state, :zipcode, :email, :phone, :street_number, :address_tags_attributes, :_destroy, :vip, :placeholder, :photo,
+                                                address_tags_attributes: [:tag_label, :theater_id, :tag_value, :_destroy, :id])
+    if current_user.is_theater_user? && permitted.key?(:address_tags_attributes)
+      permitted[:address_tags_attributes] = theater_user_tag_entries(permitted[:address_tags_attributes])
+    end
+    permitted
+  end
+
+  # The tag entries of a posted patron form that a theater user may save:
+  # those that add, change or remove a tag of one of their own theaters. Every
+  # other entry is left out without an error, so the rest of the form saves
+  # and the tags it named stay as they were.
+  def theater_user_tag_entries(posted)
+    entries = posted_tag_entries(posted)
+    ids = entries.filter_map { |entry| entry[:id].presence }
+    stored = AddressTag.where(address_id: params[:id], id: ids).index_by(&:id)
+    theater_ids = current_user.theater_ids
+    entries.select { |entry| theater_user_tag_entry?(entry, stored, theater_ids) }
+  end
+
+  # Nested attributes arrive as a list, as a hash keyed by position, or as one
+  # entry on its own.
+  def posted_tag_entries(posted)
+    entries = if posted.respond_to?(:values)
+                posted.key?(:id) || posted.key?(:tag_label) ? [posted] : posted.values
+              else
+                Array(posted)
+              end
+    entries.select { |entry| entry.respond_to?(:key?) }
+  end
+
+  def theater_user_tag_entry?(entry, stored, theater_ids)
+    return false if AddressTag.staff_only_label?(entry[:tag_label])
+
+    tag = nil
+    if entry[:id].present?
+      tag = stored[ActiveModel::Type::Integer.new.cast(entry[:id])]
+      return false if tag.nil? || tag.staff_only? || theater_ids.exclude?(tag.theater_id)
+    end
+    # A new tag names one of their theaters; a stored tag may leave it unsaid.
+    return tag.present? unless entry.key?(:theater_id)
+
+    theater_ids.include?(ActiveModel::Type::Integer.new.cast(entry[:theater_id]))
   end
 end

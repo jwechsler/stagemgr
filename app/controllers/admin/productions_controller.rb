@@ -1,7 +1,7 @@
 class Admin::ProductionsController < Admin::ApplicationController
   include ReturnsToOrigin
 
-  prepend_before_action :find_theater, if: -> { params[:theater_id].present? }
+  before_action :find_theater, if: -> { params[:theater_id].present? }
   before_action :find_context, only: %i[show allocation_sync_status]
   load_and_authorize_resource
   skip_load_and_authorize_resource only: %i[allocation_sync_status search resolve_group]
@@ -137,7 +137,7 @@ class Admin::ProductionsController < Admin::ApplicationController
   end
 
   def find_theater
-    @theater = Theater.find(params[:theater_id])
+    @theater = readable_theaters.find(params[:theater_id])
   end
 
   def production_params

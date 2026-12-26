@@ -1,7 +1,7 @@
 # Patron History
 
-!!! info "Role: Box Office Staff, Managers, Administrators"
-    Every patron record provides a comprehensive view of their relationship with your theaters, including order history, attendance, memberships, and flex pass balances.
+!!! info "Role: Box Office, Administrators; Theater Users for their own patrons"
+    Every patron record provides a comprehensive view of their relationship with your theaters, including order history, attendance, memberships, and flex pass balances. Theater users see the part of a patron's history that belongs to their own theaters; see [What Theater Users See](#what-theater-users-see).
 
 **Navigation:** Admin > Addresses > [Select Patron]
 
@@ -27,6 +27,10 @@ The patron's order history displays all orders associated with their record, acr
 | Total | Dollar amount of the order |
 
 Orders are displayed in reverse chronological order (most recent first).
+
+A theater user's Order History lists only ticket orders for their own
+theaters' productions and donation orders credited to one of their theaters.
+Flex pass and membership orders are not listed for them.
 
 !!! tip
     Use the order history to quickly resolve customer service inquiries. If a patron calls about a past purchase, you can find it immediately from their address record rather than searching through orders separately.
@@ -89,6 +93,9 @@ For patrons with flex passes, this section shows:
 | Expiration | When the flex pass expires |
 | Theater | The theater the flex pass is associated with |
 
+Flex pass codes and the **Active Flex Passes** box are for box office staff
+and administrators. Theater users do not see them.
+
 !!! warning
     Flex pass balances should be verified before redeeming tickets at the box office. If a patron believes they have remaining tickets but the balance shows zero, check the order history for the flex pass to see where all redemptions were applied.
 
@@ -114,7 +121,22 @@ Because address records are shared across all theaters in Stagemgr, the patron h
 - Memberships and flex passes are listed with their associated theater for clarity.
 - Productions attended span all theaters for administrators and box office staff; theater users see only productions at their own theaters.
 
-This unified view ensures that box office staff at any venue can see the patron's full relationship with the organization.
+This unified view ensures that box office staff at any venue can see the patron's full relationship with the organization. Theater users see the part that belongs to their own theaters; see [What Theater Users See](#what-theater-users-see).
+
+---
+
+## What Theater Users See
+
+A theater user can open the history of [their own patrons](managing-patrons.md#what-theater-users-see) only, and sees:
+
+| Section | For a theater user |
+|---------|--------------------|
+| Order History | Ticket orders for their own theaters' productions and donation orders credited to one of their theaters |
+| Productions Attended | Productions at their own theaters |
+| Active Memberships and friend codes | Not shown |
+| Active Flex Passes | Not shown |
+| Donor tier labels | Shown only to theater users who belong to the default theater |
+| Tags | The tags that belong to their own theaters (see [Patron Tags](patron-tags.md#who-sees-which-tags)) |
 
 ---
 

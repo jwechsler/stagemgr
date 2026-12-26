@@ -1,9 +1,10 @@
 # TRG Arts Exports
 
-!!! info "Roles: All Users (except where noted)"
-    TRGArts Production Export, TRGArts Export by Performance Date, and Donor export are available
-    to all users under the **Show Reports** permission group. **First Time Attendees (TRG)** is
-    limited to Box Office and Administrator users.
+!!! info "Roles: Box Office, Administrator (except where noted)"
+    **TRGArts Production Export**, **TRGArts Export by Performance Date** and **First Time
+    Attendees (TRG)** are part of the **Box Office Reports** permission group and do not appear
+    for Theater Users. **Donor export** is available to all users under the **Show Reports**
+    permission group; Theater Users export donations for their own theaters only.
 
 **Navigation:** Admin Menu > Reports > TRG Arts Exports
 
@@ -13,8 +14,8 @@
 
 Stagemgr provides four export reports designed for integration with external analytics and
 CRM platforms. All four run as **background jobs** and deliver results via email. After
-clicking **Generate**, the system queues the job. When complete, you receive an email with a
-download link and the CSV appears in the **Generated Reports** section.
+clicking **Generate**, the system queues the job. When complete, you receive an email with
+the CSV attached, and the file appears in the **Generated Reports** section.
 
 | Report | Input | Scope |
 |---|---|---|
@@ -35,8 +36,11 @@ Generates a comprehensive attendee export for a single production, formatted for
 |---|---|---|
 | **Production** | Yes | Search for the production to export |
 
-The CSV includes buyer name, mailing address, email, ticket details (performance date, ticket
-class, quantity), and order/payment information -- all formatted to TRG Arts specifications.
+The CSV includes buyer name, mailing address and email in the standard TRG Arts import
+columns (see [Patron ID Columns](#patron-id-columns) for the two id columns).
+
+Theater Users who need the attendees of one of their productions use the
+[Production Attendees](production-attendees.md) report instead.
 
 ---
 
@@ -125,25 +129,50 @@ This report is also documented on the [Donation Reports](donation-reports.md) pa
 |---|---|---|
 | **Start Date** | Yes | Include donations on or after this date |
 | **End Date** | Yes | Include donations on or before this date |
-| **Theater** | Yes | Filter to donations for a specific theater |
+| **Theater** | Yes | Filter to donations for a specific theater. Theater Users are offered only their own theaters |
+
+---
+
+## Patron ID Columns
+
+Every file in the TRG Arts layout has two id columns:
+
+| Column | Contents |
+|---|---|
+| **ClientPatronID** | The id the receiving system should know the patron by (see below) |
+| **StagemgrPatronID** | The patron's Stagemgr customer id, in every file |
+
+What **ClientPatronID** holds depends on who exports the file:
+
+| Exported by | ClientPatronID |
+|---|---|
+| **Administrator** or **Box Office** | The patron's Stagemgr customer id -- the same value as **StagemgrPatronID** |
+| **Theater User** | The patron's **External ID** for the theater being exported: the theater chosen for the **Donor export**, or the theater of the production for an audience cohort exported from [Audience Analysis](../analysis/audience.md#exporting-a-cohort). Blank when the patron has no External ID tag for that theater |
+
+The **External ID** is a patron tag each theater keeps for its own patrons (see
+[Patron Tags](../customers/patron-tags.md)). The tag's label is matched whatever its
+capitals, so `External ID`, `External Id` and `external id` are all read as the External ID.
 
 ---
 
 ## Email Filtering in Exports
 
-The exports include customer email addresses, subject to permission-based filtering
-(First Time Attendees always includes emails, since only Box Office and Administrator
-users can run it):
+The three TRGArts exports are run by Box Office and Administrator users only, so customer
+email addresses are always included in those files.
+
+In the **Donor export**, email addresses depend on who runs it:
 
 | Role | Email Visibility |
 |---|---|
 | **Administrator** | All email addresses included |
 | **Box Office** | All email addresses included |
-| **Resident Company** | All email addresses included |
-| **Theater User (Non-Resident)** | Only opted-in email addresses included |
+| **Theater User with resident status** | All email addresses included |
+| **Theater User without resident status** | The `Email` column is blank |
 
-For full details on email opt-in rules and MyEmma integration, see the
-[Production Attendees](production-attendees.md) documentation.
+A Theater User has resident status when they belong to an **Active** theater whose class is
+**Resident Company**, **Co-production** or **Default**. For full details, and for the
+opt-in rules of the Production Attendees export, see the
+[Production Attendees](production-attendees.md#email-address-inclusion-rules) documentation.
 
 !!! note "Processing Time"
     Large productions or wide date ranges may take several minutes to process. You can navigate

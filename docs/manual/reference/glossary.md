@@ -32,6 +32,9 @@ A system where ticket prices shift automatically based on demand (capacity perce
 ### Exchange
 The process of moving a patron from one performance to another, or from one ticket class to another, within the same production. Exchanges can involve a price differential that is charged or refunded. Available on processed or fulfilled ticket orders.
 
+### External ID
+A patron tag holding the patron's id in a theater's own system. Each theater keeps its own External ID for a patron; it is maintained by that theater's users and by Administrators and Box Office staff, and matched by imports. In a file exported by a Theater User, the External ID is the one kept by the theater of the production (or donations) being exported. The label is matched whatever its capitals. See [Patron Tags](../customers/patron-tags.md).
+
 ## F
 
 ### Flex Pass
@@ -95,6 +98,9 @@ A show, event, or engagement in Stagemgr. A production belongs to a theater and 
 A short unique identifier for a production (e.g., `ALLY`, `HAMLET`). Used in imports, reports, and as a reference in performance codes.
 
 ## R
+
+### Resident Status
+What a Theater User has when they are assigned to an active theater whose class is Resident Company, Co-production or Default. Resident status allows patron email addresses in the files the user exports and downloads. See [User Roles & Permissions](../getting-started/user-roles.md#resident-status).
 
 ### Reserved Seating
 A production configuration where each ticket is assigned to a specific seat. Reserved seating requires a seat map to be assigned to the production. Capacity is automatically derived from the seat map's seat count.
