@@ -85,7 +85,10 @@ developer's own Claude configuration, not here.
   A hotfix cut from master is reviewed against `origin/master`.
 - **Lint the changed files**: `bundle exec rubocop <changed .rb files>` and
   `bin/haml-lint <changed .haml files>` (use the binstub; `bundle exec haml-lint`
-  crashes). CI runs RuboCop but not haml-lint.
+  crashes). CI runs both, and a dependency audit (`bundler-audit`) beside them.
+  haml-lint fails only on messages outside the baseline in `.haml-lint_todo.yml`;
+  the baseline only shrinks, so fix what it reports in a view you touch and
+  regenerate it rather than adding to it (`docs/manual/developer/linting.md`).
 - **Tests**: `bundle exec rspec <spec files>` and `bundle exec cucumber <feature files>`,
   never two test processes at once. Delete `public/assets` before `@javascript`
   scenarios after any JavaScript or stylesheet change, or they run stale assets.
