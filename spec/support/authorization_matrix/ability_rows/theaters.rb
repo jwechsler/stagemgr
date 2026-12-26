@@ -9,8 +9,8 @@ AuthorizationMatrix.ability 'Theaters' do
   check :update, :theater_a, allow: %i[staff], deny: %i[anonymous producers]
   check :update, :theater_b, allow: %i[staff], deny: %i[anonymous producers]
   check :update, :default_theater, allow: %i[staff], deny: %i[anonymous producers]
-  check :destroy, :theater_a, allow: %i[staff], deny: %i[anonymous producers]
-  check :destroy, :theater_b, allow: %i[staff], deny: %i[anonymous producers]
-  check :destroy, :default_theater, allow: %i[staff], deny: %i[anonymous producers]
+  check :destroy, :theater_a, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :destroy, :theater_b, allow: %i[administrator], deny: %i[anonymous producers box_office]
+  check :destroy, :default_theater, allow: %i[administrator], deny: %i[anonymous producers box_office]
   check :create, Theater, allow: %i[staff], deny: %i[anonymous producers]
 end

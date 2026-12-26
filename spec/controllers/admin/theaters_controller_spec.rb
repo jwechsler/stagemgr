@@ -233,10 +233,10 @@ RSpec.describe Admin::TheatersController, type: :controller do
       expect(response.body).to include('theater[theater_class]')
     end
 
-    it 'destroys a theater with no productions' do
+    it 'is refused when deleting a theater, which stays' do
       delete :destroy, params: { id: theater.id }
 
-      expect(Theater.exists?(theater.id)).to be false
+      expect(Theater.exists?(theater.id)).to be true
     end
 
     it 'updates the theater, including its class' do
@@ -361,6 +361,25 @@ RSpec.describe Admin::TheatersController, type: :controller do
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.body).to be_empty
+    end
+  end
+
+  describe 'DELETE destroy' do
+    let!(:theater) { FactoryBot.create(:theater, name: 'Closing House') }
+
+    it 'is refused to box office staff' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:user, is_box_office_user: true))
+
+      delete :destroy, params: { id: theater.id }
+
+      expect(response).to redirect_to(root_path)
+      expect(Theater.exists?(theater.id)).to be true
+    end
+
+    it 'deletes the theater for an administrator' do
+      delete :destroy, params: { id: theater.id }
+
+      expect(Theater.exists?(theater.id)).to be false
     end
   end
 end

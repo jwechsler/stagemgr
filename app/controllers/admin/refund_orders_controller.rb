@@ -35,10 +35,10 @@ class Admin::RefundOrdersController < Admin::ApplicationController
 
   private
 
-  # Whether the user may refund at all is asked first, so someone who may not
-  # learns nothing about the order; then the order itself is checked.
+  # Authorizes the order itself: who may refund depends on its kind (donations
+  # are admins only). Asking about the Order class would refuse box office
+  # everything, since CanCan applies a subclass's `cannot` to its parent class.
   def find_original_order
-    authorize! :refund, Order
     @original_order = Order.find(params[:order_id])
     authorize! :refund, @original_order
   end
