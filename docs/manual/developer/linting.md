@@ -36,9 +36,17 @@ configuration, over the same files, so a clean local run is a clean CI run.
 ### The baseline
 
 The views carried about 4,100 messages when the check was added. They are
-recorded in `.haml-lint_todo.yml`, which `.haml-lint.yml` inherits: for each
-linter, the list of files that are not yet clean for it. A file on a linter's
-list is not checked by that linter; every other file is. So:
+recorded in `.haml-lint_todo.yml`: for each linter, the list of files that are
+not yet clean for it. The configuration is in three files:
+
+| File | Holds |
+|---|---|
+| `.haml-lint_base.yml` | The settings: excluded directories and linter options |
+| `.haml-lint_todo.yml` | The baseline. Generated; do not edit by hand |
+| `.haml-lint.yml` | Nothing of its own: it inherits the other two, and is what a plain `bin/haml-lint` and CI read |
+
+A file on a linter's list is not checked by that linter; every other file is.
+So:
 
 - a new view is checked by every linter;
 - an existing view is checked by every linter it already passes;
@@ -47,24 +55,37 @@ list is not checked by that linter; every other file is. So:
   `RuboCop` linter counts as one linter, so a file on that list is skipped for
   all of the Ruby style checks.
 
-**The baseline only shrinks.** When you touch a view, fix what haml-lint
-reports in it rather than adding it to a list, then regenerate:
+### Shrinking the baseline
+
+**The baseline only shrinks.** A plain `bin/haml-lint <file>` reports nothing
+for the messages the baseline records, and `--auto-correct` leaves them alone
+for the same reason. To see and fix them, lint the view with the settings
+alone:
+
+```sh
+bin/haml-lint -c .haml-lint_base.yml app/views/orders/show.html.haml      # every message in the view
+bin/haml-lint -c .haml-lint_base.yml -a app/views/orders/show.html.haml   # fix the [Correctable] ones
+```
+
+Check the rendered page after an automatic correction, and fix the remaining
+messages by hand. When you touch a view, do this rather than leaving it on the
+lists, then regenerate the baseline:
 
 ```sh
 bin/haml-lint --auto-gen-config --auto-gen-exclude-limit 10000
-git diff .haml-lint_todo.yml           # expect removed lines, and a new date in the header
+git diff .haml-lint_todo.yml
 ```
 
 Regenerating ignores the existing baseline and writes a new one from the
 current state of the views. The limit matters: past that many files, haml-lint
 turns a linter off altogether (its default is 15), and new files would no
 longer be checked by it. 10,000 is far more views than the application has, so
-every entry stays a list of files. Review the diff before committing; added
-lines mean a view has gained messages since the last baseline, and those are
-to be fixed, not recorded.
+every entry stays a list of files.
 
-Many messages are marked `[Correctable]`; `bin/haml-lint --auto-correct <file>`
-fixes those. Check the rendered page afterwards.
+Review the diff before committing. Expect a new date in the header, lower
+`Offense count` comments, and removed file lines. An added file line means a
+view has gained messages since the last baseline; those are to be fixed, not
+recorded. Finish with a plain `bin/haml-lint`, which must report no messages.
 
 ## Dependency audit
 
