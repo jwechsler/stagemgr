@@ -148,7 +148,7 @@ Type an optional **Note** in the banner, then choose one fix. Each one records t
 | Fix | What It Does | Offered When |
 |-----|--------------|--------------|
 | **Keep tickets, apply as discount** | The patron keeps the tickets. A *Stripe refund adjustment* line is added for the difference, so the order balances. | The order is underpaid |
-| **Mark fully refunded** | Refunds the order as described above: seats are released and the order becomes **Refunded**. The card is not refunded again. | Every card on the order is already refunded in full in Stripe |
+| **Mark fully refunded** | Refunds the order as described above: seats are released and the order becomes **Refunded**. The card is not refunded again. | Every card on the order is already refunded in full in Stripe. On a donation order, **Administrators** only |
 | **Remove tickets (exchange)** | Opens the [exchange](exchanges.md) page, to exchange the order for fewer tickets | The order can be exchanged |
 | **Acknowledge** | Records the note and leaves the order as it is | Always |
 

@@ -143,6 +143,7 @@ nav:
     - Site Theming: developer/theming.md
     - Deployment: developer/deployment.md
     - Branches & Releases: developer/releases.md
+    - Linting & CI Checks: developer/linting.md
     - Membership Card Spec: developer/membership-card-spec.md
     - Scanner API: developer/scanner-api.md
     - Troubleshooting: developer/troubleshooting.md

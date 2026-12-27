@@ -26,8 +26,10 @@
   .small-12.cell
     - if can? :new, :admin_refund_orders
       = link_to 'Refund Order', new_admin_order_refund_order_path(@flex_pass_order), :class=>'small alert button' if @flex_pass_order.refundable?
-    = link_to 'Fulfill Order', fulfill_admin_order_path(@flex_pass_order), :class=>'small button' if @flex_pass_order.fulfillable?
-    - if @flex_pass_order.status == 'Processing' || @flex_pass_order.status == 'Hold' || @flex_pass_order.status == Order::NEW || can?(:cancel, FlexPassOrder)
+    - if can?(:fulfill, @flex_pass_order) && @flex_pass_order.fulfillable?
+      = link_to 'Fulfill Order', fulfill_admin_order_path(@flex_pass_order), :class=>'small button'
+    -# Whoever may cancel a pass order may cancel it in any status.
+    - if can?(:cancel, @flex_pass_order)
       = link_to 'Cancel Order', cancel_admin_order_path(@flex_pass_order), :class=>'small alert button', data: cancel_default_confirm_data("Are you sure you want to cancel this FlexPass order? The order will be refunded and any upcoming ticket orders using this flex pass will also be cancelled."), :method=>:post
 
 .grid-x.grid-padding-x

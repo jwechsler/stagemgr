@@ -36,6 +36,21 @@ module Stagemgr
     # before config/initializers run, so the same line there has no effect.
     config.action_controller.raise_on_open_redirects = true
 
+    # Two 7.1 defaults, flipped with new_framework_defaults_7_1.rb but set
+    # here: Rails reads both while it boots, before config/initializers run
+    # (the load path in the :set_load_path initializer, the log file size
+    # when the logger is created), so the same lines there have no effect.
+    #
+    # The autoload roots (app/models, app/lib, ...) stay off $LOAD_PATH: a
+    # file the autoloader manages is reached through its constant, never by
+    # `require 'file_name'`. lib/ itself is still on the load path.
+    config.add_autoload_paths_to_load_path = false
+    # Development and test only, as in load_defaults 7.1: log/development.log
+    # and log/test.log start a new file at 100 MB and keep one old file.
+    # Production builds its own logger (config/environments/production.rb),
+    # which does not read this setting.
+    config.log_file_size = 100.megabytes if Rails.env.development? || Rails.env.test?
+
     # Held at the pre-6.1 value. The flip is one of the Rails 7.2 release's
     # defaults deploys (docs/rails-upgrade-plan.md, Release 2). On 6.1 the
     # inverse dedup set is not identity-based (fixed in Rails 7.0): a record

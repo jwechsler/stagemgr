@@ -18,6 +18,7 @@
 #
 # To set this configuration, add the following line to `config/application.rb` (NOT this file):
 #   config.add_autoload_paths_to_load_path = false
+# Set there.
 
 ###
 # Remove the default X-Download-Options headers since it is used only by Internet Explorer.
@@ -159,6 +160,9 @@ Rails.application.config.active_record.query_log_tags_format = :sqlcommenter
 #
 # `config.load_defaults 7.1` does not set this value for environments other than
 # development and test.
+#
+# Set in config/application.rb, not here: the logger is created before
+# config/initializers run, so a value set in an initializer arrives too late.
 #++
 # if Rails.env.local?
 #   Rails.application.config.log_file_size = 100 * 1024 * 1024
@@ -169,14 +173,14 @@ Rails.application.config.active_record.query_log_tags_format = :sqlcommenter
 # behavior would allow assignment but silently not persist changes to the
 # database.
 #++
-# Rails.application.config.active_record.raise_on_assign_to_attr_readonly = true
+Rails.application.config.active_record.raise_on_assign_to_attr_readonly = true
 
 ###
 # Enable validating only parent-related columns for presence when the parent is mandatory.
 # The previous behavior was to validate the presence of the parent record, which performed an extra query
 # to get the parent every time the child record was updated, even when parent has not changed.
 #++
-# Rails.application.config.active_record.belongs_to_required_validates_foreign_key = false
+Rails.application.config.active_record.belongs_to_required_validates_foreign_key = false
 
 ###
 # Enable precompilation of `config.filter_parameters`. Precompilation can
@@ -225,7 +229,7 @@ Rails.application.config.precompile_filter_parameters = true
 ###
 # Controls when to generate a value for <tt>has_secure_token</tt> declarations.
 #++
-# Rails.application.config.active_record.generate_secure_token_on = :initialize
+Rails.application.config.active_record.generate_secure_token_on = :initialize
 
 ###
 # ** Please read carefully, this must be configured in config/application.rb **

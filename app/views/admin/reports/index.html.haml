@@ -92,11 +92,11 @@
       = form_tag(attended_dump_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{:for=>:starting_date} On or after
-            = text_field_tag( :starting_date, Date.current, :default=>Date.current-7.days, :class=>'date_picker')
+            %label{:for=>'attended_dump_starting_date'} On or after
+            = text_field_tag( :starting_date, Date.current, :default=>Date.current-7.days, :id=>'attended_dump_starting_date', :class=>'date_picker')
           .small-4.cell
-            %label{:for=>:ending_date} On or before
-            = text_field_tag( :ending_date, Date.current, :default=>Date.current, :class=>'date_picker')
+            %label{:for=>'attended_dump_ending_date'} On or before
+            = text_field_tag( :ending_date, Date.current, :default=>Date.current, :id=>'attended_dump_ending_date', :class=>'date_picker')
           .small-4.cell
             %br
             = submit_tag "Generate", :name=>'generate_csv', :class=>'tiny button'
@@ -117,8 +117,8 @@
       = form_tag(first_time_attendees_admin_reports_path, method: "post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{for: :starting_date} First Attendance On or After
-            = text_field_tag(:starting_date, Date.current, class: 'date_picker')
+            %label{for: 'first_time_attendees_starting_date'} First Attendance On or After
+            = text_field_tag(:starting_date, Date.current, id: 'first_time_attendees_starting_date', class: 'date_picker')
           .small-4.cell
             %br
             = submit_tag "Generate", name: 'generate_csv', class: 'tiny button'
@@ -162,11 +162,11 @@
       = form_tag(donations_total_admin_reports_path, method: "post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{:for=>:start_day} On or after
-            = text_field_tag(:start_day, (Date.current-1.month).at_beginning_of_month, :class=>'date_picker')
+            %label{:for=>'donations_total_start_day'} On or after
+            = text_field_tag(:start_day, (Date.current-1.month).at_beginning_of_month, :id=>'donations_total_start_day', :class=>'date_picker')
           .small-4.cell
-            %label{:for=>:end_day} On or before
-            = text_field_tag(:end_day, (Date.current-1.month).at_end_of_month, :class=>'date_picker')
+            %label{:for=>'donations_total_end_day'} On or before
+            = text_field_tag(:end_day, (Date.current-1.month).at_end_of_month, :id=>'donations_total_end_day', :class=>'date_picker')
           .small-4.cell
             %br
             = submit_tag "Show", :class=>'tiny button'
@@ -184,11 +184,11 @@
       = form_tag(membership_usage_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{:for=>:starting_date} On or after
-            = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :class=>'date_picker')
+            %label{:for=>'membership_usage_starting_date'} On or after
+            = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :id=>'membership_usage_starting_date', :class=>'date_picker')
           .small-4.cell
-            %label{:for=>:ending_date} On or before
-            = text_field_tag( :ending_date, (Date.current-1.month).at_end_of_month, :default=>Date.current.at_end_of_month, :class=>'date_picker')
+            %label{:for=>'membership_usage_ending_date'} On or before
+            = text_field_tag( :ending_date, (Date.current-1.month).at_end_of_month, :default=>Date.current.at_end_of_month, :id=>'membership_usage_ending_date', :class=>'date_picker')
           .small-4.cell
             %br
             = submit_tag "Show", :name=>'show', :class=>'tiny button'
@@ -213,11 +213,11 @@
           .small-8.cell
             .grid-x.grid-padding-x
               .small-4.cell
-                %label{:for=>:starting_date} On or after
-                = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :class=>'date_picker')
+                %label{:for=>'membership_export_starting_date'} On or after
+                = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :id=>'membership_export_starting_date', :class=>'date_picker')
               .small-4.cell
-                %label{:for=>:ending_date} On or before
-                = text_field_tag(:ending_date, (Date.current-1.month).at_end_of_month, :class=>'date_picker')
+                %label{:for=>'membership_export_ending_date'} On or before
+                = text_field_tag(:ending_date, (Date.current-1.month).at_end_of_month, :id=>'membership_export_ending_date', :class=>'date_picker')
               .small-4.cell
                 %label{:for=>:trg_lists} Include TRG lists
                 = check_box_tag(:trg_lists)
@@ -242,11 +242,11 @@
       = form_tag(flexpass_sales_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{:for=>:starting_date} On or after
-            = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :class=>'date_picker')
+            %label{:for=>'flexpass_sales_starting_date'} On or after
+            = text_field_tag(:starting_date, (Date.current-1.month).at_beginning_of_month, :id=>'flexpass_sales_starting_date', :class=>'date_picker')
           .small-4.cell
-            %label{:for=>:ending_date} On or before
-            = text_field_tag( :ending_date, (Date.current-1.month).at_end_of_month, :default=>Date.current.at_end_of_month, :class=>'date_picker')
+            %label{:for=>'flexpass_sales_ending_date'} On or before
+            = text_field_tag( :ending_date, (Date.current-1.month).at_end_of_month, :default=>Date.current.at_end_of_month, :id=>'flexpass_sales_ending_date', :class=>'date_picker')
           .small-4.cell
             %br
             = submit_tag "Show", :name=>'show', :class=>'tiny button'
@@ -268,11 +268,11 @@
       = form_tag(flex_pass_patron_report_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x
           .small-4.cell
-            %label{:for=>:starting_date} On or after
-            = text_field_tag(:starting_date, (Date.current-1.month), :class=>'date_picker')
+            %label{:for=>'flex_pass_patron_report_starting_date'} On or after
+            = text_field_tag(:starting_date, (Date.current-1.month), :id=>'flex_pass_patron_report_starting_date', :class=>'date_picker')
           .small-4.cell
-            %label{:for=>:ending_date} On or before
-            = text_field_tag(:ending_date, Date.current, :class=>'date_picker')
+            %label{:for=>'flex_pass_patron_report_ending_date'} On or before
+            = text_field_tag(:ending_date, Date.current, :id=>'flex_pass_patron_report_ending_date', :class=>'date_picker')
           .small-4.cell
             %br
             = submit_tag "Show", :class=>'tiny button'
@@ -294,7 +294,7 @@
       = form_tag(house_management_seating_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x.collapse
           .small-8.cell
-            = text_field_tag( :performance_day, Date.current, :default=>Time.now.end_of_month, :class=>'date_picker')
+            = text_field_tag( :performance_day, Date.current, :default=>Time.now.end_of_month, :id=>'house_management_seating_performance_day', :class=>'date_picker')
           .small-4.cell
             = submit_tag "Show", :class=>'tiny button postfix action'
 
@@ -309,7 +309,7 @@
       = form_tag(resource_pull_admin_reports_path, :method=>"post") do
         .grid-x.grid-padding-x.collapse
           .small-8.cell
-            = text_field_tag( :performance_day, Date.current, :default=>Time.now.end_of_month, :class=>'date_picker')
+            = text_field_tag( :performance_day, Date.current, :default=>Time.now.end_of_month, :id=>'resource_pull_performance_day', :class=>'date_picker')
           .small-4.cell
             = submit_tag "Show", :class=>'tiny button postfix action'
 

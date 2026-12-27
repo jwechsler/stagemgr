@@ -1,5 +1,12 @@
-# haml-lint (bin/haml-lint). Its RuboCop linter reads .rubocop.yml; keep the
-# line limit in step with RuboCop's default of 120.
-linters:
-  LineLength:
-    max: 120
+# haml-lint (bin/haml-lint) reads this file by default. It only combines:
+#
+# .haml-lint_base.yml  the settings: excluded directories and linter options.
+# .haml-lint_todo.yml  the baseline of messages that existed when the CI check
+#                      was added: per linter, the files that are not yet clean.
+#                      It is generated, and it only ever shrinks.
+#
+# docs/manual/developer/linting.md describes how to see and fix the messages
+# the baseline records, and how to regenerate it.
+inherits_from:
+  - .haml-lint_base.yml
+  - .haml-lint_todo.yml

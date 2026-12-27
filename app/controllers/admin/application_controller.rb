@@ -26,10 +26,9 @@ class Admin::ApplicationController < ApplicationController
   end
 
   # An action finished without an authorization check. It is always logged and
-  # reported. With config.x.authorization_check_report_only set (production)
-  # the response the action built is left as it is, because the action's work
-  # is already done and an error answer would invite a retry. Everywhere else
-  # the error is raised, so a spec or a developer sees it at once.
+  # reported, and then raised, in every environment. Only where
+  # config.x.authorization_check_report_only is set to true (no environment
+  # sets it) is the response the action built left as it is.
   rescue_from CanCan::AuthorizationNotPerformed do |exception|
     report_missing_authorization_check(exception)
     raise exception unless authorization_check_report_only?

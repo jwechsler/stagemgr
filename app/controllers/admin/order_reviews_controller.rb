@@ -21,6 +21,7 @@ class Admin::OrderReviewsController < Admin::ApplicationController
   end
 
   def mark_refunded
+    authorize! :refund, @order # donations: admins only
     @order.mark_review_refunded!(current_user, note)
     finish('Order marked refunded; the review is resolved.')
   rescue ReviewFlaggable::ReviewFixNotAllowed, Order::RefundNotAllowed, CannotProcessPayment => e

@@ -24,7 +24,7 @@ class ProductionAttendeeReport < OrderReport
   # @return array [keys, value hashed by key] for each order
 
   def create
-    members_by_email = Admin::ReportsHelper.attendees_on_email_list_for_productions(@productions)
+    members_by_email = opted_in_members_by_email(@productions)
 
     production_ids = @productions.map(&:id)
     # Each row carries the External ID of its own production's theater.

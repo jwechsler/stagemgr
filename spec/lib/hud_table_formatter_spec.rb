@@ -1,5 +1,4 @@
 require 'rails_helper'
-require 'hud_table_formatter'
 
 RSpec.describe HudTableFormatter do
   let(:columns) do

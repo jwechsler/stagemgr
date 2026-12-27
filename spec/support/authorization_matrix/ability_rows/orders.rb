@@ -52,7 +52,7 @@ AuthorizationMatrix.ability 'Donation orders' do
   check :update_notes, :donation_order_default, allow: %i[producer_default staff], deny: %i[anonymous producer_own producer_other producer_resident_own producer_multi producer_copro]
   check :update, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :cancel, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
-  check :refund, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
+  check :refund, :donation_order_a, allow: %i[administrator], deny: %i[anonymous producers box_office]
   check :fulfill, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :delete, :donation_order_a, allow: %i[staff], deny: %i[anonymous producers]
   check :create, DonationOrder, allow: %i[staff], deny: %i[anonymous producers]

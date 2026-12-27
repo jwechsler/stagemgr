@@ -883,6 +883,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_130000) do
     t.datetime "updated_at", precision: nil
     t.string "status", default: "Active"
     t.string "role"
+    t.date "deactivates_on"
     t.index ["email"], name: "index_users_on_email"
     t.index ["perishable_token"], name: "index_users_on_perishable_token"
   end

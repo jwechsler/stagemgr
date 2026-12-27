@@ -37,7 +37,7 @@
       -if can? :convert_to_donation, TicketOrder
         = ui_button 'Refund to Donation', convert_to_donation_admin_ticket_order_path(@ticket_order), size: :small, variant: :alert, data: cancel_default_confirm_data("Convert this order to a donation? This will release all seats and move the payment to a new donation order."), method: :post if @ticket_order.convertible_to_donation?
 
-      -if @ticket_order.status == 'Processing' || @ticket_order.status == 'Hold' || @ticket_order.status == Order::NEW
+      - if can?(:cancel, @ticket_order) && (@ticket_order.status == 'Processing' || @ticket_order.status == 'Hold' || @ticket_order.status == Order::NEW)
         = link_to 'Cancel Order', cancel_admin_order_path(@ticket_order), data: cancel_default_confirm_data("Are you sure?"), :method=>:post, :class=>'alert small button'
 
 %div.grid-x.grid-padding-x

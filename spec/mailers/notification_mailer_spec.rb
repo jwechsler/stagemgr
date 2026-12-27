@@ -118,6 +118,47 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
   end
 
+  describe '#file_generated' do
+    let(:user) { FactoryBot.create(:user) }
+
+    def mail_for(notes)
+      file = FileStore.new(user: user, worker: FileStore::REPORT, notes: notes)
+      file.datafile.attach(io: StringIO.new("name\nPat\n"), filename: 'attendees.csv', content_type: 'text/csv')
+      file.save!
+      described_class.file_generated(file)
+    end
+
+    # The mail has an attachment, so its HTML is one part of several.
+    def html_of(mail)
+      Capybara.string((mail.html_part || mail).decoded)
+    end
+
+    it 'sends the user the file, with a warning paragraph apart from the notes when it carries the notice' do
+      mail = mail_for("Attendees\n#{FileStore::OPT_INS_UNREADABLE_NOTICE}")
+      html = html_of(mail)
+
+      expect(mail.to).to eq([user.email])
+      expect(mail.attachments.map(&:filename)).to eq(['attendees.csv'])
+      expect(html).to have_css('p', text: "Warning: #{FileStore::OPT_INS_UNREADABLE_NOTICE}", normalize_ws: true)
+      expect(html.find('i').text.strip).to eq('Attendees')
+    end
+
+    it 'shows the notes and no warning when the file carries no notice' do
+      html = html_of(mail_for('Attendees'))
+
+      expect(html.find('i').text.strip).to eq('Attendees')
+      expect(html).to have_no_text('Warning:')
+    end
+
+    it 'shows neither notes nor warning when the file has no notes' do
+      html = html_of(mail_for(nil))
+
+      expect(html).to have_text('attendees.csv')
+      expect(html).to have_no_css('i')
+      expect(html).to have_no_text('Warning:')
+    end
+  end
+
   describe '#donor_levels_imported' do
     let(:user) { FactoryBot.create(:user) }
     let(:upload) do
@@ -169,6 +210,19 @@ RSpec.describe NotificationMailer, type: :mailer do
 
       expect(body).to include('Spouse levels not checked: LGL error; absent customers were not cleared')
       expect(body).not_to include('Customers cleared because they were not in the file')
+    end
+  end
+
+  describe '#inactivity_warning' do
+    it 'tells the user the date and links to the sign-in page' do
+      FactoryBot.create(:theater, name: 'Test House', theater_class: Theater::DEFAULT)
+      user = FactoryBot.create(:user, email: 'idle@example.com')
+
+      mail = described_class.inactivity_warning(user, Date.new(2027, 1, 22))
+
+      expect(mail.to).to eq(['idle@example.com'])
+      expect(mail.subject).to eq('Your Test House ticketing account will be deactivated on January 22, 2027')
+      expect(mail.body.encoded).to include('Test House', 'idle@example.com', 'January 22, 2027', '/login')
     end
   end
 

@@ -179,4 +179,27 @@ RSpec.describe Admin::RefundOrdersController, type: :controller do
       expect(order.total_paid).to eq(0)
     end
   end
+
+  describe 'a donation order' do
+    let(:donation) { FactoryBot.create(:donation_order).tap { |o| o.update_column(:status, Order::PROCESSED) } }
+
+    it 'is refused to box office staff, on the page and on a direct post' do
+      get :new, params: { order_id: donation.id }
+      expect(response).to redirect_to(root_path)
+
+      post :create, params: { order_id: donation.id }
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to include('not authorized')
+      expect(donation.reload.status).to eq(Order::PROCESSED)
+    end
+
+    it 'is refunded by an administrator' do
+      allow(controller).to receive(:current_user).and_return(FactoryBot.create(:admin_user))
+
+      post :create, params: { order_id: donation.id }
+
+      expect(flash[:notice]).to eq('Order was successfully refunded.')
+      expect(donation.reload.status).to eq(Order::REFUNDED)
+    end
+  end
 end

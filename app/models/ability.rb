@@ -51,6 +51,7 @@ class Ability
     can :view_system_options, UserSession
     can :read, PaymentType
     can :manage, Theater
+    cannot :destroy, Theater # admins only (granted below)
     can [:manage], DonationOrder
 
     can %i[unclaimed fulfill_selected], Order
@@ -80,6 +81,10 @@ class Ability
     can :read, MembershipOffer
     can :read, FlexPassOffer
     can %i[cancel reprint refund sell_past_performances order_anytime], [Order, TicketOrder]
+    # Admins only (granted below). Must follow the Order rule above, which
+    # covers every kind of order. Check :refund on an order, not on the Order
+    # class: CanCan applies this `cannot` to the parent class too.
+    cannot :refund, DonationOrder
     can :exchange, TicketOrder
     can :add_to, TicketOrder # Add to Order: same staff who may exchange
     can :review, Order # fixes on an order flagged for review: same staff who may exchange
@@ -108,6 +113,7 @@ class Ability
     can :lgl_sync, Address
     can :manage, :lgl_sync # Admin > Little Green Light sync status page and run-now buttons
     can :destroy, SeatMap
+    can :destroy, Theater
     can :destroy, Production
     can :manage, PaymentType
     can [:refund], [Order, DonationOrder]

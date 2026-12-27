@@ -1,0 +1,18 @@
+# haml-lint settings (bin/haml-lint). Its RuboCop linter reads .rubocop.yml;
+# keep the line limit in step with RuboCop's default of 120.
+#
+# This file holds the settings without the baseline. .haml-lint.yml inherits
+# it together with the baseline; pass it with -c to see every message in a
+# view, including the ones the baseline records:
+#   bin/haml-lint -c .haml-lint_base.yml <file>
+
+# A bare `bin/haml-lint` lints every .haml file under the current directory.
+# Keep installed gems and packages out of it, so it covers the same files
+# (app/views and sites) on a workstation as in CI.
+exclude:
+  - 'vendor/**/*'
+  - 'node_modules/**/*'
+
+linters:
+  LineLength:
+    max: 120

@@ -13,3 +13,9 @@ Given(/^I sign in as user "(.*?)" with password "(.*?)"$/) do |email, password|
   fill_in :Password, with: password
   click_button 'Login'
 end
+
+Then(/^user "(.*?)" should be a box office user still linked to a theater$/) do |email|
+  user = User.find_by!(email: email)
+  expect(user.permission_level).to eq(User::BOXOFFICE)
+  expect(user.theaters).not_to be_empty
+end

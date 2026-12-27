@@ -1,4 +1,4 @@
-- if file_stores.size > 0
+- unless file_stores.empty?
   %table
     %thead
       %th Created On
@@ -9,6 +9,10 @@
       - file_stores.each do |file|
         %tr
           %td= file.created_at&.to_formatted_s(:default).to_s
-          %td= file.decorate.datafile
-          %td= file.datafile.byte_size.nil? ? '' : "#{file.datafile.byte_size/1024} KB"
-          %td= file.notes
+          %td
+            = file.decorate.datafile
+            - if file.opt_ins_notice
+              = render "shared/components/callout", variant: "warning" do
+                = file.opt_ins_notice
+          %td= file.datafile.byte_size.nil? ? '' : "#{file.datafile.byte_size / 1024} KB"
+          %td= file.notes_without_notice

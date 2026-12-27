@@ -4,6 +4,10 @@ require 'rails_helper'
 # before the gateway charge, so a failed check never leaves a card charged for
 # an order that rolled back.
 RSpec.describe 'Charging only after every check' do
+  # The test card's number, spaced or not. '4111' alone also matches ids and
+  # factory-numbered names and emails in a long run.
+  let(:card_number) { /4111[ -]?1111/ }
+
   let(:gateway) { double('gateway') }
   let(:approved) { double('response', success?: true, authorization: 'ch_test', params: {}, message: 'Approved') }
   let(:declined) { double('response', success?: false, authorization: nil, params: {}, message: 'card_declined') }
@@ -204,7 +208,7 @@ RSpec.describe 'Charging only after every check' do
         expect(mail.to).to eq([Rails.configuration.x.email_address['box_office']])
         expect(mail.subject).to include("Order #{order.id}")
         expect(mail.body.encoded).to include('$25.00').and include('card_declined')
-        expect(mail.body.encoded).not_to include('4111')
+        expect(mail.body.encoded).not_to match(card_number)
         expect(order.reload.notes).to be_blank
         expect(NotificationTask.where(order: order)).to be_empty
       end
@@ -279,7 +283,7 @@ RSpec.describe 'Charging only after every check' do
       order.transition_to!(Order::PROCESSED)
 
       expect(order.additional_donation_failures.first[:reason]).to eq('Card [redacted] declined')
-      expect(ActionMailer::Base.deliveries.last.body.encoded).not_to include('4111')
+      expect(ActionMailer::Base.deliveries.last.body.encoded).not_to match(card_number)
     end
   end
 

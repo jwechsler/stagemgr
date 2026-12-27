@@ -80,9 +80,19 @@ Click **Edit** next to any user in the list. You can change their email, role, s
 - **Deactivating** (setting Status to Inactive) is the recommended way to remove access. The user's account and all associated audit history is preserved.
 - **Deleting** permanently removes the user account. Use this only for accounts created in error.
 
+## Automatic Deactivation
+
+An account nobody signs in to for **12 months** is set to Inactive automatically. A month before that, the user is emailed the date and a link to sign in. Signing in at any time before that date keeps the account active.
+
+- **Administrators are exempt.** Their accounts stay active however long they go unused, so set them to Inactive yourself when someone leaves.
+- An account that has never been used counts from the day it was created.
+- No account is deactivated without a month's notice, even if it was already unused for longer than 12 months. The exception is an address that cannot be mailed, either because the mail service no longer delivers to it after earlier mail bounced or because it is not a valid address: that account is still deactivated a month later.
+- To restore an account, edit the user and set Status back to **Active**. If the user has still not signed in by the next morning, they get a new warning and another month.
+
 ## Session Behavior
 
 - Every admin page requires signing in
 - Login sessions time out after **6 hours** of inactivity. The next page opened after that leads to the login page, and logging in returns to that page
 - The dashboard shows login count, last login date/IP, and current login date/IP
 - Users can change their own password via **My Account > Edit**
+- A form sent from a page that is no longer current, such as one left open across a logout and a new login, is not processed. The page reloads with the message *Your page was out of date. Please try again.* Repeat the action from the reloaded page. When that page cannot be reloaded on its own, the message appears on the home page, or on the login page if you are not logged in

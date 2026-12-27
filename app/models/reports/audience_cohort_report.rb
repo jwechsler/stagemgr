@@ -62,8 +62,7 @@ class AudienceCohortReport < MailingList
     opt_in_productions =
       [@target_production] +
       Production.where(theater_id: @comparison_theater_ids).to_a
-    email_allowlist =
-      Admin::ReportsHelper.attendees_on_email_list_for_productions(opt_in_productions)
+    email_allowlist = opted_in_members_by_email(opt_in_productions)
 
     Address.where(id: address_ids.to_a).find_each(batch_size: 1000) do |addr|
       email_downcased = addr.email.to_s.downcase

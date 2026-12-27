@@ -9,8 +9,13 @@ Given('I visit the new admin ticket order page') do
 
   # Fill in the production code and submit the form
   fill_in 'production_code', with: Production.first.production_code
-  page.execute_script("document.getElementById('new_production_id').value='#{Production.first.id}'")
-  page.execute_script("document.getElementById('production-form').submit()")
+  # One script, so nothing runs between the two lines: 200 ms after opening, the
+  # dialog blurs the code field, and the autocomplete then clears the id because
+  # no suggestion was picked.
+  page.execute_script(<<~JS)
+    document.getElementById('new_production_id').value = '#{Production.first.id}';
+    document.getElementById('production-form').submit();
+  JS
 end
 
 Given('I visit the admin flex pass offer page') do

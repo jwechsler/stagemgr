@@ -40,6 +40,8 @@ Tickets print on the printer chosen for the show's venue: each order goes to the
 
 The Print Tickets report's **Ticket printer** pick list holds only the printers some venue prints on: the printers defined in the ticket printing setup that a venue is set to, then **Default printer**, then **CSV list (no printing)**. Each run prints one printer's tickets, so run one batch per printer when shows are playing in venues that print at different box offices. When there is only one choice, the list is hidden and the batch goes to that printer. When none of the choices can print, the **Print** button is not shown and only **Download** is offered.
 
+Within an order, tickets print in seat order: by row, then by seat number, whatever their ticket class. Tickets without a seat, such as general admission, print after the seated ones.
+
 ---
 
 ## Getting the List as a File
