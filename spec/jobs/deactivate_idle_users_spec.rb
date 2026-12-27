@@ -104,6 +104,60 @@ RSpec.describe DeactivateIdleUsers, type: :job do
     expect(lucky.reload.deactivates_on).to be_present
   end
 
+  # Postmark also calls a request invalid for its From address, which says
+  # nothing about the user's.
+  [Postmark::TimeoutError.new('timed out'), Postmark::InternalServerError.new(500), StandardError.new('boom'),
+   Postmark::InvalidEmailRequestError.new(300, '{}', { 'Message' => "Invalid 'From' address" })]
+    .each do |error|
+    it "saves no date after #{error.class}, and warns the user on the next run" do
+      user = user_seen(3.years.ago)
+      allow(NotificationMailer).to receive(:inactivity_warning).and_raise(error)
+
+      expect(described_class.perform).to eq(warned: 0, deactivated: 0, failed: 1)
+      expect(user.reload.deactivates_on).to be_nil
+
+      travel 1.day
+      allow(NotificationMailer).to receive(:inactivity_warning).and_call_original
+      expect(described_class.perform).to eq(warned: 1, deactivated: 0, failed: 0)
+      expect(user.reload.deactivates_on).to eq(Date.new(2027, 1, 23))
+      expect(deliveries.map(&:to)).to eq([[user.email]])
+    end
+  end
+
+  # Such addresses predate the format check, so they are written past it.
+  ['pat@', 'a@b', '@example.com', 'pat smith@example.com'].each do |malformed|
+    it "sends no mail to the malformed address #{malformed.inspect}, and deactivates the account on its date" do
+      user = user_seen(3.years.ago, email: malformed)
+      allow(NotificationMailer).to receive(:inactivity_warning).and_call_original
+
+      expect(described_class.perform).to eq(warned: 1, deactivated: 0, failed: 0)
+      expect(user.reload).to have_attributes(status: User::ACTIVE, deactivates_on: Date.new(2027, 1, 22))
+
+      travel_to Time.zone.local(2027, 1, 22, 6, 30)
+      expect(described_class.perform).to eq(warned: 0, deactivated: 1, failed: 0)
+      expect(user.reload.status).to eq(User::INACTIVE)
+      expect(NotificationMailer).not_to have_received(:inactivity_warning)
+      expect(deliveries).to be_empty
+    end
+  end
+
+  it 'logs the user id, not the address, of an account with a malformed address' do
+    user = user_seen(3.years.ago, email: 'pat@')
+    allow(Rails.logger).to receive(:warn)
+
+    described_class.perform
+
+    expect(Rails.logger).to have_received(:warn).with(/user #{user.id} cannot be emailed: malformed address/)
+    expect(Rails.logger).not_to have_received(:warn).with(/pat@/)
+  end
+
+  it 'still mails an address with spaces around it' do
+    user_seen(3.years.ago, email: ' pat@example.com ')
+
+    expect(described_class.perform).to eq(warned: 1, deactivated: 0, failed: 0)
+    expect(deliveries.map(&:to)).to eq([['pat@example.com']])
+  end
+
   it 'still sets a date when the address has bounced for good' do
     user = user_seen(3.years.ago)
     allow(NotificationMailer).to receive(:inactivity_warning)

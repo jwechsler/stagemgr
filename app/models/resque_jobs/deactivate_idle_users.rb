@@ -9,6 +9,10 @@ class DeactivateIdleUsers
 
   include LoggedJob
 
+  # The rule Address validates its email with (`email: true`).
+  EMAIL_FORMAT = ValidatesFormattingOf::Method.find(:email).regex
+  private_constant :EMAIL_FORMAT
+
   # Returns { warned:, deactivated:, failed: } counts.
   def self.perform
     deactivated = deactivate
@@ -30,22 +34,32 @@ class DeactivateIdleUsers
     end
   end
 
-  # The date is saved only once the mail is sent, so an account whose warning
-  # failed is tried again the next night. An address Postmark has stopped
-  # delivering to (it bounced before) will never get a warning; its date is
-  # saved anyway, or an abandoned account would stay open forever.
+  # The date is saved once the mail is sent, and also when no mail can ever reach
+  # the account: its own address is malformed, or Postmark has stopped delivering
+  # to it. Without a date such an account would stay open forever. After any other
+  # failure no date is saved, so the account is tried again the next night. That
+  # includes Postmark calling the request invalid, which can be the fault of the
+  # From address and says nothing about the user's.
   def self.warn_user(user)
     deactivates_on = Date.current + User::INACTIVITY_WARNING_PERIOD
-    begin
-      NotificationMailer.inactivity_warning(user, deactivates_on).deliver_now
-    rescue Postmark::InactiveRecipientError => e
-      Rails.logger.warn("DeactivateIdleUsers: user #{user.id} cannot be emailed: #{e.class}")
-    end
+    send_warning(user, deactivates_on)
     User.due_for_inactivity_warning.where(id: user.id).update_all(deactivates_on: deactivates_on)
     true
   rescue StandardError => e
-    Rails.logger.error("DeactivateIdleUsers: could not warn user #{user.id}: #{e.class}: #{e.message}")
+    Rails.logger.error("DeactivateIdleUsers: could not warn user #{user.id}: #{e.class}")
     false
   end
-  private_class_method :deactivate, :warn_user
+
+  # Logs the error's class only: its message can contain the address.
+  def self.send_warning(user, deactivates_on)
+    unless user.email.to_s.strip.match?(EMAIL_FORMAT)
+      Rails.logger.warn("DeactivateIdleUsers: user #{user.id} cannot be emailed: malformed address")
+      return
+    end
+
+    NotificationMailer.inactivity_warning(user, deactivates_on).deliver_now
+  rescue Postmark::InactiveRecipientError => e
+    Rails.logger.warn("DeactivateIdleUsers: user #{user.id} cannot be emailed: #{e.class}")
+  end
+  private_class_method :deactivate, :warn_user, :send_warning
 end
