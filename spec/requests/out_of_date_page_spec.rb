@@ -43,27 +43,62 @@ RSpec.describe 'A form posted from an out-of-date page', type: :request do
       expect(response.body).not_to include(ApplicationController::GENERIC_ERROR_MESSAGE)
     end
 
-    it 'returns to a page that posts to its own address' do
+    # A failed login shows the form again at /user_session, which answers POST only.
+    it 'goes to the login page with the message when the form was shown again by a failed login' do
       post user_session_path, params: login_params,
                               headers: { 'HTTP_REFERER' => "http://www.example.com#{user_session_path}" }
 
-      expect(response).to redirect_to("http://www.example.com#{user_session_path}")
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:error]).to eq(message)
+
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(message)
+    end
+
+    it 'goes to the login page instead of a referer on another host' do
+      post user_session_path, params: login_params, headers: { 'HTTP_REFERER' => 'https://other.example.net/login' }
+
+      expect(response).to redirect_to(new_user_session_path)
       expect(flash[:error]).to eq(message)
     end
 
-    it 'goes to the root path instead of a referer on another host' do
-      post user_session_path, params: login_params, headers: { 'HTTP_REFERER' => 'https://other.example.net/page' }
-
-      expect(response).to redirect_to(root_path)
-      expect(flash[:error]).to eq(message)
-    end
-
-    it 'goes to the root path when the referer is missing or not a URL' do
-      [{}, { 'HTTP_REFERER' => 'http://www.example.com/bad path|<>' }].each do |headers|
+    it 'goes to the login page when the referer is missing, blank or not a URL' do
+      [{}, { 'HTTP_REFERER' => '' }, { 'HTTP_REFERER' => 'http://www.example.com/bad path|<>' }].each do |headers|
         post user_session_path, params: login_params, headers: headers
 
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_user_session_path)
         expect(flash[:error]).to eq(message)
+      end
+    end
+
+    it 'goes to the login page when no route answers the referer' do
+      post user_session_path, params: login_params,
+                              headers: { 'HTTP_REFERER' => 'http://www.example.com/no/such/page' }
+
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:error]).to eq(message)
+    end
+
+    # Production mounts the app at /tickets, beside the theater's static pages.
+    context 'when the app is mounted below the root of the site' do
+      def post_login_from(referer)
+        post '/user_session', params: login_params, headers: { 'SCRIPT_NAME' => '/tickets', 'HTTP_REFERER' => referer }
+      end
+
+      it 'returns to a page inside the mount point' do
+        post_login_from('http://www.example.com/tickets/login')
+
+        expect(response).to redirect_to('http://www.example.com/tickets/login')
+        expect(flash[:error]).to eq(message)
+      end
+
+      it 'goes to the login page from a page outside the mount point' do
+        %w[http://www.example.com/login http://www.example.com/tickets-info/login].each do |referer|
+          post_login_from(referer)
+
+          expect(response.location).to eq('http://www.example.com/tickets/user_session/new')
+        end
       end
     end
 
@@ -112,6 +147,35 @@ RSpec.describe 'A form posted from an out-of-date page', type: :request do
       expect(Order.exists?(order.id)).to be(true)
       expect(order.reload.status).to eq(Order::HOLD)
       expect(ExceptionNotifier).not_to have_received(:notify_exception)
+    end
+
+    # A membership order form shown again by a failed POST is at this address,
+    # where a GET reaches only ApplicationController's "unavailable" index.
+    it 'goes to the root path when a GET to the referer only says the page is unavailable' do
+      post cancel_admin_order_path(order),
+           headers: { 'HTTP_REFERER' => "http://www.example.com#{admin_membership_orders_path}" }
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:error]).to eq(message)
+    end
+
+    it 'goes to the root page with the message when the referer is a report address that only answers POST' do
+      post cancel_admin_order_path(order),
+           headers: { 'HTTP_REFERER' => "http://www.example.com#{donations_total_admin_reports_path}" }
+
+      expect(response).to redirect_to(root_path)
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(message)
+    end
+
+    it 'goes to the root path when the referer is blank, on another host or the failed-login page' do
+      ['', 'https://other.example.net/admin/orders', "http://www.example.com#{user_session_path}"].each do |referer|
+        post cancel_admin_order_path(order), headers: { 'HTTP_REFERER' => referer }
+
+        expect(response).to redirect_to(root_path)
+        expect(flash[:error]).to eq(message)
+      end
     end
 
     it 'answers a JSON request with 422 and the message' do

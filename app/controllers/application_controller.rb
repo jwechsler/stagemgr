@@ -144,7 +144,10 @@ class ApplicationController < ActionController::Base
   end
 
   # Sends a full-page request back to the page the form was on, to be loaded
-  # again; a script or JSON request gets the message as JSON.
+  # again; a script or JSON request gets the message as JSON. A form shown again
+  # by a failed POST may be at an address that only answers POST; then the
+  # visitor goes to the root page, or to the login page when not logged in (the
+  # root page would send them there with its own message in place of this one).
   def handle_out_of_date_page(_exception)
     Rails.logger.info "Out-of-date page: #{request.request_method} #{request.path}"
 
@@ -152,8 +155,12 @@ class ApplicationController < ActionController::Base
       render json: { error: OUT_OF_DATE_PAGE_MESSAGE }, status: :unprocessable_entity
     else
       flash[:error] = OUT_OF_DATE_PAGE_MESSAGE
-      redirect_to(same_host_referer? ? request.referer : root_path)
+      redirect_to(referer_loads_with_get? ? request.referer : out_of_date_page_fallback)
     end
+  end
+
+  def out_of_date_page_fallback
+    logged_in_for_error_message? ? root_path : new_user_session_path
   end
 
   # The session lookup can itself be what failed (database down), and must not
@@ -181,6 +188,35 @@ class ApplicationController < ActionController::Base
     URI.parse(request.referer).host == request.host
   rescue URI::InvalidURIError
     false
+  end
+
+  # Whether a GET to the referer reaches a page of this app. An address the
+  # router cannot judge (a mounted Rack app, a page outside this app's mount
+  # point) counts as no.
+  def referer_loads_with_get?
+    return false unless same_host_referer?
+
+    path = URI.parse(request.referer).path
+    mount_point = request.script_name.chomp('/')
+    return false unless mount_point.empty? || path == mount_point || path.start_with?("#{mount_point}/")
+
+    page_route?(Rails.application.routes.recognize_path(path.delete_prefix(mount_point), method: :get))
+  rescue ActionController::RoutingError
+    false
+  end
+
+  # A route the router recognises is not always a page:
+  # - `resource :user_session` routes GET to a show action that does not exist;
+  # - every controller inherits ApplicationController#index, which only says the
+  #   page is unavailable;
+  # - GET to a POST-only address such as /admin/reports/donations_total matches
+  #   the show route, with the action's name as the id.
+  def page_route?(route)
+    controller = "#{route[:controller]}_controller".camelize.safe_constantize
+    return false unless controller&.new&.available_action?(route[:action])
+    return false if controller.action_methods.include?(route[:id])
+
+    route[:action] != 'index' || controller.instance_method(:index).owner != ApplicationController
   end
 
   def store_location
