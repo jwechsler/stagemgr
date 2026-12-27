@@ -17,7 +17,9 @@ class TrgProductionAttendeeReport < MailingList
     orders = TicketOrder.joins(:performance, :address).references(:performance, :address).where('performances.production_id = ? and addresses.placeholder <> ?', production.id, true).includes(
       :address, :payments, :theater, { performance: :production }
     )
-    members_by_email = production.attendees_on_email_list
+    # A file that carries every email does not depend on the opt-in list, so
+    # MyEmma is not read for it and it never carries the unreadable notice.
+    members_by_email = allow_email_exports? ? {} : opted_in_members_by_email([production])
     extract_addresses_from_ticket_orders(orders, allow_email_exports, members_by_email)
     extract_production_attendees(production, true)
     file_name = "/tmp/#{Admin::ReportsHelper.safe_title(production.name)}.csv"

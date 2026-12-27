@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/shared_examples/email_opt_in_report')
 
 # The TRG list of one production. ClientPatronID is the External ID the
 # production's theater keeps for the patron, in a theater user's file only;
@@ -66,5 +67,27 @@ RSpec.describe TrgProductionAttendeeReport, type: :model do
     expect(found).not_to be_empty
     expect(found.pluck(:ClientPatronID).uniq).to eq([''])
     expect(found.pluck(:StagemgrPatronID).uniq).to eq([order.address.id])
+  end
+
+  it_behaves_like 'a report that goes on without MyEmma' do
+    let(:report) { described_class.new(production, reporting_user.id, false) }
+    let(:opted_in_column) { nil } # the TRG format has no such column
+    let(:email_column) { 'Email' }
+    let(:report_notes) { 'Report' }
+  end
+
+  context 'when the file carries every email' do
+    let(:file) { described_class.new(production, FactoryBot.create(:admin_user).id, true).create }
+
+    it 'does not look up who opted in, and carries no notice' do
+      allow(EmailListAttendees).to receive(:for_productions)
+        .and_return(EmailListAttendees.new(unreadable_group_ids: ['33']))
+
+      expect(file).to be_a(FileStore).and be_persisted
+      expect(file.opt_ins_notice).to be_nil
+      expect(CSV.parse(file.datafile.download, headers: true).pluck('Email').uniq)
+        .to eq([order.address.email])
+      expect(EmailListAttendees).not_to have_received(:for_productions)
+    end
   end
 end

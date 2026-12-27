@@ -2,5 +2,9 @@
   You have a report ready for download from Stagemgr:
 %p
   %b= @filestore.file_name
-  - unless @filestore.notes.blank?
-    %i= @filestore.notes
+  - if @filestore.notes_without_notice.present?
+    %i= @filestore.notes_without_notice
+- if @filestore.opt_ins_notice
+  %p
+    %strong Warning:
+    = @filestore.opt_ins_notice

@@ -22,7 +22,7 @@ class Report
     file_store = FileStore.new
     file_store.worker = FileStore::REPORT
     file_store.user_id = reporting_user_id
-    file_store.notes = notes
+    file_store.notes = [notes, (FileStore::OPT_INS_UNREADABLE_NOTICE if @opt_ins_unreadable)].compact.join("\n")
     save_report_as_csv(file_name, file_store)
   end
 
@@ -72,6 +72,15 @@ class Report
   end
 
   protected
+
+  # Who has opted in to these productions' email lists, by lower-case email. When
+  # MyEmma cannot be read the report goes on without them, and the file it saves
+  # carries FileStore::OPT_INS_UNREADABLE_NOTICE.
+  def opted_in_members_by_email(productions)
+    attendees = EmailListAttendees.for_productions(productions)
+    @opt_ins_unreadable = attendees.unavailable?
+    attendees.members_by_email
+  end
 
   # The theaters whose External ID tags a row may carry, out of the theaters
   # the row is about. External IDs go into a theater user's file only, and

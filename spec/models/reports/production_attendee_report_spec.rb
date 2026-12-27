@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/shared_examples/email_opt_in_report')
 
 RSpec.describe ProductionAttendeeReport, type: :model do
   let(:reporting_user) { FactoryBot.create(:admin_user) }
@@ -151,5 +152,12 @@ RSpec.describe ProductionAttendeeReport, type: :model do
       report = described_class.new([production_a.id, loose.id], false, reporting_user.id)
       expect(report.send(:export_filename)).to eq("selected-productions-attendees-#{reporting_user.id}.csv")
     end
+  end
+
+  it_behaves_like 'a report that goes on without MyEmma' do
+    let(:report) { described_class.new([production.id], false, reporting_user.id) }
+    let(:opted_in_column) { 'opted_in_for_email' }
+    let(:email_column) { 'email' }
+    let(:report_notes) { 'Report' }
   end
 end

@@ -207,11 +207,6 @@ class Production < ApplicationRecord
     Production.performing_classes.include?(production_class)
   end
 
-  # placeholder for email list management through plugin engine
-  def attendees_on_email_list
-    {}
-  end
-
   def self.visible_statuses
     [ACTIVE, PRESALE]
   end
@@ -572,19 +567,9 @@ end
     email_members
   end
 
+  # { email_downcased => MyEmma::Member }; empty when MyEmma cannot be read.
   def attendees_on_email_list
-    members_by_email = {}
-    unless MyEmma.disabled? || use_myemma_attendee_group.nil?
-      grp = MyEmma::Group.find(use_myemma_attendee_group)
-      if grp.group_name.present?
-        members = grp.members
-
-        members.each do |m|
-          members_by_email[m.email.downcase] = m unless m.email.nil?
-        end
-      end
-    end
-    members_by_email
+    EmailListAttendees.for_productions([self]).members_by_email
   end
 
   def copy_myemma_attendees_to_theater

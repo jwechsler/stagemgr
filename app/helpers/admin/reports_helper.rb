@@ -102,42 +102,6 @@ module Admin::ReportsHelper
     File.delete(file_path)
   end
 
-  def self.attendees_on_email_list(production)
-    attendees_on_email_list_for_productions([production])
-  end
-
-  # Union of MyEmma attendee-group members across many productions. Returns
-  # { email_downcased => MyEmma::Member }. Empty when MyEmma is disabled or no
-  # production resolves to a group id. Dedupes Emma group ids so each group is
-  # fetched once even when several productions share a theater-level fallback
-  # group (see Production#use_myemma_attendee_group).
-  def self.attendees_on_email_list_for_productions(productions)
-    return {} if MyEmma.disabled?
-
-    group_ids = Array(productions)
-                .filter_map { |p| p&.use_myemma_attendee_group.presence }
-                .uniq
-    return {} if group_ids.empty?
-
-    members_by_email = {}
-    group_ids.each do |gid|
-      emma_group_members(gid).each do |m|
-        members_by_email[m.email.downcase] = m unless m.email.nil?
-      end
-    end
-    members_by_email
-  end
-
-  # An Emma group's members, or none when Emma no longer has the group: Group.find
-  # then answers an empty Group (no id, no counts), not nil, and #members raises.
-  def self.emma_group_members(group_id)
-    grp = MyEmma::Group.find(group_id)
-    return grp.members if grp&.member_group_id.present?
-
-    Rails.logger.warn("[MyEmma] attendee group #{group_id} not found in Emma; treating it as having no members")
-    []
-  end
-
   def self.trg_hash(address)
     Hash[FirstName: address.first_name, LastName: address.last_name,
          FullName: address.full_name, CompanyName: '',

@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('spec/support/shared_examples/email_opt_in_report')
 
 RSpec.describe AudienceCohortReport do
   # Stub Production.find — segment-name building only needs production_code
@@ -108,8 +109,13 @@ RSpec.describe AudienceCohortReport do
       end
     end
 
+    def stub_opted_in_members(members_by_email)
+      allow(EmailListAttendees).to receive(:for_productions)
+        .and_return(EmailListAttendees.new(members_by_email: members_by_email))
+    end
+
     def build_report(allow_email_export:, allowlist:)
-      allow(Admin::ReportsHelper).to receive(:attendees_on_email_list_for_productions).and_return(allowlist)
+      stub_opted_in_members(allowlist)
       r = described_class.new(42, [7], :cohort, nil, allow_email_export, [], 99)
       allow(r).to receive(:save_report_to_filestore) # bypass IO
       r.create
@@ -117,7 +123,7 @@ RSpec.describe AudienceCohortReport do
     end
 
     it 'exposes :OptedInForEmail as the last CSV header' do
-      allow(Admin::ReportsHelper).to receive(:attendees_on_email_list_for_productions).and_return({})
+      stub_opted_in_members({})
       r = described_class.new(42, [7], :cohort, nil, false, [], 99)
       expect(r.headers.last).to eq(:OptedInForEmail)
       expect(r.headers).to include(*MailingList::TRG_IMPORT_HEADERS)
@@ -157,14 +163,14 @@ RSpec.describe AudienceCohortReport do
       expect(opted_row[:OptedInForEmail]).to eq('Y')
     end
 
-    it 'passes target + comparison-theater productions to the allowlist helper' do
+    it 'looks up the opt-ins of the target and comparison-theater productions' do
       other_prod = instance_double(Production)
       allow(Production).to receive(:where).with(theater_id: [7]).and_return([other_prod])
 
-      expect(Admin::ReportsHelper)
-        .to receive(:attendees_on_email_list_for_productions)
+      expect(EmailListAttendees)
+        .to receive(:for_productions)
         .with([target, other_prod])
-        .and_return({})
+        .and_return(EmailListAttendees.new(members_by_email: {}))
 
       r = described_class.new(42, [7], :cohort, nil, false, [], 99)
       allow(r).to receive(:save_report_to_filestore)
@@ -183,7 +189,7 @@ RSpec.describe AudienceCohortReport do
         [opted_in_address, silent_address].each do |a|
           allow(a).to receive(:external_id) { |theater_ids| by_theater.values_at(*theater_ids).compact.last.to_s }
         end
-        allow(Admin::ReportsHelper).to receive(:attendees_on_email_list_for_productions).and_return({})
+        stub_opted_in_members({})
       end
 
       def client_patron_ids(user)
@@ -204,6 +210,20 @@ RSpec.describe AudienceCohortReport do
 
         expect(client_patron_ids(user)).to match_array([opted_in_address.id, silent_address.id])
       end
+    end
+  end
+
+  it_behaves_like 'a report that goes on without MyEmma' do
+    let(:report) do
+      described_class.new(production.id, [production.theater_id], :cohort, nil, false, [], reporting_user.id)
+    end
+    let(:opted_in_column) { 'OptedInForEmail' }
+    let(:email_column) { 'Email' }
+    let(:report_notes) { "Audience cohort: #{report.segment_name}" }
+
+    before do
+      analysis = instance_double(AudienceAnalysis, cohort_for: Set[order.address_id])
+      allow(AudienceAnalysis).to receive(:new).and_return(analysis)
     end
   end
 end

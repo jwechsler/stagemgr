@@ -12,6 +12,13 @@ class FileStore < ApplicationRecord
       "TRGArts List Import", "Mailing Card Format", "Seatmap Geometry", "External Contact Format", "Bulk Order Format",
 "Donation Levels Import Format")
 
+  # Added to the notes of an attendee export made while MyEmma could not be read
+  # (Report#opted_in_members_by_email).
+  OPT_INS_UNREADABLE_NOTICE =
+    'MyEmma could not be read, so this file was made without complete email opt-in information: ' \
+    'customers who opted in may be marked as not opted in, have no email address, or be left out. ' \
+    'Generate it again later.'.freeze
+
   # How far a derived image (a resized variant, a preview) is followed back to
   # the file it was made from.
   DERIVED_BLOB_DEPTH = 3
@@ -56,6 +63,15 @@ class FileStore < ApplicationRecord
 
   def is_mailing_card_format?
     true
+  end
+
+  # The warning in the notes, shown apart from the rest of them; nil when none.
+  def opt_ins_notice
+    OPT_INS_UNREADABLE_NOTICE if notes.to_s.end_with?(OPT_INS_UNREADABLE_NOTICE)
+  end
+
+  def notes_without_notice
+    notes.to_s.delete_suffix(OPT_INS_UNREADABLE_NOTICE).strip
   end
 
   def path
