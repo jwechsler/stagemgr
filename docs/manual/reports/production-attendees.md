@@ -100,6 +100,8 @@ The system integrates with the MyEmma email marketing platform to determine opt-
 - If MyEmma is enabled and configured, the system checks against the production's designated
   email group to determine whether each customer has opted in.
 - If MyEmma is disabled or not configured, opt-in status defaults to **"N"** for all customers.
+- If the production's email group no longer exists in MyEmma, the export still runs and that group counts as having no members.
+- If MyEmma cannot be read when the export runs, the file is still made, without complete opt-in information: customers who opted in may show **"N"**, have no email address, or be left out. The email that delivers the file and the **Generated reports** list both carry a warning beside it. Generate the file again later.
 - Email addresses are then filtered based on user permissions as described above.
 
 !!! warning "MyEmma Configuration"

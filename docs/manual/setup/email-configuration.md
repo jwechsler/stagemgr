@@ -14,6 +14,7 @@ Stagemgr sends several types of automated emails as part of order processing and
 - **Donation receipts** -- Sent when a donation order is processed
 - **Performance broadcast emails** -- Sent manually by staff to all attendees of a specific performance
 - **Report delivery emails** -- CSV report exports sent to the requesting staff member
+- **Account inactivity warnings** -- Sent to a staff user a month before their unused account is deactivated (see [Automatic Deactivation](users.md#automatic-deactivation))
 
 ## System Email Addresses
 
