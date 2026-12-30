@@ -68,7 +68,7 @@ class ImportIssuesReport < SimpleReport
     suffix = if import_name.present?
                ImportIssuesReport.regularize_name(import_name)
              else
-               "#{reporting_user_id}_#{Time.now.seconds_since_midnight}"
+               "#{reporting_user_id}_#{Time.current.seconds_since_midnight}"
              end
     file_name = "/tmp/#{result_prefix}_#{suffix}.csv"
     fs = save_report_to_filestore(file_name, notes)
