@@ -2,12 +2,18 @@
 # apart from the application log so they can be read back by day:
 # log/notices/<kind>-<date>.log.
 class NoticeLog
+  # A day's file stops growing here; later notices of that day are dropped.
+  MAX_BYTES = 10.megabytes
+
   class << self
     # Never raises: a full disk must not fail the request that is being noted.
     def write(kind, fields)
       now = Time.current
+      path = path_for(kind, now.to_date)
+      return if File.size?(path).to_i >= MAX_BYTES
+
       FileUtils.mkdir_p(directory)
-      File.open(path_for(kind, now.to_date), 'a') do |file|
+      File.open(path, 'a') do |file|
         file.write("#{{ at: now.iso8601 }.merge(fields).to_json}\n")
       end
     rescue StandardError => e

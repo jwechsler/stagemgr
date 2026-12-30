@@ -20,6 +20,13 @@ RSpec.describe NoticeLog do
                                           'ip' => '203.0.113.7')
   end
 
+  it 'stops adding to a file that is full' do
+    stub_const('NoticeLog::MAX_BYTES', 10)
+    2.times { described_class.write('rate-limits', rule: 'scanner/ip') }
+
+    expect(described_class.path_for('rate-limits', Date.current).readlines.size).to eq(1)
+  end
+
   it 'logs a warning and carries on when it cannot write' do
     allow(File).to receive(:open).and_raise(Errno::ENOSPC)
     allow(Rails.logger).to receive(:warn)

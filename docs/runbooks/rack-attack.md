@@ -91,7 +91,7 @@ A measured limit writes one line for an address when it first passes the limit i
 [rack-attack] over limit, not refused matched=scanner/ip ip=203.0.113.99 limit=3000 period=300
 ```
 
-Both kinds are also noted once per address and period in `log/notices/rate-limits-<date>.log`.
+The measured limits, refused or not, are also noted once per address and period in `log/notices/rate-limits-<date>.log`.
 
 ### How many distinct actors are currently tracked
 

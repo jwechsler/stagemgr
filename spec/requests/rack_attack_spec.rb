@@ -62,6 +62,13 @@ RSpec.describe 'Rack::Attack throttling', type: :request do
     expect(limit_plus_one_gets.map(&:status)).not_to include(429)
   end
 
+  it 'notes nothing for the report email when a visitor is throttled' do
+    allow(NoticeLog).to receive(:write)
+
+    expect(limit_plus_one_gets.last).to have_http_status(429)
+    expect(NoticeLog).not_to have_received(:write)
+  end
+
   it 'throttles a user whose account was made inactive' do
     user = FactoryBot.create(:user, is_administrator: false, is_box_office_user: false)
     log_in(user)
