@@ -427,6 +427,7 @@ scripts `yield :js` adds.
 | `minutes_before_performance_close_to_third_party_sales` | The same cut-off for theater users |
 | `restrict_sales_due_to_capacity_at` | Seats remaining at or below which self-service sales stop; also drives "Call box office" on the calendar |
 | `max_ticket_dropdown` | Largest quantity a patron can pick in one order |
+| `refuse_over_measured_limits` | `false`: rate limits that are still being measured only log. `true`: they also refuse requests ([runbook](https://github.com/jwechsler/stagemgr/blob/master/docs/runbooks/rack-attack.md)) |
 | `resourced_default_runtime_minutes` | Assumed running time when `productions.running_time` is blank |
 | `calendar_display.warning_at`, `calendar_display.critical_at` | Calendar heatmap thresholds, as a percentage of seats remaining |
 | `allowed_order_task_suppressions` | Which order tasks a payment type may suppress |
