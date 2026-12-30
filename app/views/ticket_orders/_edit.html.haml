@@ -24,6 +24,7 @@
         -# = order_form.error_messages
         = order_form.hidden_field :status, :value=>(order_form.object.status.blank? ? Order::NEW : order_form.object.status )
         = order_form.hidden_field :uuid, :value=>(order_form.object.uuid)
+        = hidden_field_tag 'cart_token', CartToken.issue(order_form.object.uuid)
         = render '/ticket_orders/tickets', :order_form => order_form, :order => order
         - unless order.performance.production.has_reserved_seating?
           .grid-x.grid-padding-x

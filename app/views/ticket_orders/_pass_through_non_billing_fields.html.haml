@@ -6,3 +6,4 @@
 = order_form.input :digital_ticket, as: :hidden, input_html: { value: order_form.object.digital_ticket }
 = order_form.input :add_to_email_list, :as=>:hidden, :input_html=>{:value=>order_form.object.add_to_email_list }
 = order_form.input :uuid, :as=>:hidden, :input_html=>{:value=>order_form.object.uuid}
+= hidden_field_tag 'cart_token', CartToken.issue(order_form.object.uuid)

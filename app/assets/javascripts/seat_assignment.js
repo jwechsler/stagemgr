@@ -47,6 +47,7 @@ function release_temporary_holds_by_uuid(uuid, perf_id) {
   console.log("releasing for all but " + performance_id(perf_id))
   $.post( release_temporary_holds_url(),
     { 'order_uuid': uuid,
+      'cart_token': seat_cart_token(),
       'exclude_performance_id': performance_id(perf_id)
     }, function( response, status ) {
       console.log ("temporary hold release = " + response['status'])
@@ -104,7 +105,8 @@ function initialize_seating_assignment() {
         mark_seat_pending(clicked_id)
         $.post( release_url(),
           { 'id': clicked_id,
-             'order_uuid': ticket_order_id()
+             'order_uuid': ticket_order_id(),
+             'cart_token': seat_cart_token()
           }, function( response, status ) {
             // The seatmap was swapped for another performance meanwhile.
             if (release_performance_id !== $("#performance_id").val()) { return; }
@@ -189,6 +191,7 @@ function initialize_seating_assignment() {
     $.post( reserve_url(),
       { 'id': assignment_id,
          'order_uuid': ticket_order_id(),
+         'cart_token': seat_cart_token(),
          'ticket_class_id': ticket_class_id,
          'accessible':accessible_setting,
          'price_override': price_override
@@ -749,7 +752,7 @@ function initialize_remove_reserved_seat() {
       // Fallback: if circle isn't in DOM (unlikely), POST release directly.
       if (is_seat_pending(saId)) { return; }
       mark_seat_pending(saId)
-      $.post(release_url(), { id: saId, order_uuid: ticket_order_id() }, function() {
+      $.post(release_url(), { id: saId, order_uuid: ticket_order_id(), cart_token: seat_cart_token() }, function() {
         $(".ticket_line_item[data-seat-assignment-id='" + saId + "']").remove();
         calculate_ticket_totals();
       })
@@ -772,6 +775,7 @@ function initialize_donation_override_edit() {
     $.post(url, {
       id: sa_id,
       order_uuid: ticket_order_id(),
+      cart_token: seat_cart_token(),
       price_override: $input.val()
     })
     .done(function(response) {

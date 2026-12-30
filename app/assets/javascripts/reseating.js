@@ -119,6 +119,7 @@ $(document).ready(function() {
         $.post( reserve_url(),
               { 'id': clicked_id,
                  'order_uuid': ticket_order_id(),
+                 'cart_token': seat_cart_token(),
                  'max_tickets': max_tix
               }, function( response, status ) {
                 e_reference = '[data-assignment-id='+response['id']+']'
@@ -158,6 +159,7 @@ $(document).ready(function() {
         $.post( release_url(),
           { 'id': clicked_id,
              'order_uuid': ticket_order_id(),
+             'cart_token': seat_cart_token(),
              'reseating': true,
           }, function( response, status ) {
             e_reference = '[data-assignment-id='+response['id']+']'
@@ -191,7 +193,8 @@ $(document).ready(function() {
   $("#finalize-seating").click(function() {
     if (!$(this).hasClass("disabled")) {
       $.post(commit_reseating_url(),
-        { 'order_uuid': ticket_order_id()
+        { 'order_uuid': ticket_order_id(),
+          'cart_token': seat_cart_token()
       }, function(response, status) {
         console.log('response is ' + response['status'])
         if (response['status'] == 'success') {
@@ -218,7 +221,8 @@ $(document).ready(function() {
     if (e.target !== this) { return; }
     if (isSeatingFinalized) { return; }
     $.post(rollback_reseating_url(),
-      { 'order_uuid': ticket_order_id()
+      { 'order_uuid': ticket_order_id(),
+        'cart_token': seat_cart_token()
       }, function(response, status) {
         restoreSettledSeating()
       })
