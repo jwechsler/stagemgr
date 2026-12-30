@@ -1,5 +1,7 @@
 # Be sure to restart your server when you modify this file.
 
+require_relative '../../lib/log_filter_parameters'
+
 # Configure sensitive parameters which will be filtered from the log file.
 Rails.application.config.filter_parameters += %i[
   passw secret token _key crypt salt certificate otp ssn
@@ -19,3 +21,6 @@ Rails.application.config.filter_parameters += %i[
 # id is diagnostically useful, not secret. Raw Cookie header strings are not
 # key-matchable and are handled by ExceptionSecretRedactor instead.
 Rails.application.config.filter_parameters += [/\Auser_credentials\z/]
+
+# Development and test logs keep these readable.
+Rails.application.config.filter_parameters += LogFilterParameters.for(Rails.env)

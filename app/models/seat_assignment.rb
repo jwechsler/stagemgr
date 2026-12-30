@@ -143,6 +143,8 @@ class SeatAssignment < ApplicationRecord
 
   def self.reseating_commit(order_uuid)
     o = Order.find_by(uuid: order_uuid)
+    return 'Unable to find the order for these seats' if o.nil?
+
     # Compare against seat-holding tickets only — number_of_tickets would also
     # count non-seat (holds_seats=false) tickets and make mixed orders
     # impossible to reseat.

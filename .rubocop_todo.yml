@@ -707,7 +707,6 @@ Rails/Output:
     - 'app/models/resque_jobs/mailing_card_import.rb'
     - 'app/models/resque_jobs/mark_inactive_shows.rb'
     - 'app/models/resque_jobs/trg_import.rb'
-    - 'app/services/seat_management_service.rb'
     - 'db/migrate/20190501172125_add_comp_flag_to_ticket_class.rb'
     - 'db/migrate/20200128204742_copy_production_members_to_my_emma_theatre_group.rb'
     - 'db/migrate/20241216222623_remove_referral_code_from_orders.rb'
@@ -779,7 +778,7 @@ Rails/RedundantReceiverInWithOptions:
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Rails/ResponseParsedBody:
   Exclude:
-    - 'spec/controllers/seat_assigments_controller_spec.rb'
+    - 'spec/controllers/seat_assignments_controller_spec.rb'
 
 # Offense count: 14
 Rails/ReversibleMigration:

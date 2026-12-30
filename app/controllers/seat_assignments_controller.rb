@@ -1,4 +1,7 @@
 class SeatAssignmentsController < ApplicationController
+  # Declared above protect_from_forgery, which empties the session of a request
+  # it cannot verify: the check reads the session as it arrived.
+  before_action :log_seat_request_token_check, unless: -> { request.get? || request.head? }
   protect_from_forgery with: :null_session
   helper SeatAssignmentHelper
 
@@ -14,7 +17,6 @@ class SeatAssignmentsController < ApplicationController
     sa
   }
 
-  # before_action :load_performance_and_seat_assignments
   def index
     respond_to do |format|
       format.html do
@@ -197,7 +199,7 @@ class SeatAssignmentsController < ApplicationController
                                      order_uuid: order_uuid, temp_assignment: SeatAssignment::TEMPORARY,
                                      performance_id: params['exclude_performance_id'].to_i)
         performance_ids = holds.distinct.pluck(:performance_id)
-        holds.update_all(order_uuid: nil, updated_at: Time.now, status: SeatAssignment::AVAILABLE)
+        holds.update_all(order_uuid: nil, updated_at: Time.current, status: SeatAssignment::AVAILABLE)
         # A freed overflow seat in a block in use is held, not put back on sale.
         OverflowHold.sync(performance_ids)
         render json: { status: 'released' }
@@ -254,6 +256,38 @@ class SeatAssignmentsController < ApplicationController
   end
 
   private
+
+  # One log line for a seat request whose authenticity token or cart token is
+  # not in order. The request then proceeds as usual.
+  def log_seat_request_token_check
+    authenticity = authenticity_token_status
+    cart = CartToken.status(params[:cart_token], params[:order_uuid])
+    return if authenticity == :ok && cart == :valid
+
+    Rails.logger.info("[seat-requests] seat request token check: action=#{action_name} " \
+                      "authenticity=#{authenticity} cart=#{cart} signed_in=#{signed_in_session?}")
+  end
+
+  def authenticity_token_status
+    return :ok if verified_request?
+
+    request_authenticity_tokens.all?(&:blank?) ? :missing : :invalid
+  rescue ActionController::InvalidAuthenticityToken
+    # Raised for an "Origin: null" header; verify_authenticity_token raises it again.
+    :invalid
+  end
+
+  # Whether the session names a signed-in user. Read directly instead of through
+  # current_user, which would be remembered past protect_from_forgery and would
+  # save the user's last_request_at.
+  def signed_in_session?
+    user_id = session[ExceptionUserContext::SESSION_USER_ID_KEY]
+    return false if user_id.blank?
+
+    user = User.find_by(id: user_id)
+    user.present? && user.logged_in? &&
+      user.persistence_token == session[ExceptionUserContext::SESSION_TOKEN_KEY].to_s
+  end
 
   # The seat's order uuid, only when it is the caller's own: whoever knows a
   # uuid can act on the seats held under it.
@@ -315,14 +349,5 @@ class SeatAssignmentsController < ApplicationController
   def destroy_ticket_line_item_for(sa)
     tli = sa.ticket_line_item
     tli&.destroy
-  end
-
-  def load_performance_and_seat_assignments
-    @performance = Performance.find(params[:performance_id])
-    @seat_assignments = SeatAssignment.joins(:seat).where(performance_id: @performance.id)
-    if @seat_assignments.empty? and !@performance.production.seat_map.nil?
-      @seat_assignments = @performance.production.seat_map.create_inventory_for_performance(@performance)
-    end
-    @seat_assignments.order(:originY, :originX)
   end
 end

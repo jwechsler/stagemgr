@@ -16,6 +16,11 @@ function ticket_order_id() {
   return $('#seating-config').data('order-id')
 }
 
+// Sent as cart_token beside order_uuid on every seat request.
+function seat_cart_token() {
+  return $('#seating-config').data('cart-token')
+}
+
 function reserve_url() {
   return $('#seating-config').data('reserve-url')
 }
