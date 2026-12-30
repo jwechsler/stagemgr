@@ -236,15 +236,14 @@ class SeatAssignmentsController < ApplicationController
     end
   end
 
+  # Ids of the seats this order cannot pick: those other orders hold, and those
+  # held by the house, which carry no order_uuid. The map puts any seat missing
+  # from this list back on sale.
   def unavailable_seating_report(order_uuid, performance_id)
-    SeatAssignment.where(
-      'performance_id = :performance_id and order_uuid <> :order_uuid and status not in(:available_status)',
-      performance_id: performance_id,
-      order_uuid: order_uuid,
-      available_status: SeatAssignment::AVAILABLE
-    ).all.map do |sa|
-      sa.id
-    end
+    SeatAssignment.where(performance_id: performance_id)
+                  .where.not(status: SeatAssignment::AVAILABLE)
+                  .where('order_uuid IS NULL OR order_uuid <> ?', order_uuid.to_s)
+                  .pluck(:id)
   end
 
   protected

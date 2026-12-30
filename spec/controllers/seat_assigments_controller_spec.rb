@@ -66,6 +66,35 @@ RSpec.describe SeatAssignmentsController, type: :controller do
     end
   end
 
+  # The map puts every seat missing from this list back on sale.
+  describe 'the unavailable seats in an answer' do
+    let(:seats) { SeatAssignment.where(performance_id: @ticket_order.performance_id).order(:id).to_a }
+    let(:uuid) { SecureRandom.uuid }
+
+    def unavailable_after(action, seat)
+      post action, params: { performance_id: seat.performance_id, id: seat.id, order_uuid: uuid }, format: :json
+      response.parsed_body['unavailable']
+    end
+
+    before do
+      seats[0].update!(order_uuid: @ticket_order.uuid, status: SeatAssignment::TEMPORARY)
+      seats[1].update!(order_uuid: nil, status: SeatAssignment::BROKEN)
+    end
+
+    it "lists another order's seat and a house-held one, not the buyer's own or an open one" do
+      expect(unavailable_after(:reserve, seats[2])).to contain_exactly(seats[0].id, seats[1].id)
+    end
+
+    it "leaves out other performances' seats" do
+      other = FactoryBot.create(:performance, production: @ticket_order.performance.production,
+                                              performance_date: @ticket_order.performance.performance_date + 1)
+      get :index, params: { performance_id: other.id }, format: :json
+      SeatAssignment.where(performance_id: other.id).first.update!(status: SeatAssignment::BROKEN)
+
+      expect(unavailable_after(:reserve, seats[2])).to contain_exactly(seats[0].id, seats[1].id)
+    end
+  end
+
   describe 'non-seat ticket class guard' do
     before(:each) do
       @performance = @ticket_order.performance
