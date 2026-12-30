@@ -394,6 +394,7 @@ overrides them by deep merge.
 | `app_name` | Display name in page titles and as the fallback house name before a theater row exists |
 | `host` | Host used to build absolute URLs (email links, calendar feeds) |
 | `host_protocol` | `http` or `https` for those URLs |
+| `https_only` | `true` sends the session cookie over HTTPS only. `false` in the example, for development and a first install on plain HTTP; turn it on in `production:` once every page is served over HTTPS ([Deployment](deployment.md#https-only-session-cookie)) |
 | `sub_uri` | Mount point when the app is **not** served from `/`, e.g. `/tickets`. Passed to ActionMailer as `:script_name`, so mail sent from a worker gets the prefix exactly once. **Leave it blank on a standalone install** |
 | `secure_root_url` | Absolute base for the links in the generated public calendar feed (`ResqueJobs::GenerateCalendar`) |
 | `static_cache_dir` | Directory the generated calendar is written to. Blank means `public/feeds`; a relative path is under the app root; an absolute path is used as is. With `public/feeds` the web server serves the file at `<sub_uri>/feeds/<file>` (for example `/tickets/feeds/performance_schedule.ics`, the filename being the `GenerateCalendar` args in `config/schedule.yml`). The directory is created on the first run and must be writable by the Resque worker |

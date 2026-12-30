@@ -33,6 +33,9 @@ all:
   sub_uri:
   # required protocol
   host_protocol: "https"
+  # Send the session cookie over HTTPS only. Set it to true once every page is
+  # served over HTTPS; on plain HTTP nobody can sign in or keep an order.
+  https_only: false
   # minutes before unpaid orders expire
   order_expiration_in_minutes: 8
   # block public sales this many minutes before showtime (route inventory to the box office)
