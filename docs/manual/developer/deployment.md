@@ -236,6 +236,27 @@ They read:
 There is deliberately no default recipient: a report quietly mailed to a
 placeholder address is worse than a cron job that fails loudly.
 
+## HTTPS-only session cookie
+
+`https_only: true` in the `production:` block of `config/server.yml` marks the
+session cookie `Secure`, so browsers send it over HTTPS only. Before turning it
+on, check two things:
+
+- Every page is served over HTTPS, and the web server redirects plain HTTP.
+- The app knows the request came in over HTTPS. With Passenger inside the web
+  server that terminates TLS this is automatic. Behind a separate proxy, the
+  proxy must send `X-Forwarded-Proto: https`; without it the app never sets the
+  cookie and nobody can sign in.
+
+Restart the app after the change. Open sessions carry on, so nobody is signed
+out. To undo it, set `false` and restart. Check it with:
+
+```bash
+curl -sI https://www.yourtheater.org/tickets/login | grep -i set-cookie
+```
+
+The line for `_stagemgr_session` ends with `secure; HttpOnly; SameSite=Lax`.
+
 ## Docker in production
 
 The image can run with `RAILS_ENV=production` -- the entrypoint precompiles
