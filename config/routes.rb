@@ -2,6 +2,7 @@ require 'resque/server'
 
 Rails.application.routes.draw do
   mount StripeEvent::Engine, at: '/stripecb' # provide a custom path
+  post '/policy_reports', to: 'policy_reports#create'
 
   namespace(:admin) do
     resources :memberships do

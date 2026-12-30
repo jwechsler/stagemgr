@@ -415,3 +415,9 @@ A batch upload counts as one request. Over the limit the answer is `429`:
 ```
 
 The limits use Rails' `rate_limit`, which counts in the Rails cache store.
+
+The whole API also has a limit of 3,000 requests in 5 minutes per client IP
+address (`scanner/ip` in `config/initializers/rack_attack.rb`), well above what
+several phones on one address send. It only logs until
+`refuse_over_measured_limits` is `true` in `config/server.yml`; then it answers
+with the same `429` body. The visitors' limit does not count these requests.
