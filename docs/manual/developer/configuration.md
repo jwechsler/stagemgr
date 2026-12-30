@@ -408,8 +408,7 @@ does:
 
 - in the `<head>`: `<%= stylesheet_link_tag "frontend" %>`,
   `<%= csrf_meta_tag %>` and `<%= yield :head %>`, where pages add their own
-  head content, such as a production's conversion pixel on the order
-  confirmation page;
+  head content, such as extra stylesheets;
 - in the body: `<%= yield %>` where the page content goes;
 - before `</body>`, after any scripts of the site's own:
   `<%= javascript_include_tag "frontend" %>` followed by `<%= yield :js %>`.

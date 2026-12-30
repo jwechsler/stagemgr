@@ -173,10 +173,6 @@ These fields override the theater-level default service fees for this production
 
 Link the production to a festival. Festival membership groups the production with its festival-mates on public pages and lets festival-restricted flex passes redeem tickets for it. See [Festivals Overview](../festivals/festivals-overview.md).
 
-### Conversion Pixel Code
-
-Paste ad tracking code (e.g., Facebook Pixel or Google Ads snippet) that fires on the order confirmation page for this production. Used for marketing attribution.
-
 ## Form Fields: Notifications and Communications
 
 ![Production notification fields including survey link, confirmation message, and follow-up message](../assets/images/screenshots/productions-form-notifications.png)
