@@ -72,6 +72,15 @@ do |kind, number, production_name|
   expect(seat_link(taken_seat)).to have_css('path.seat-x', visible: true)
 end
 
+# The buyer's own seat turns "assigned" last in the answer to a click, after the
+# map has taken in the list of unavailable seats.
+Then(/^seat (\d+) of the "(.*?)" map is mine and the overflow seat still shows as taken$/) do |number, production_name|
+  own_seat = map_seat(production_name, number.to_i)
+  expect(page).to have_css("#seatingmap circle.assigned[data-location='#{own_seat.location}']", visible: :all)
+  expect(page).to have_css("#seatingmap circle.unavailable[data-location='#{@overflow_seat.location}']", visible: :all)
+  expect(page).to have_no_css("#seatingmap circle.available[data-location='#{@overflow_seat.location}']")
+end
+
 Then(/^the overflow seat shows its wheelchair icon$/) do
   expect(seat_link(@overflow_seat)).to have_css('use.seat-icon', visible: true)
 end

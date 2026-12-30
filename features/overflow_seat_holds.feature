@@ -32,6 +32,10 @@ Feature: Overflow seats are held while a patron remains in a wheelchair in their
     And the overflow seat is held by the house for "PROD01A"
     When I go to new web order for production "Production One" and performance "PROD01A"
     Then the overflow seat shows as taken on the map and seat 3 of the "Production One" map is open
+    When I open the ticket dialog for seat 3 of the "Production One" map
+    And I select "Adult" in the ticket dialog
+    Then the picked seat is held without a wheelchair space
+    And seat 3 of the "Production One" map is mine and the overflow seat still shows as taken
 
   Scenario: Not using a wheelchair leaves the overflow seat on sale
     When I go to new web order for production "Production One" and performance "PROD01A"
