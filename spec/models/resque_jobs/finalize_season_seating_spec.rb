@@ -154,6 +154,23 @@ RSpec.describe FinalizeSeasonSeating do
     end
   end
 
+  describe 'the report file' do
+    it 'is stored for the user under a dated name and leaves no copy in /tmp' do
+      production = season_seating_production
+      order = held_order(production, FactoryBot.create(:cash_payment_type))
+      user = FactoryBot.create(:user)
+      name = "finalize_season_seating_#{production.production_code.downcase}_#{Date.current.strftime('%y%m%d')}.csv"
+
+      described_class.perform(production.id, user.id)
+
+      file_store = FileStore.where(user_id: user.id).order(:id).last
+      expect(file_store.datafile.filename.to_s).to eq(name)
+      expect(file_store.datafile.content_type).to eq('text/csv')
+      expect(CSV.parse(file_store.datafile.download, headers: true).pluck(0)).to include(order.id.to_s)
+      expect(File.exist?(File.join('/tmp', name))).to be(false)
+    end
+  end
+
   describe 'the report row' do
     it 'counts per-seat line items by ticket class' do
       order = held_order(season_seating_production, FactoryBot.create(:cash_payment_type))

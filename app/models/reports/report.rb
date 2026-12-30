@@ -26,7 +26,7 @@ class Report
     save_report_as_csv(file_name, file_store)
   end
 
-  def save_report_as_csv(file_path, filestore = nil)
+  def save_report_as_csv(file_path, filestore)
     csv_string = CSV.generate do |csv|
       csv << header_labels
       if data.is_a? Hash
@@ -54,21 +54,16 @@ class Report
     headers
   end
 
+  # Attaches the data to the FileStore from memory. Only the base name of
+  # file_path is used, as the name the file downloads under; nothing is written
+  # outside Active Storage.
   def write_file_data(file_path, filestore, data)
-    f = File.new(file_path, 'w')
-    f.puts(data)
-    f.close
-    if filestore.nil?
-      file_path
-    else
-      filestore.datafile.attach(io: File.open(file_path), filename: File.basename(file_path),
-                                content_type: 'text/plain')
-      filestore.worker = FileStore::REPORT
-      filestore.save
-      File.delete(file_path)
-      # @todo notify user that report is generated
-      filestore
-    end
+    filestore.datafile.attach(io: StringIO.new(data), filename: File.basename(file_path),
+                              content_type: 'text/plain')
+    filestore.worker = FileStore::REPORT
+    filestore.save
+    # @todo notify user that report is generated
+    filestore
   end
 
   protected

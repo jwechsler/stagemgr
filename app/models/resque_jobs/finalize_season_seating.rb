@@ -76,16 +76,13 @@ class FinalizeSeasonSeating
       end
     end
 
-    file_name = "/tmp/finalize_season_seating_#{production.production_code.downcase}_#{Date.current.strftime('%y%m%d')}.csv"
-    File.write(file_name, csv_string)
-
+    file_name = "finalize_season_seating_#{production.production_code.downcase}_#{Date.current.strftime('%y%m%d')}.csv"
     file_store = FileStore.new
     file_store.worker = FileStore::REPORT
     file_store.user_id = reporting_user_id
     file_store.notes = "Season Seating Finalization: #{production.name}"
-    file_store.datafile.attach(io: File.open(file_name), filename: File.basename(file_name), content_type: 'text/csv')
+    file_store.datafile.attach(io: StringIO.new(csv_string), filename: file_name, content_type: 'text/csv')
     file_store.save!
-    File.delete(file_name)
 
     notify_user_on_completion(file_store)
   end
