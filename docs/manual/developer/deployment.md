@@ -279,8 +279,7 @@ The `NoticeDigest` job in `config/schedule.yml` runs at 8 AM and emails
   measured rate limit. An empty week sends nothing.
 
 The matching log lines are attached, and the files are deleted after 30 days.
-The web app and the Resque worker must share the `log` directory. After the
-deploy that adds the job, run `script/scheduler restart`.
+The web app and the Resque worker must share the `log` directory.
 
 A source the pages really use, such as an analytics script in the site wrapper,
 is expected in the first email. Nothing has to be done about it while the policy
