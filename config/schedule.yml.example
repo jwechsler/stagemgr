@@ -37,6 +37,11 @@ SendMembershipReminders:
   description: 'Send flex pass fulfillment reminders'
   queue: notification
 
+NoticeDigest:
+  cron: '0 8 * * *'
+  description: 'Emails supervisor_notifications the new browser policy reports; on Mondays, a summary of the week with the addresses that passed a measured rate limit. Nothing to report sends nothing.'
+  queue: notification
+
 CheckPerformanceAllocationTriggers:
   cron: '0 1 * * *'
   description: 'Run any existing allocation triggers'

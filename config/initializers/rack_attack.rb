@@ -23,12 +23,14 @@ Rack::Attack.safelist('staff-session') { |req| RackAttack::StaffSession.staff?(r
 # Matched on path_info, which leaves out the mount point (/tickets).
 SCANNER_PATH_RE = %r{\A/api/scanner/}
 STRIPE_WEBHOOK_PATH_RE = %r{\A/stripecb(/|\z)}
+POLICY_REPORT_PATH_RE = %r{\A/policy_reports\z}
 
 # The limit for visitors. The usher phones and Stripe have limits of their own
-# (below), and any signed-in user is exempt.
+# (below), and any signed-in user is exempt. A browser can send several policy
+# reports for one page; PolicyReportsController limits what it writes down.
 Rack::Attack.throttle('req/ip', limit: 300, period: 5.minutes) do |req|
   next if ASSET_PREFIXES.any? { |p| req.path.include?(p) }
-  next if SCANNER_PATH_RE.match?(req.path_info) || STRIPE_WEBHOOK_PATH_RE.match?(req.path_info)
+  next if [SCANNER_PATH_RE, STRIPE_WEBHOOK_PATH_RE, POLICY_REPORT_PATH_RE].any? { |re| re.match?(req.path_info) }
 
   req.ip unless RackAttack::StaffSession.signed_in?(req)
 end

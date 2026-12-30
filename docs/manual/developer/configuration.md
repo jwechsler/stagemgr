@@ -493,7 +493,7 @@ each configured name actually exists in the account and warns if it does not.
 | `addresses.box_office` | Default From: for patron mail, and `TheaterInfo#box_office_email`; also a recipient of the refunded-fulfilled-order alert |
 | `addresses.flex_pass_notifications` | Flex pass activity |
 | `addresses.membership_notifications` | Membership activity |
-| `addresses.supervisor_notifications` | High-priority system notices, including the refunded-fulfilled-order alert (`NotificationMailer#refunded_fulfilled_item_alert`, queued as a `NotificationTask` by `Order#refund!`) |
+| `addresses.supervisor_notifications` | High-priority system notices, including the browser policy reports ([Deployment](deployment.md#browser-policy-reports)) and the refunded-fulfilled-order alert (`NotificationMailer#refunded_fulfilled_item_alert`, queued as a `NotificationTask` by `Order#refund!`) |
 | `addresses.wheelchair_conversion_notifications` | Wheelchair requests: `NotificationMailer#wheelchair_conversion_alert`, queued when a ticket order with a wheelchair special request (general admission) or a seat booked for a wheelchair user, remaining or transferring (reserved seating), is placed; the reserved-seating alert lists overflow seats held and any that need reseating (`OverflowHold`). Blank: no alert |
 | `addresses.software_address` | System/administrative mail; the last-resort sender |
 | `addresses.exception_notifications` | Crash reports from the exception notifier |

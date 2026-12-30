@@ -236,6 +236,31 @@ They read:
 There is deliberately no default recipient: a report quietly mailed to a
 placeholder address is worse than a cron job that fails loudly.
 
+## Browser policy reports
+
+Every page tells the browser which sources it is expected to load from
+(`config/initializers/content_security_policy.rb`). The policy is report-only:
+browsers block nothing and report anything else to `/policy_reports`, which
+writes one line each to `log/notices/policy-reports-<date>.log`. Query strings,
+ids and ticket codes are left out, and at most 60 reports a minute are written
+for one address.
+
+The `NoticeDigest` job in `config/schedule.yml` runs at 8 AM and emails
+`supervisor_notifications`:
+
+- **Daily**, the sources that were not in an earlier email. Nothing new sends
+  nothing.
+- **On Mondays**, every source of the past week, and the addresses that passed a
+  measured rate limit. An empty week sends nothing.
+
+The matching log lines are attached, and the files are deleted after 30 days.
+The web app and the Resque worker must share the `log` directory. After the
+deploy that adds the job, run `script/scheduler restart`.
+
+A source the pages really use, such as an analytics script in the site wrapper,
+is expected in the first email. Nothing has to be done about it while the policy
+is report-only.
+
 ## Docker in production
 
 The image can run with `RAILS_ENV=production` -- the entrypoint precompiles

@@ -65,6 +65,19 @@ class NotificationMailer < ActionMailer::Base
          tag: 'Alert')
   end
 
+  # Sent by NoticeDigest. digest is { sources:, limits:, lines:, weekly: }:
+  # its Source and Limit rows, and the matching log lines, attached as text.
+  def notice_digest(recipient, digest)
+    @sources, @limits, @weekly = digest.values_at(:sources, :limits, :weekly)
+    attachments['reports.txt'] = { mime_type: 'text/plain; charset=utf-8', content: digest[:lines].join("\n") }
+    fresh = @sources.count(&:fresh)
+    title = @weekly ? 'Weekly browser policy summary' : 'New browser policy reports'
+    mail(to: recipient,
+         from: Rails.configuration.x.email_address['software_address'],
+         subject: "#{title} / #{fresh} new #{'source'.pluralize(fresh)}",
+         tag: 'Notice Digest')
+  end
+
   # Sent by DeactivateIdleUsers a month before it deactivates the account.
   def inactivity_warning(user, deactivates_on)
     @user = user

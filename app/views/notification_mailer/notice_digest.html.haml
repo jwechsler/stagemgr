@@ -1,0 +1,47 @@
+- if @sources.any?
+  %p
+    - if @weekly
+      Browsers reported these sources in the past week. New ones come first.
+    - else
+      Browsers reported sources that were not in an earlier email.
+    Nothing was blocked.
+  %p
+    A source you do not recognise can come from a visitor's browser extension.
+    Anyone can send a report, so do not open an address you do not know.
+  %table{ border: 1, cellpadding: 4, cellspacing: 0 }
+    %tr
+      %th{ align: 'left' } Source
+      %th{ align: 'left' } Rule
+      %th{ align: 'right' } Reports
+      %th{ align: 'left' } Example page
+      - if @weekly
+        %th{ align: 'left' } New
+    - @sources.first(NoticeDigest::MAX_ROWS).each do |source|
+      %tr
+        %td= source.name
+        %td= source.rule
+        %td{ align: 'right' }= number_with_delimiter(source.reports)
+        %td= source.page
+        - if @weekly
+          %td= source.fresh ? 'New' : ''
+  - if @sources.size > NoticeDigest::MAX_ROWS
+    %p #{@sources.size - NoticeDigest::MAX_ROWS} more are not shown.
+- if @limits.any?
+  %p These addresses passed a rate limit in the past week.
+  %table{ border: 1, cellpadding: 4, cellspacing: 0 }
+    %tr
+      %th{ align: 'left' } Limit
+      %th{ align: 'left' } Address
+      %th{ align: 'left' } Allowed
+      %th{ align: 'right' } Times passed
+      %th{ align: 'left' } Result
+    - @limits.first(NoticeDigest::MAX_ROWS).each do |limit|
+      %tr
+        %td= limit.rule
+        %td= limit.ip
+        %td #{number_with_delimiter(limit.limit)} in #{limit.period.to_i / 60} min
+        %td{ align: 'right' }= limit.times
+        %td= limit.refused ? 'Refused' : 'Logged only'
+  - if @limits.size > NoticeDigest::MAX_ROWS
+    %p #{@limits.size - NoticeDigest::MAX_ROWS} more are not shown.
+%p The matching log lines are attached. They are deleted from the server after 30 days.
