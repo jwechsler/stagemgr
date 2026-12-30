@@ -49,6 +49,10 @@ all:
   # Used by ResourcedTicketClass to size the equipment occupancy window, and to
   # pre-fill running_time on newly created productions.
   resourced_default_runtime_minutes: 180
+  # Rate limits that are being measured (docs/runbooks/rack-attack.md) are only
+  # logged while this is false. true also refuses requests over them. Restart
+  # after changing it.
+  refuse_over_measured_limits: false
   # calendar heatmap thresholds (percentage of seats remaining)
   calendar_display:
     warning_at: 50

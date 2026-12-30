@@ -42,6 +42,14 @@ rails-runner 'puts Rack::Attack.throttles.keys.inspect'
 
 **Expected:** `["req/ip", "logins/ip", "orders-post/ip"]`
 
+The measured limits are listed apart while they only log:
+
+```bash
+rails-runner 'puts Rack::Attack.configuration.instance_variable_get(:@tracks).keys.inspect'
+```
+
+**Expected:** `["scanner/ip", "stripe-webhook/ip"]`. Once `refuse_over_measured_limits` is on, they appear among the throttles instead.
+
 ### 4. `maxmemory-policy` is safe for Resque
 
 ```bash
@@ -76,6 +84,14 @@ Lines look like:
 ```
 [rack-attack] throttled matched=logins/ip ip=203.0.113.99 path=/tickets/user_session
 ```
+
+A measured limit writes one line for an address when it first passes the limit in a period, and refuses nothing:
+
+```
+[rack-attack] over limit, not refused matched=scanner/ip ip=203.0.113.99 limit=3000 period=300
+```
+
+Both kinds are also noted once per address and period in `log/notices/rate-limits-<date>.log`.
 
 ### How many distinct actors are currently tracked
 
@@ -185,17 +201,23 @@ Reference — copy of what's in `config/initializers/rack_attack.rb` at time of 
 
 | Name | Limit | Window | Scope |
 |---|---|---|---|
-| `req/ip` | 300 | 5 min | All requests, excludes `/assets`, `/favicon` |
+| `req/ip` | 300 | 5 min | All requests, excludes `/assets`, `/favicon`, the scanner API and `/stripecb`; signed-in users exempt |
 | `logins/ip` | 10 | 1 min | POST to `/user_session` or `/login` |
-| `orders-post/ip` | 30 | 1 min | POST to `/ticket_orders`, `/donation_orders`, `/membership_orders`, `/flex_pass_orders` |
+| `orders-post/ip` | 30 | 1 min | POST to `/ticket_orders`, `/donation_orders`, `/membership_orders`, `/flex_pass_orders`; signed-in users exempt |
+| `scanner/ip` (measured) | 3000 | 5 min | `/api/scanner/`; refused with the scanner API's JSON answer |
+| `stripe-webhook/ip` (measured) | 600 | 5 min | `/stripecb` |
+
+### Measured limits
+
+The limits marked *measured* only log until `refuse_over_measured_limits: true` is set in `config/server.yml`. Set it once the log shows that real traffic stays under them, and restart. To undo it, set it to `false` and restart; no deploy is needed.
 
 Throttled responses include `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` headers.
 
-### Staff are exempt
+### Signed-in users are exempt
 
-Requests from a signed-in staff user (administrator or box office, status not `Inactive`) match the `staff-session` safelist and skip all three throttles, so staff sharing one office IP never lock each other out. Theater-company users (neither flag) and patrons are throttled as usual.
+Requests from a signed-in staff user (administrator or box office, status not `Inactive`) match the `staff-session` safelist and skip every limit, so staff sharing one office IP never lock each other out. Any other signed-in, active user (a theater user) is exempt from `req/ip` and `orders-post/ip`. Visitors are throttled as usual.
 
-The check lives in `lib/rack_attack/staff_session.rb`. It reads the two keys Authlogic's `UserSession` writes into the Rails session, `user_credentials` (the persistence token) and `user_credentials_id` (the user id), and confirms them against the `users` table: matching id and `persistence_token`, a staff flag set, not inactive. A logged-out, stale or tampered session does not match. The result is memoised in `Rails.cache` for 60 seconds, keyed on the user id and a SHA-256 hash of the token (never the token itself, since the default file cache store puts the key in a file name). If the check errors it returns false (the request is throttled normally) and logs `[rack-attack] staff check failed` at WARN. Safelisted requests are not logged.
+The check lives in `lib/rack_attack/staff_session.rb`. It reads the two keys Authlogic's `UserSession` writes into the Rails session, `user_credentials` (the persistence token) and `user_credentials_id` (the user id), and confirms them against the `users` table: matching id and `persistence_token`, not inactive and, for the safelist, a staff flag set. A logged-out, stale or tampered session does not match. The result is memoised in `Rails.cache` for 60 seconds, keyed on the user id and a SHA-256 hash of the token (never the token itself, since the default file cache store puts the key in a file name). If the check errors it returns false (the request is throttled normally) and logs `[rack-attack] staff check failed` (or `signed-in check failed`) at WARN. Safelisted requests are not logged.
 
 Verify with deploy check 5 above.
 
