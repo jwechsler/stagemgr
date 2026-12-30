@@ -3,6 +3,9 @@
 class Production < ApplicationRecord
   include TextSanitizable
 
+  # No longer used; the next release drops the column and this line.
+  self.ignored_columns += ['conversion_pixel_code']
+
   attr_accessor :updated_by_user_id
 
   # :section: Production Constants

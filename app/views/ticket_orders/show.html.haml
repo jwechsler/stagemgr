@@ -1,7 +1,5 @@
 .grid-x.grid-padding-x
   .small-12.cell
-    = content_for(:head) do
-      = raw(@ticket_order.performance.production.conversion_pixel_code) unless @ticket_order.performance.production.conversion_pixel_code.blank?
     %p
       Thanks!  Your ticket reservation has been
       - member_payments = @ticket_order.membership_payments
